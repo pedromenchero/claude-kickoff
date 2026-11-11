@@ -1,12 +1,68 @@
-# Serves the static site on the server, only on localhost.
-# cloudflared publishes it at https://kickoff.nwtrix.com.
+# Kickoff on nwtrix-arr as its own compose stack (~/kickoff-stack):
+#   caddy        serves the static site (read-only), public only through the tunnel
+#   cloudflared  this stack's own Cloudflare tunnel connector: outbound-only, forwards kickoff.nwtrix.com to caddy:80
+#
+# Settings come from .env next to this file (copy .env.example). deploy/deploy.sh copies the site and this file,
+# then runs `docker compose up -d`.
+#
+# Exposure: nothing is published on the host except 127.0.0.1:8282 (for checking over ssh). The public site is
+# reached through the tunnel, which targets http://caddy:80 on the compose network.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
-  kickoff:
-    image: nginx:1.27-alpine
-    container_name: kickoff
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
     restart: unless-stopped
+    user: "${KICKOFF_UID:-1000}:${KICKOFF_GID:-1000}"
     ports:
-      - "127.0.0.1:8088:80"
+      - "127.0.0.1:8282:80"
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /config
+      - /data
+    command: ["caddy", "run", "--config", "/etc/kickoff/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      XDG_CONFIG_HOME: /tmp/caddy-config
+      XDG_DATA_HOME: /tmp/caddy-data
+      TZ: ${TZ:-UTC}
     volumes:
-      - ./site:/usr/share/nginx/html:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./Caddyfile:/etc/kickoff/Caddyfile:ro
+      - ./site:/srv/site:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+    logging: *logging
+
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    restart: unless-stopped
+    # Token from Zero Trust > Networks > Tunnels (this stack's own tunnel). Its public hostname must point at http://caddy:80.
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${KICKOFF_TUNNEL_TOKEN:?set KICKOFF_TUNNEL_TOKEN in .env (Cloudflare tunnel token)}
+    depends_on:
+      caddy:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    logging: *logging

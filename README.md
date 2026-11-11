@@ -45,81 +45,55 @@ npm test          # Vitest; UI tests run in jsdom
 
 ## Deploy to `nwtrix-arr` and publish at `kickoff.nwtrix.com`
 
-The site runs on the server in a small nginx container that listens **only on localhost** (`127.0.0.1:8088`). A Cloudflare Tunnel (`cloudflared`) publishes it at `https://kickoff.nwtrix.com`. No port needs to be opened on your router.
+Kickoff runs on the server as its own compose stack in `~/kickoff-stack`, set up like the other stacks there (for example `wh40k-stack`):
 
-### 1. Ship the files
+- **caddy**: a hardened `caddy:2-alpine` that serves the static files. It runs read-only with all capabilities dropped.
+- **cloudflared**: this stack's **own** Cloudflare Tunnel connector. It only makes outbound connections and forwards `kickoff.nwtrix.com` to `http://caddy:80` over the stack's private network.
 
-Requirements: SSH access to `nwtrix-arr`, and Docker with the compose plugin on the server.
+Nothing is exposed on the server except `127.0.0.1:8282`, which is only for checking over SSH. You don't need to open any ports on your router.
 
-```bash
-deploy/deploy.sh nwtrix-arr ~/kickoff
-```
+### 1. Create the tunnel in Cloudflare (once)
 
-This copies `index.html`, `styles.css` and `src/` to `~/kickoff/site/`, copies `deploy/docker-compose.yml` and `deploy/nginx.conf` to `~/kickoff/`, and runs `docker compose up -d`. To check it on the server:
+`nwtrix.com` must already be a zone in your Cloudflare account.
 
-```bash
-curl -I http://127.0.0.1:8088   # expect HTTP/1.1 200 OK
-```
-
-Run the same command again whenever you want to publish changes.
-
-If you'd rather not use Docker, point any static web server at `~/kickoff/site` on `127.0.0.1:8088`, and the Cloudflare steps below stay the same.
-
-### 2. Publish through a Cloudflare Tunnel
-
-`nwtrix.com` must already be a zone in your Cloudflare account. Choose **one** of the options below.
-
-#### Option A: Cloudflare dashboard (remotely managed tunnel)
-
-1. Go to **Cloudflare dashboard → Zero Trust → Networks → Tunnels**.
-2. **If `nwtrix-arr` already runs a tunnel**, open that tunnel and go straight to step 4.
-   **Otherwise**, click **Create a tunnel → Cloudflared**, name it (for example `nwtrix-arr`), and run the install command it shows on the server. It looks like `sudo cloudflared service install <TOKEN>`. Wait until the tunnel status shows **Healthy**.
-3. If cloudflared runs in Docker rather than as a system service, use the Docker command the dashboard offers. Then use `http://host.docker.internal:8088`, or put both containers on the same Docker network and use `http://kickoff:80`, as the service URL in step 4.
-4. Open the **Public Hostname** tab and click **Add a public hostname**:
+1. Go to **Cloudflare dashboard → Zero Trust → Networks → Tunnels** and click **Create a tunnel**.
+2. Choose **Cloudflared** as the connector type and name the tunnel `kickoff`.
+3. On the install screen, pick **Docker** and copy only the **token**: the long `eyJ…` value after `--token`. Don't run the command it shows; the stack runs cloudflared itself.
+4. Click **Next** and add the **Public Hostname**:
    - **Subdomain:** `kickoff`
    - **Domain:** `nwtrix.com`
    - **Path:** leave empty
    - **Service type:** `HTTP`
-   - **URL:** `127.0.0.1:8088`
-5. Save. Cloudflare creates the `kickoff` CNAME DNS record for you.
+   - **URL:** `caddy:80`
+5. Save. Cloudflare creates the `kickoff` DNS record for you.
 
-#### Option B: config file (locally managed tunnel)
+### 2. Put the token on the server (once)
 
-On the server:
-
-```bash
-cloudflared tunnel login                         # once; pick nwtrix.com
-cloudflared tunnel create nwtrix-arr             # skip if the tunnel already exists
-cloudflared tunnel route dns nwtrix-arr kickoff.nwtrix.com
-```
-
-Add an ingress rule to `~/.cloudflared/config.yml`, or to `/etc/cloudflared/config.yml` when it runs as a service. Rules are matched top to bottom, and the catch-all must stay last:
-
-```yaml
-tunnel: nwtrix-arr
-credentials-file: /home/<you>/.cloudflared/<TUNNEL-UUID>.json
-
-ingress:
-  - hostname: kickoff.nwtrix.com
-    service: http://127.0.0.1:8088
-  # ...your other hostnames...
-  - service: http_status:404
-```
-
-Check the config and restart the tunnel:
+The token is a secret. It lives only in `~/kickoff-stack/.env` on the server and never goes into git.
 
 ```bash
-cloudflared tunnel ingress validate
-sudo systemctl restart cloudflared     # or: cloudflared tunnel run nwtrix-arr
+deploy/deploy.sh                 # first run: copies the files, then stops and asks for .env
+ssh nwtrix-arr
+cd ~/kickoff-stack && cp .env.example .env && nano .env    # paste KICKOFF_TUNNEL_TOKEN=eyJ…
 ```
 
-### 3. Check that it's live
+### 3. Deploy (first time and every update)
 
 ```bash
-curl -I https://kickoff.nwtrix.com    # expect 200 and "server: cloudflare"
+deploy/deploy.sh                 # defaults: host nwtrix-arr, folder ~/kickoff-stack
 ```
 
-Then open the page in a browser. Recommended Cloudflare settings for the `nwtrix.com` zone:
-- **SSL/TLS → Edge Certificates → Always Use HTTPS:** on
-- **Caching:** the defaults are fine. After you deploy, if changes don't show up, use **Caching → Configuration → Purge Everything** or purge `kickoff.nwtrix.com/*`.
+The script copies `index.html`, `styles.css` and `src/` to `~/kickoff-stack/site/`, copies `docker-compose.yml`, `Caddyfile` and `.env.example`, runs `docker compose up -d`, and checks `http://127.0.0.1:8282/` on the server. It never touches `.env`.
+
+### 4. Check that it's live
+
+```bash
+curl -I https://kickoff.nwtrix.com   # expect 200 and "server: cloudflare"
+```
+
+Within a few seconds the tunnel shows **Healthy** in the dashboard. On the server, `docker compose logs cloudflared` in `~/kickoff-stack` should show `Registered tunnel connection` and an ingress rule for `kickoff.nwtrix.com`.
+
+Recommended Cloudflare settings:
+- **SSL/TLS → Edge Certificates → Always Use HTTPS:** on.
+- **Caching:** Caddy sends `Cache-Control: no-cache`, so a new deploy shows up right away.
 - **Optional, to keep it private to friends:** in **Zero Trust → Access → Applications**, add a self-hosted app for `kickoff.nwtrix.com` with an email allow-list policy.
