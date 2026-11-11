@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader, skipNotice } from './fields.js';
+import { stepHeader } from './fields.js';
 import { BUILTIN_RULES } from '../catalog.js';
 import { setBuiltinRule, addCustomRule, updateCustomRule, removeCustomRule, moveCustomRule } from '../state.js';
 
@@ -8,7 +8,7 @@ const toggle = (label, on, onClick) =>
 
 const grow = el => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
 
-export function render(store) {
+export function render(store, pos) {
   const { builtins, custom } = store.get().ui;
   const redraw = fn => store.update(fn, { rerender: true });
 
@@ -40,8 +40,7 @@ export function render(store) {
   };
 
   return h('section', { class: 'step' },
-    ...stepHeader(3, 'How should every screen behave?', 'These rules go into CLAUDE.md and every feature must follow them. Add your own below.'),
-    skipNotice(store.get(), 'ui'),
+    ...stepHeader(pos, 'How should every screen behave?', 'These rules go into CLAUDE.md and every feature must follow them. Add your own below.'),
     builtinCard,
     h('p', { class: 'section-label' }, 'Your own rules'),
     h('div', { class: 'card' },

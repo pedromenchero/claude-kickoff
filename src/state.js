@@ -7,7 +7,7 @@ const clone = s => structuredClone(s);
 export function defaultState() {
   return {
     version: 1,
-    step: 1,
+    step: 'start',
     project: { kind: null, parts: ['workflow', 'ui', 'models'], description: '', audience: null, keyJobs: '', feel: null, feelOther: '', theme: null, languages: '', accessibility: null },
     platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
     ui: { builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },

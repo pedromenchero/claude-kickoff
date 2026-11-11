@@ -1,6 +1,4 @@
 import { h } from './dom.js';
-import { OPTIONS } from '../catalog.js';
-import { includesPart } from '../prompt.js';
 
 let uid = 0;
 
@@ -30,17 +28,10 @@ export function textField({ label, hint, value, placeholder, multiline = false, 
     control);
 }
 
-// Shown on a step whose part an existing project left out. Null when the step is included.
-export function skipNotice(state, part) {
-  if (includesPart(state, part)) return null;
-  const name = OPTIONS.parts.find(o => o.value === part).label;
-  return h('p', { class: 'notice', role: 'note' },
-    `Not part of this setup. Turn on “${name}” in step 1 to include it; until then nothing here goes into the prompt.`);
-}
-
-export function stepHeader(n, title, lead) {
+// `pos` is { n, total } from the wizard; without it (a step rendered on its own) there is no eyebrow.
+export function stepHeader(pos, title, lead) {
   return [
-    h('div', { class: 'eyebrow' }, `Step ${n} of 5`),
+    pos && h('div', { class: 'eyebrow' }, `Step ${pos.n} of ${pos.total}`),
     h('h1', { tabindex: -1 }, title),
     h('p', { class: 'lead' }, lead),
   ];

@@ -1,21 +1,14 @@
 import { h } from './dom.js';
-import { stepHeader, binders, chipGroup } from './fields.js';
+import { stepHeader, binders } from './fields.js';
 import { OPTIONS } from '../catalog.js';
-import { toggleMulti } from '../state.js';
 
-export function render(store) {
+export function render(store, pos) {
   const { single, text } = binders(store, 'project');
   const p = store.get().project;
   return h('section', { class: 'step' },
-    ...stepHeader(1, 'What are we making?', p.kind === 'existing'
+    ...stepHeader(pos, 'What are we making?', p.kind === 'existing'
       ? 'Plain words. Claude uses this to compare the code with what you want and shape the rules.'
       : 'Plain words. Claude uses this to suggest a stack and shape the rules.'),
-    single('kind', 'Is this a new project or one that already has code?', OPTIONS.kind),
-    p.kind === 'existing' && chipGroup({
-      label: 'What should Claude set up?', hint: 'Only what you pick goes into the prompt. The rest of the project stays as it is.',
-      options: OPTIONS.parts, multi: true, selected: p.parts,
-      onPick: v => store.update(s => toggleMulti(s, 'project', 'parts', v), { rerender: true }),
-    }),
     text('description', 'Describe it in one sentence', {
       hint: p.kind === 'existing'
         ? 'Optional. Leave blank and Claude reads it from the code.'

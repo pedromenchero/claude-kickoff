@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+import { createStore } from '../../src/store.js';
+import { mountWizard } from '../../src/ui/wizard.js';
+import { defaultState, setAnswer } from '../../src/state.js';
+
+const existingWith = parts => setAnswer(setAnswer(defaultState(), 'project', 'kind', 'existing'), 'project', 'parts', parts);
+const mount = state => { const root = document.createElement('div'); const store = createStore(state); mountWizard(root, store); return { root, store }; };
+const rail = root => [...root.querySelectorAll('.rail .lbl')].map(l => l.textContent);
+// Titles of the greyed-out steps, which are not part of the flow.
+const greyed = root => [...root.querySelectorAll('.rail li.skipped')].map(li => li.querySelector('.lbl').textContent);
+const eyebrow = root => root.querySelector('.eyebrow').textContent;
+const next = root => root.querySelector('[data-nav=next]').click();
+const ALL = ['Start', 'Project', 'Where it runs', 'UI/UX rules', 'Models', 'Your prompt'];
+
+test('new projects: every step, none greyed, starting with Start', () => {
+  const { root } = mount(defaultState());
+  expect(rail(root)).toEqual(ALL);
+  expect(greyed(root)).toEqual([]);
+  expect(eyebrow(root)).toBe('Step 1 of 6');
+});
+
+test('existing projects still see every step; those for parts not picked are greyed and not clickable', () => {
+  const { root } = mount(existingWith(['workflow']));
+  expect(rail(root)).toEqual(ALL);
+  expect(greyed(root)).toEqual(['UI/UX rules', 'Models']);
+  for (const li of root.querySelectorAll('.rail li.skipped')) expect(li.querySelector('button').disabled).toBe(true);
+  expect(greyed(mount(existingWith(['models'])).root)).toEqual(['UI/UX rules']);
+  expect(greyed(mount(existingWith(['ui'])).root)).toEqual(['Models']);
+});
+
+test('Next and Back skip the greyed steps', () => {
+  const { root } = mount(existingWith(['workflow']));
+  next(root); next(root); next(root);
+  expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
+  expect(eyebrow(root)).toBe('Step 6 of 6');
+  root.querySelector('[data-nav=back]').click();
+  expect(root.querySelector('h1').textContent).toBe('Where will it live?');
+});
+
+test('dropping a part on the start step greys its step at once', () => {
+  const { root } = mount(setAnswer(defaultState(), 'project', 'kind', 'existing'));
+  expect(greyed(root)).toEqual([]);
+  [...root.querySelectorAll('button')].find(b => b.textContent === 'Models & agents').click();
+  expect(greyed(root)).toEqual(['Models']);
+});

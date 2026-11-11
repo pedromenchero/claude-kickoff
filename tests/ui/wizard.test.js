@@ -4,7 +4,7 @@ import { createStore } from '../../src/store.js';
 import { mountWizard } from '../../src/ui/wizard.js';
 import { defaultState } from '../../src/state.js';
 
-const steps = [1, 2, 3, 4, 5].map(n => ({ n, title: 'S' + n, render: () => h('section', {}, h('h1', { tabindex: -1 }, 'S' + n)),
+const steps = [1, 2, 3, 4, 5].map(n => ({ id: 's' + n, title: 'S' + n, render: () => h('section', {}, h('h1', { tabindex: -1 }, 'S' + n)),
   ...(n === 5 && { actions: () => [h('button', { 'data-action': 'final' }, 'Final')] }) }));
 
 test('h never parses HTML', () => {
@@ -15,7 +15,7 @@ test('h never parses HTML', () => {
 
 test('navigation via Next, Back and rail', () => {
   const root = document.createElement('div'); const saved = [];
-  const store = createStore(defaultState(), { save: s => saved.push(s.step) });
+  const store = createStore({ ...defaultState(), step: 's1' }, { save: s => saved.push(s.step) });
   mountWizard(root, store, steps);
   const back = root.querySelector('[data-nav=back]'), next = root.querySelector('[data-nav=next]');
   expect(back.disabled).toBe(true);
@@ -29,19 +29,19 @@ test('navigation via Next, Back and rail', () => {
   root.querySelector('[data-nav=back]').click();
   expect(root.querySelector('[data-nav=next]')).not.toBeNull();
   expect(root.querySelector('[data-action=final]')).toBeNull();
-  expect(saved.at(-1)).toBe(4);
+  expect(saved.at(-1)).toBe('s4');
 });
 
 test('opens on the saved step', () => {
   const root = document.createElement('div');
-  mountWizard(root, createStore({ ...defaultState(), step: 3 }), steps);
+  mountWizard(root, createStore({ ...defaultState(), step: 's3' }), steps);
   expect(root.querySelector('h1').textContent).toBe('S3');
 });
 
 test('focus stays on the control after a choice re-renders the step', () => {
   const root = document.createElement('div'); document.body.replaceChildren(root);
-  const store = createStore({ ...defaultState(), step: 1 });
-  const rerenderStep = { n: 1, title: 'S1', render: st => h('section', {}, h('h1', { tabindex: -1 }, 'S1'),
+  const store = createStore({ ...defaultState(), step: 's1' });
+  const rerenderStep = { id: 's1', title: 'S1', render: st => h('section', {}, h('h1', { tabindex: -1 }, 'S1'),
     h('button', { 'data-x': 'a', onClick: () => st.update(s => ({ ...s, preset: 'a' }), { rerender: true }) }, 'A'),
     h('button', { 'data-x': 'b', onClick: () => st.update(s => ({ ...s, preset: 'b' }), { rerender: true }) }, 'B')) };
   mountWizard(root, store, [rerenderStep, ...steps.slice(1)]);

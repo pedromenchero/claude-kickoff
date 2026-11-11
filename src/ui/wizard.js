@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { render as startStep } from './step-start.js';
 import { render as projectStep } from './step-project.js';
 import { render as platformStep } from './step-platform.js';
 import { render as rulesStep } from './step-rules.js';
@@ -6,12 +7,14 @@ import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
 import { includesPart } from '../prompt.js';
 
+// A step with a `part` is greyed out and skipped when an existing project leaves that part out.
 export const STEPS = [
-  { n: 1, title: 'Project', render: projectStep },
-  { n: 2, title: 'Where it runs', render: platformStep },
-  { n: 3, title: 'UI/UX rules', render: rulesStep, part: 'ui' },
-  { n: 4, title: 'Models', render: modelsStep, part: 'models' },
-  { n: 5, title: 'Your prompt', render: promptStep, actions: promptActions },
+  { id: 'start', title: 'Start', render: startStep },
+  { id: 'project', title: 'Project', render: projectStep },
+  { id: 'platform', title: 'Where it runs', render: platformStep },
+  { id: 'rules', title: 'UI/UX rules', render: rulesStep, part: 'ui' },
+  { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
+  { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions },
 ];
 
 export function mountWizard(root, store, steps = STEPS) {
@@ -27,35 +30,43 @@ export function mountWizard(root, store, steps = STEPS) {
       content),
     bar);
 
-  const current = () => steps.find(s => s.n === store.get().step) ?? steps[0];
-  const go = n => {
-    if (n < 1 || n > steps.length) return;
-    store.update(s => ({ ...s, step: n }), { rerender: true });
+  const skipped = s => s.part && !includesPart(store.get(), s.part);
+  const inFlow = () => steps.filter(s => !skipped(s));
+  const current = () => inFlow().find(s => s.id === store.get().step) ?? inFlow()[0];
+  // The next (+1) or previous (-1) step in the flow, skipping greyed-out ones.
+  const neighbour = dir => inFlow()[inFlow().indexOf(current()) + dir];
+  const go = target => {
+    if (!target) return;
+    store.update(s => ({ ...s, step: target.id }), { rerender: true });
     content.querySelector('h1')?.focus();
     document.documentElement.scrollTop = 0;
   };
 
   function draw() {
     const step = current();
-    const left = s => s.part && !includesPart(store.get(), s.part);
-    rail.replaceChildren(...steps.map(s => h('li', { class: [s.n < step.n ? 'done' : s.n === step.n ? 'on' : '', left(s) ? 'skipped' : ''].filter(Boolean).join(' ') },
-      h('button', { type: 'button', 'aria-current': s.n === step.n ? 'step' : null, onClick: () => go(s.n) },
-        h('span', { class: 'dot', 'aria-hidden': 'true' }, String(s.n)),
-        h('span', { class: 'lbl' }, s.title, left(s) && h('small', {}, ' · not included'))))));
+    const at = steps.indexOf(step);
+    rail.replaceChildren(...steps.map((s, i) => h('li', { class: skipped(s) ? 'skipped' : i < at ? 'done' : i === at ? 'on' : '' },
+      h('button', {
+        type: 'button', 'aria-current': s === step ? 'step' : null, disabled: skipped(s),
+        title: skipped(s) ? 'Not part of this setup. Pick it on the Start step to include it.' : null,
+        onClick: () => go(s),
+      },
+        h('span', { class: 'dot', 'aria-hidden': 'true' }, String(i + 1)),
+        h('span', { class: 'lbl' }, s.title)))));
     // Keep keyboard focus on the same control when a choice re-renders the step.
     const focusables = () => [...content.querySelectorAll('button, input, select, textarea, [tabindex]')];
     const was = focusables().indexOf(document.activeElement);
-    const sameStep = content.dataset.step === String(step.n);
+    const sameStep = content.dataset.step === step.id;
     // Only animate the step in when it changes; a choice re-render must not replay it (flicker).
     content.classList.toggle('settled', sameStep);
-    content.replaceChildren(step.render(store));
-    content.dataset.step = String(step.n);
+    content.replaceChildren(step.render(store, { n: at + 1, total: steps.length }));
+    content.dataset.step = step.id;
     if (sameStep && was >= 0) focusables()[Math.min(was, focusables().length - 1)]?.focus();
     const right = step.actions
       ? h('div', { class: 'bar-actions' }, ...step.actions(store))
-      : h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(step.n + 1) }, 'Next →');
+      : h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(neighbour(1)) }, 'Next →');
     bar.replaceChildren(
-      h('button', { type: 'button', class: 'btn', 'data-nav': 'back', disabled: step.n === 1, onClick: () => go(step.n - 1) }, '← Back'),
+      h('button', { type: 'button', class: 'btn', 'data-nav': 'back', disabled: !neighbour(-1), onClick: () => go(neighbour(-1)) }, '← Back'),
       right);
   }
 

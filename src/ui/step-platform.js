@@ -3,7 +3,7 @@ import { stepHeader, binders, chipGroup } from './fields.js';
 import { OPTIONS } from '../catalog.js';
 import { toggleMulti } from '../state.js';
 
-export function render(store) {
+export function render(store, pos) {
   const { single, text } = binders(store, 'platform');
   const multi = (key, label, hint) => chipGroup({
     label, hint, options: OPTIONS[key], multi: true, selected: store.get().platform[key],
@@ -11,7 +11,7 @@ export function render(store) {
   });
   const existing = store.get().project.kind === 'existing';
   return h('section', { class: 'step' },
-    ...stepHeader(2, 'Where will it live?', existing
+    ...stepHeader(pos, 'Where will it live?', existing
       ? 'All optional. Anything you leave blank stays out of the prompt, and Claude goes by the code.'
       : 'No tech needed — Claude turns these into a stack proposal you approve.'),
     multi('appTypes', 'What kind of app?', 'Pick as many as you like.'),

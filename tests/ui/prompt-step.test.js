@@ -46,6 +46,6 @@ test('no parts picked: a notice instead of the prompt, and copy/download are dis
   s = setAnswer(s, 'project', 'parts', []);
   const root = render(createStore(s));
   expect(root.querySelector('pre')).toBeNull();
-  expect(root.textContent).toContain('Pick at least one part to set up in step 1');
+  expect(root.textContent).toContain('Pick at least one part to set up on the Start step');
   expect(actions(createStore(s)).every(b => b.disabled)).toBe(true);
 });
