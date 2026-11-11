@@ -10,8 +10,8 @@ import { includesPart } from '../prompt.js';
 // A step with a `part` is greyed out and skipped when an existing project leaves that part out.
 export const STEPS = [
   { id: 'start', title: 'Start', render: startStep },
-  { id: 'project', title: 'Project', render: projectStep },
-  { id: 'platform', title: 'Where it runs', render: platformStep },
+  { id: 'project', title: 'Project', render: projectStep, part: 'project' },
+  { id: 'platform', title: 'Where it runs', render: platformStep, part: 'platform' },
   { id: 'rules', title: 'UI/UX rules', render: rulesStep, part: 'ui' },
   { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
   { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions },

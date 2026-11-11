@@ -10,7 +10,7 @@ A single static page that turns a few plain-language answers into **one prompt**
 
 Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. A CLI-only project has its UI rules applied to terminal output.
 
-**Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills the UI rules file and UI kit from the existing UI, and leaves product code alone. You also pick what to set up — the workflow, the UI rules, the models and agents, or any mix — and only that goes into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
+**Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills the UI rules file and UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the superpowers workflow), *Where it runs*, *UI/UX rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
 
 There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over. After the first visit, the page also works offline.
 

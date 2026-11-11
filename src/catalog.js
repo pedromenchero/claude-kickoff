@@ -4,7 +4,8 @@ const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 
 export const OPTIONS = {
   kind: opts([['new', 'New, empty folder'], ['existing', 'Already has code']]),
-  parts: opts([['workflow', 'Workflow (CLAUDE.md)'], ['ui', 'UI rules'], ['models', 'Models & agents']]),
+  // One per wizard step an existing project can leave out; labels match the step titles.
+  parts: opts([['project', 'Project'], ['platform', 'Where it runs'], ['ui', 'UI/UX rules'], ['models', 'Models']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
   theme: opts([['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']]),

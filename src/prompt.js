@@ -1,6 +1,7 @@
 // buildPrompt(state) — a pure, deterministic function of the answers.
 import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES } from './catalog.js';
 import { getModel } from './models.js';
+import { defaultState } from './state.js';
 
 const trim = v => (typeof v === 'string' ? v.trim() : v);
 
@@ -19,7 +20,7 @@ const labelsOf = (key, values) => values.map(v => labelOf(key, v)).filter(Boolea
 const isExisting = state => state.project.kind === 'existing';
 
 // Which parts the prompt sets up. New projects get everything; an existing project only what was picked.
-const ALL_PARTS = ['workflow', 'ui', 'models'];
+const ALL_PARTS = ['project', 'platform', 'ui', 'models'];
 export const includesPart = (state, part) => (isExisting(state) ? state.project.parts : ALL_PARTS).includes(part);
 const has = includesPart;
 
@@ -31,7 +32,9 @@ export function languageCount(text) {
 // Rules implied by the answers. `ui` joins the UI rules, `data` goes into CLAUDE.md,
 // and `review` adds checks to the reviewer agents.
 export function derivedRules(state) {
-  const { project: p, platform: f } = state;
+  // Answers from a step left out of the setup imply nothing.
+  const p = has(state, 'project') ? state.project : defaultState().project;
+  const f = has(state, 'platform') ? state.platform : defaultState().platform;
   const ui = [], data = [], review = { uiReview: [], codeQuality: [] };
   const add = (r, list, agent) => { list.push(r.rule); review[agent].push(r.review); };
   if (p.accessibility === 'strict') add(DERIVED_RULES.a11y, ui, 'uiReview');
@@ -47,7 +50,8 @@ export function derivedRules(state) {
 
 function partsPhrase(state) {
   const names = [
-    has(state, 'workflow') && 'the development workflow',
+    has(state, 'project') && 'the development workflow',
+    has(state, 'platform') && 'what is known about where it runs',
     has(state, 'ui') && 'the UI rules',
     has(state, 'models') && 'the model and agent setup',
   ].filter(Boolean);
@@ -60,7 +64,7 @@ function header(state) {
       '# Add the project setup to an existing codebase',
       '',
       'You are Claude Code, opening a project that already has code' +
-        (has(state, 'workflow') ? ' and that uses the superpowers plugin and its test-first workflow' : '') + '. ' +
+        (has(state, 'project') ? ' and that uses the superpowers plugin and its test-first workflow' : '') + '. ' +
         `Your job right now is to add ${partsPhrase(state)} around the code that is already here, without changing product code. Set up only what this prompt describes and leave everything else as it is.`,
     ];
   }
@@ -73,6 +77,7 @@ function header(state) {
 }
 
 function aboutProject(state) {
+  if (!has(state, 'project')) return [];
   const p = state.project;
   const lines = [];
   if (!trim(p.description) && !isExisting(state)) {
@@ -93,6 +98,7 @@ function aboutProject(state) {
 }
 
 function whereItRuns(state) {
+  if (!has(state, 'platform')) return [];
   const p = state.platform;
   const one = key => p[key] && labelOf(key, p[key]);
   const lines = [
@@ -154,15 +160,17 @@ const agentPurpose = (state, k) => [k.purpose, ...(derivedRules(state).review[k.
 const modelIdOf = id => getModel(id)?.modelId;
 
 function claudeMd(state) {
-  const workflow = has(state, 'workflow'), ui = has(state, 'ui'), models = has(state, 'models');
+  const workflow = has(state, 'project'), ui = has(state, 'ui'), models = has(state, 'models');
   const data = derivedRules(state).data;
   return [
     '## CLAUDE.md',
     '',
     'Write a `CLAUDE.md` at the project root that every later session follows. It must contain these parts.',
     '',
+    ...(workflow || has(state, 'platform')
+      ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
+      : []),
     ...(workflow ? [
-      isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.',
       '- Workflow: follow the superpowers process (brainstorm, design, plan, test-first implementation, review). Write the failing test before the code. Nothing is implemented before its design and plan are approved.',
     ] : []),
     ...(ui ? [`- UI rules: the rules listed under "UI rules" below, with a pointer to the UI rules file (\`${UI_RULES_FILE}\`).`] : []),
@@ -255,7 +263,7 @@ function doNotBuild(state) {
     '## Do not build features',
     '',
     'Do not implement any product feature. The setup ends here' +
-      (has(state, 'workflow') ? '; the first feature starts with brainstorming.' : '.') +
+      (has(state, 'project') ? '; the first feature starts with brainstorming.' : '.') +
       (isExisting(state) ? ' Do not change product code.' : ''),
   ];
 }

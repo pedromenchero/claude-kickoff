@@ -2,6 +2,8 @@
 import { render as start } from '../../src/ui/step-start.js';
 import { createStore } from '../../src/store.js';
 import { defaultState } from '../../src/state.js';
+import { STEPS } from '../../src/ui/wizard.js';
+import { OPTIONS } from '../../src/catalog.js';
 
 const group = (root, label) => root.querySelector(`[role=group][aria-label="${label}"]`);
 const chip = (g, text) => [...g.querySelectorAll('button')].find(b => b.textContent === text);
@@ -21,7 +23,12 @@ test('existing projects pick which parts to set up; new projects are not asked',
   chip(group(start(store), KIND_Q), 'Already has code').click();
   const g = group(start(store), PARTS_Q);
   expect([...g.querySelectorAll('button')].map(b => [b.textContent, b.getAttribute('aria-pressed')]))
-    .toEqual([['Workflow (CLAUDE.md)', 'true'], ['UI rules', 'true'], ['Models & agents', 'true']]);
-  chip(g, 'Models & agents').click();
-  expect(store.get().project.parts).toEqual(['workflow', 'ui']);
+    .toEqual([['Project', 'true'], ['Where it runs', 'true'], ['UI/UX rules', 'true'], ['Models', 'true']]);
+  chip(g, 'Models').click();
+  expect(store.get().project.parts).toEqual(['project', 'platform', 'ui']);
+});
+
+test('each chip has the same name as the step it controls', () => {
+  const steps = STEPS.filter(st => st.part);
+  expect(OPTIONS.parts.map(o => [o.value, o.label])).toEqual(steps.map(st => [st.part, st.title]));
 });

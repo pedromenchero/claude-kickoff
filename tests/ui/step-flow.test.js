@@ -20,16 +20,16 @@ test('new projects: every step, none greyed, starting with Start', () => {
 });
 
 test('existing projects still see every step; those for parts not picked are greyed and not clickable', () => {
-  const { root } = mount(existingWith(['workflow']));
+  const { root } = mount(existingWith(['project', 'platform']));
   expect(rail(root)).toEqual(ALL);
   expect(greyed(root)).toEqual(['UI/UX rules', 'Models']);
   for (const li of root.querySelectorAll('.rail li.skipped')) expect(li.querySelector('button').disabled).toBe(true);
-  expect(greyed(mount(existingWith(['models'])).root)).toEqual(['UI/UX rules']);
-  expect(greyed(mount(existingWith(['ui'])).root)).toEqual(['Models']);
+  expect(greyed(mount(existingWith(['models'])).root)).toEqual(['Project', 'Where it runs', 'UI/UX rules']);
+  expect(greyed(mount(existingWith(['ui', 'models'])).root)).toEqual(['Project', 'Where it runs']);
 });
 
 test('Next and Back skip the greyed steps', () => {
-  const { root } = mount(existingWith(['workflow']));
+  const { root } = mount(existingWith(['project', 'platform']));
   next(root); next(root); next(root);
   expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
   expect(eyebrow(root)).toBe('Step 6 of 6');
@@ -40,6 +40,13 @@ test('Next and Back skip the greyed steps', () => {
 test('dropping a part on the start step greys its step at once', () => {
   const { root } = mount(setAnswer(defaultState(), 'project', 'kind', 'existing'));
   expect(greyed(root)).toEqual([]);
-  [...root.querySelectorAll('button')].find(b => b.textContent === 'Models & agents').click();
+  [...root.querySelectorAll('.chip')].find(b => b.textContent === 'Models').click();
   expect(greyed(root)).toEqual(['Models']);
+});
+
+test('without Project, Next on Start goes straight to UI/UX rules', () => {
+  const { root } = mount(existingWith(['ui', 'models']));
+  next(root);
+  expect(root.querySelector('h1').textContent).toBe('How should every screen behave?');
+  expect(eyebrow(root)).toBe('Step 4 of 6');
 });

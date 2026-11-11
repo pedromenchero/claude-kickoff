@@ -7,7 +7,7 @@ const existing = () => S.setAnswer(S.defaultState(), 'project', 'kind', 'existin
 const only = (...parts) => S.setAnswer(existing(), 'project', 'parts', parts);
 
 test('all parts are chosen by default', () => {
-  expect(S.defaultState().project.parts).toEqual(['workflow', 'ui', 'models']);
+  expect(S.defaultState().project.parts).toEqual(['project', 'platform', 'ui', 'models']);
 });
 
 test('existing project: unanswered questions leave nothing behind', () => {
@@ -60,8 +60,8 @@ test('only models: no UI rules file, UI reviewer or workflow', () => {
   expect(p).not.toContain('reminds when UI files change');
 });
 
-test('only workflow: CLAUDE.md with the process, nothing else', () => {
-  const p = buildPrompt(only('workflow'));
+test('only Project: CLAUDE.md with the process, nothing else', () => {
+  const p = buildPrompt(only('project'));
   expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Do not build features']);
   expect(p).toContain('superpowers process');
   expect(p).not.toContain('.claude/settings.json');
@@ -69,15 +69,15 @@ test('only workflow: CLAUDE.md with the process, nothing else', () => {
   expect(p).not.toContain('ui-rules.md');
 });
 
-test('workflow without models: no named-agent integration', () => {
-  const p = buildPrompt(only('workflow', 'ui'));
+test('Project without Models: no named-agent integration', () => {
+  const p = buildPrompt(only('project', 'ui'));
   expect(p).toContain('superpowers process');
   expect(p).not.toContain('implementer-complex');
   expect(p).not.toContain('Planning: the planner labels');
 });
 
 test('answer-based review checks reach the UI reviewer even without the models part', () => {
-  const p = buildPrompt(S.setAnswer(only('ui'), 'project', 'accessibility', 'strict'));
+  const p = buildPrompt(S.setAnswer(only('project', 'ui'), 'project', 'accessibility', 'strict'));
   expect(p).toMatch(/`ui-consistency-reviewer`[^\n]*keyboard-only and screen-reader/);
 });
 
@@ -88,4 +88,30 @@ test('no parts chosen: no prompt', () => {
 test('new projects ignore the parts answer', () => {
   const s = S.setAnswer(S.defaultState(), 'project', 'kind', 'new');
   expect(buildPrompt(S.setAnswer(s, 'project', 'parts', []))).toBe(buildPrompt(s));
+});
+
+// A step that is greyed out keeps its answers out of the prompt, even ones filled in earlier.
+test('Project left out: its answers and the rules they imply stay out', () => {
+  let s = S.setAnswer(only('ui'), 'project', 'description', 'A recipe box');
+  s = S.setAnswer(s, 'project', 'accessibility', 'strict');
+  const p = buildPrompt(s);
+  expect(p).not.toContain('A recipe box');
+  expect(p).not.toContain('keyboard-only');
+  expect(buildPrompt(S.setAnswer(s, 'project', 'parts', ['project', 'ui']))).toContain('keyboard-only');
+});
+
+test('Where it runs left out: its answers and the rules they imply stay out', () => {
+  let s = S.toggleMulti(only('project', 'models'), 'platform', 'data', 'payments');
+  s = S.toggleMulti(s, 'platform', 'appTypes', 'web');
+  const p = buildPrompt(s);
+  expect(p).not.toContain('Where it runs');
+  expect(p).not.toContain('payment provider');
+  expect(buildPrompt(S.setAnswer(s, 'project', 'parts', ['platform', 'models']))).toContain('payment provider');
+});
+
+test('only Where it runs: its answers and a CLAUDE.md summary, no workflow', () => {
+  const p = buildPrompt(S.toggleMulti(only('platform'), 'platform', 'appTypes', 'web'));
+  expect(sections(p)).toEqual(['Where it runs', 'What to do', 'CLAUDE.md', 'Do not build features']);
+  expect(p).toContain('- Project summary and the stack in use.');
+  expect(p).not.toContain('superpowers');
 });
