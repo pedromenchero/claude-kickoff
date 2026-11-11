@@ -1,0 +1,91 @@
+import { buildPrompt } from '../src/prompt.js';
+import * as S from '../src/state.js';
+
+const sections = p => [...p.matchAll(/^## (.+)$/gm)].map(m => m[1]);
+const existing = () => S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
+// An existing project that sets up only the given parts.
+const only = (...parts) => S.setAnswer(existing(), 'project', 'parts', parts);
+
+test('all parts are chosen by default', () => {
+  expect(S.defaultState().project.parts).toEqual(['workflow', 'ui', 'models']);
+});
+
+test('existing project: unanswered questions leave nothing behind', () => {
+  const p = buildPrompt(existing());
+  expect(sections(p)).not.toContain('About the project');
+  expect(sections(p)).not.toContain('Where it runs');
+  expect(p).not.toContain('ask me for a one-sentence description');
+  expect(p).not.toContain('Preferred languages or tools');
+  expect(p).not.toMatch(/undefined|null|\[object/);
+});
+
+test('existing project: answered questions still appear', () => {
+  let s = S.setAnswer(existing(), 'project', 'description', 'A recipe box');
+  s = S.toggleMulti(s, 'platform', 'appTypes', 'web');
+  const p = buildPrompt(s);
+  expect(p).toContain('- Description: A recipe box');
+  expect(p).toContain('- App type: Web');
+  expect(p).not.toContain('Operating systems');
+});
+
+test('only UI rules: no models, agents routing or workflow', () => {
+  const p = buildPrompt(only('ui'));
+  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'UI rules', 'Enforcement', 'Do not build features']);
+  expect(p).toContain('docs/ui/ui-rules.md');
+  expect(p).not.toContain('"model"');
+  expect(p).not.toContain('implementer-complex');
+  expect(p).not.toContain('superpowers');
+  expect(p).not.toContain('Fable → Opus');
+  expect(p).not.toContain('brainstorming');
+  // The UI reviewer is still created, on the session model.
+  expect(p).toContain('`ui-consistency-reviewer`');
+  expect(p).toMatch(/ui-consistency-reviewer[^\n]*no `model`/);
+});
+
+test('only UI rules, reviewer off: no agents at all', () => {
+  const p = buildPrompt(S.setBuiltinRule(only('ui'), 'uiReview', false));
+  expect(p).not.toContain('.claude/agents');
+  expect(p).not.toContain('ui-consistency-reviewer');
+});
+
+test('only models: no UI rules file, UI reviewer or workflow', () => {
+  const p = buildPrompt(only('models'));
+  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Models and agents', 'Enforcement', 'Do not build features']);
+  expect(p).toContain('"model": "claude-opus-5-5"');
+  expect(p).toContain('`implementer-complex`');
+  expect(p).not.toContain('ui-rules.md');
+  expect(p).not.toContain('ui-consistency-reviewer');
+  expect(p).not.toContain('UI kit');
+  expect(p).not.toContain('superpowers process');
+  expect(p).not.toContain('reminds when UI files change');
+});
+
+test('only workflow: CLAUDE.md with the process, nothing else', () => {
+  const p = buildPrompt(only('workflow'));
+  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Do not build features']);
+  expect(p).toContain('superpowers process');
+  expect(p).not.toContain('.claude/settings.json');
+  expect(p).not.toContain('.claude/agents');
+  expect(p).not.toContain('ui-rules.md');
+});
+
+test('workflow without models: no named-agent integration', () => {
+  const p = buildPrompt(only('workflow', 'ui'));
+  expect(p).toContain('superpowers process');
+  expect(p).not.toContain('implementer-complex');
+  expect(p).not.toContain('Planning: the planner labels');
+});
+
+test('answer-based review checks reach the UI reviewer even without the models part', () => {
+  const p = buildPrompt(S.setAnswer(only('ui'), 'project', 'accessibility', 'strict'));
+  expect(p).toMatch(/`ui-consistency-reviewer`[^\n]*keyboard-only and screen-reader/);
+});
+
+test('no parts chosen: no prompt', () => {
+  expect(buildPrompt(only())).toBe('');
+});
+
+test('new projects ignore the parts answer', () => {
+  const s = S.setAnswer(S.defaultState(), 'project', 'kind', 'new');
+  expect(buildPrompt(S.setAnswer(s, 'project', 'parts', []))).toBe(buildPrompt(s));
+});

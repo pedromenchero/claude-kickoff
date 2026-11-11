@@ -64,6 +64,9 @@ h1 { font: 700 clamp(28px, 4vw, 40px)/1.1 "Bricolage Grotesque", system-ui, sans
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; margin-bottom: 14px; box-shadow: var(--shadow); }
 .q { font-weight: 600; margin: 0 0 4px; display: block; }
 .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.notice { background: var(--accent-soft); color: var(--ink); border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; max-width: 600px; }
+.rail li.skipped:not(.on) .lbl { opacity: .65; }
+.rail .lbl small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .q + .chips, .q + .text, .q + textarea { margin-top: 10px; }
 .section-label { font: 500 12px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 28px 0 10px; }
 

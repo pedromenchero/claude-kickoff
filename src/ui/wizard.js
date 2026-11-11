@@ -4,12 +4,13 @@ import { render as platformStep } from './step-platform.js';
 import { render as rulesStep } from './step-rules.js';
 import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
+import { includesPart } from '../prompt.js';
 
 export const STEPS = [
   { n: 1, title: 'Project', render: projectStep },
   { n: 2, title: 'Where it runs', render: platformStep },
-  { n: 3, title: 'UI/UX rules', render: rulesStep },
-  { n: 4, title: 'Models', render: modelsStep },
+  { n: 3, title: 'UI/UX rules', render: rulesStep, part: 'ui' },
+  { n: 4, title: 'Models', render: modelsStep, part: 'models' },
   { n: 5, title: 'Your prompt', render: promptStep, actions: promptActions },
 ];
 
@@ -36,10 +37,11 @@ export function mountWizard(root, store, steps = STEPS) {
 
   function draw() {
     const step = current();
-    rail.replaceChildren(...steps.map(s => h('li', { class: s.n < step.n ? 'done' : s.n === step.n ? 'on' : '' },
+    const left = s => s.part && !includesPart(store.get(), s.part);
+    rail.replaceChildren(...steps.map(s => h('li', { class: [s.n < step.n ? 'done' : s.n === step.n ? 'on' : '', left(s) ? 'skipped' : ''].filter(Boolean).join(' ') },
       h('button', { type: 'button', 'aria-current': s.n === step.n ? 'step' : null, onClick: () => go(s.n) },
         h('span', { class: 'dot', 'aria-hidden': 'true' }, String(s.n)),
-        h('span', { class: 'lbl' }, s.title)))));
+        h('span', { class: 'lbl' }, s.title, left(s) && h('small', {}, ' · not included'))))));
     // Keep keyboard focus on the same control when a choice re-renders the step.
     const focusables = () => [...content.querySelectorAll('button, input, select, textarea, [tabindex]')];
     const was = focusables().indexOf(document.activeElement);

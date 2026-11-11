@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader } from './fields.js';
+import { stepHeader, skipNotice } from './fields.js';
 import { BUILTIN_RULES } from '../catalog.js';
 import { setBuiltinRule, addCustomRule, updateCustomRule, removeCustomRule, moveCustomRule } from '../state.js';
 
@@ -41,6 +41,7 @@ export function render(store) {
 
   return h('section', { class: 'step' },
     ...stepHeader(3, 'How should every screen behave?', 'These rules go into CLAUDE.md and every feature must follow them. Add your own below.'),
+    skipNotice(store.get(), 'ui'),
     builtinCard,
     h('p', { class: 'section-label' }, 'Your own rules'),
     h('div', { class: 'card' },

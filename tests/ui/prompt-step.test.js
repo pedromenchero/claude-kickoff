@@ -40,3 +40,12 @@ test('lead line names an empty folder for new projects and the project folder fo
   expect(lead(defaultState())).toContain('new, empty project folder');
   expect(lead(setAnswer(defaultState(), 'project', 'kind', 'existing'))).toBe('Paste this into Claude Code in your project folder.');
 });
+
+test('no parts picked: a notice instead of the prompt, and copy/download are disabled', () => {
+  let s = setAnswer(defaultState(), 'project', 'kind', 'existing');
+  s = setAnswer(s, 'project', 'parts', []);
+  const root = render(createStore(s));
+  expect(root.querySelector('pre')).toBeNull();
+  expect(root.textContent).toContain('Pick at least one part to set up in step 1');
+  expect(actions(createStore(s)).every(b => b.disabled)).toBe(true);
+});

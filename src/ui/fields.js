@@ -1,4 +1,6 @@
 import { h } from './dom.js';
+import { OPTIONS } from '../catalog.js';
+import { includesPart } from '../prompt.js';
 
 let uid = 0;
 
@@ -26,6 +28,14 @@ export function textField({ label, hint, value, placeholder, multiline = false, 
     h('label', { class: 'q', for: id }, label),
     hint && h('p', { class: 'hint' }, hint),
     control);
+}
+
+// Shown on a step whose part an existing project left out. Null when the step is included.
+export function skipNotice(state, part) {
+  if (includesPart(state, part)) return null;
+  const name = OPTIONS.parts.find(o => o.value === part).label;
+  return h('p', { class: 'notice', role: 'note' },
+    `Not part of this setup. Turn on “${name}” in step 1 to include it; until then nothing here goes into the prompt.`);
 }
 
 export function stepHeader(n, title, lead) {

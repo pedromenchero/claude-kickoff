@@ -55,3 +55,16 @@ test('step 1 subtitle only promises a stack suggestion for new projects', () => 
   expect(text).not.toContain('suggest a stack');
   expect(text).toContain('compare the code with what you want');
 });
+
+const PARTS_Q = 'What should Claude set up?';
+
+test('existing projects pick which parts to set up; new projects are not asked', () => {
+  const store = createStore(defaultState());
+  expect(group(project(store), PARTS_Q)).toBeNull();
+  chip(group(project(store), 'Is this a new project or one that already has code?'), 'Already has code').click();
+  const g = group(project(store), PARTS_Q);
+  expect([...g.querySelectorAll('button')].map(b => [b.textContent, b.getAttribute('aria-pressed')]))
+    .toEqual([['Workflow (CLAUDE.md)', 'true'], ['UI rules', 'true'], ['Models & agents', 'true']]);
+  chip(g, 'Models & agents').click();
+  expect(store.get().project.parts).toEqual(['workflow', 'ui']);
+});

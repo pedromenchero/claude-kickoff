@@ -14,7 +14,7 @@ test('existing project: header, stack line, read-first and merge steps', () => {
   const p = buildPrompt(existing());
   expect(p.startsWith('# Add the project setup to an existing codebase')).toBe(true);
   expect(p).not.toContain('brand-new project');
-  expect(p).toContain('- Preferred languages or tools: none given. Use the stack already in the code.');
+  expect(p).not.toContain('Preferred languages or tools');
   expect(p).toContain('summarize the stack actually in use');
   expect(p).toContain('Wait for my approval before creating or changing any files');
   expect(p).toContain('merge');

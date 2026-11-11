@@ -18,6 +18,11 @@ const labelsOf = (key, values) => values.map(v => labelOf(key, v)).filter(Boolea
 
 const isExisting = state => state.project.kind === 'existing';
 
+// Which parts the prompt sets up. New projects get everything; an existing project only what was picked.
+const ALL_PARTS = ['workflow', 'ui', 'models'];
+export const includesPart = (state, part) => (isExisting(state) ? state.project.parts : ALL_PARTS).includes(part);
+const has = includesPart;
+
 // How many languages a free-text answer names ("English, Spanish and French" → 3).
 export function languageCount(text) {
   return (text ?? '').split(/[,;/\n]|\band\b/i).map(t => t.trim()).filter(Boolean).length;
@@ -40,13 +45,23 @@ export function derivedRules(state) {
   return { ui, data, review, cliOnly };
 }
 
+function partsPhrase(state) {
+  const names = [
+    has(state, 'workflow') && 'the development workflow',
+    has(state, 'ui') && 'the UI rules',
+    has(state, 'models') && 'the model and agent setup',
+  ].filter(Boolean);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+}
+
 function header(state) {
   if (isExisting(state)) {
     return [
       '# Add the project setup to an existing codebase',
       '',
-      'You are Claude Code, opening a project that already has code and that uses the superpowers plugin and its test-first workflow. ' +
-        'Your job right now is to lay the foundations — the rules, agents and settings every later feature will follow — around the code that is already here, without changing product code.',
+      'You are Claude Code, opening a project that already has code' +
+        (has(state, 'workflow') ? ' and that uses the superpowers plugin and its test-first workflow' : '') + '. ' +
+        `Your job right now is to add ${partsPhrase(state)} around the code that is already here, without changing product code. Set up only what this prompt describes and leave everything else as it is.`,
     ];
   }
   return [
@@ -57,9 +72,10 @@ function header(state) {
   ];
 }
 
-function aboutProject({ project: p }) {
+function aboutProject(state) {
+  const p = state.project;
   const lines = [];
-  if (!trim(p.description)) {
+  if (!trim(p.description) && !isExisting(state)) {
     lines.push('No description was given. Before anything else, ask me for a one-sentence description of the project.');
   }
   const feel = p.feel === 'other' ? p.feelOther : p.feel && labelOf('feel', p.feel);
@@ -72,6 +88,7 @@ function aboutProject({ project: p }) {
     ...bullet('Interface languages', p.languages),
     ...bullet('Accessibility', p.accessibility && labelOf('accessibility', p.accessibility)),
   );
+  if (!lines.length) return [];
   return ['## About the project', '', ...lines];
 }
 
@@ -87,22 +104,32 @@ function whereItRuns(state) {
     ...bullet('Data it keeps', labelsOf('data', p.data)),
     ...bullet('Expected size', one('scale')),
     ...bullet('Must connect to', p.integrations),
-    ...(trim(p.preferences)
+    ...(trim(p.preferences) || isExisting(state)
       ? bullet('Preferred languages or tools', p.preferences)
-      : [isExisting(state)
-        ? '- Preferred languages or tools: none given. Use the stack already in the code.'
-        : '- Preferred languages or tools: none — suggest what fits best.']),
+      : ['- Preferred languages or tools: none — suggest what fits best.']),
   ];
+  if (!lines.length) return [];
   return ['## Where it runs', '', ...lines];
 }
 
 function whatToDo(state) {
   if (isExisting(state)) {
+    const files = [
+      '`CLAUDE.md`',
+      (has(state, 'models') || has(state, 'ui')) && '`.claude/settings.json`',
+      agentKinds(state).length && (has(state, 'models') ? 'one `.claude/agents/<name>.md` per agent' : 'the agent file'),
+      has(state, 'ui') && 'the UI rules file',
+    ].filter(Boolean);
+    const list = files.length > 1 ? `${files.slice(0, -1).join(', ')} and ${files.at(-1)}` : files[0];
+    const answered = aboutProject(state).length || whereItRuns(state).length;
     return [
       '## What to do',
       '',
-      '1. Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use, noting where the answers above disagree with the code. Wait for my approval before creating or changing any files.',
-      '2. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent, and the UI rules file. Where a file already exists, merge into it: keep the project-specific content of an existing `CLAUDE.md`, and merge `.claude/settings.json` keys instead of overwriting them. Never delete existing agents; if a name clashes, show me both versions and ask.',
+      '1. Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use' +
+        (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for my approval before creating or changing any files.',
+      `2. Create the files described below: ${list}. Where a file already exists, merge into it: keep the project-specific content of an existing \`CLAUDE.md\`` +
+        (files.includes('`.claude/settings.json`') ? ', and merge `.claude/settings.json` keys instead of overwriting them' : '') + '.' +
+        (agentKinds(state).length ? ' Never delete existing agents; if a name clashes, show me both versions and ask.' : ''),
       '3. Show me a short summary of what you created or changed.',
       '4. Stop.',
     ];
@@ -118,35 +145,45 @@ function whatToDo(state) {
 }
 
 const UI_RULES_FILE = 'docs/ui/ui-rules.md';
-const uiReviewOn = state => state.ui.builtins.uiReview;
-const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id !== 'uiReview' || uiReviewOn(state)));
+const uiReviewOn = state => has(state, 'ui') && state.ui.builtins.uiReview;
+// Agents to create: all of them with the models part; otherwise only the UI reviewer, if UI rules want one.
+const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview'
+  ? uiReviewOn(state)
+  : has(state, 'models')));
+const agentPurpose = (state, k) => [k.purpose, ...(derivedRules(state).review[k.id] ?? [])].join(' ');
 const modelIdOf = id => getModel(id)?.modelId;
 
 function claudeMd(state) {
-  const lines = [
+  const workflow = has(state, 'workflow'), ui = has(state, 'ui'), models = has(state, 'models');
+  const data = derivedRules(state).data;
+  return [
     '## CLAUDE.md',
     '',
     'Write a `CLAUDE.md` at the project root that every later session follows. It must contain these parts.',
     '',
-    '- Project summary and the approved tech stack.',
-    '- Workflow: follow the superpowers process (brainstorm, design, plan, test-first implementation, review). Write the failing test before the code. Nothing is implemented before its design and plan are approved.',
-    `- UI rules: the rules listed under "UI rules" below, with a pointer to the UI rules file (\`${UI_RULES_FILE}\`).`,
-    '- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.',
-    '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
-    '- Superpowers integration: when executing a plan, always use superpowers\' subagent-driven flow, never inline execution. ' +
-      'Use the named agents instead of superpowers\' default implementer and reviewer subagents (implementer, spec check, code quality review)' +
-      (uiReviewOn(state) ? ', and add `ui-consistency-reviewer` for UI-affecting tasks' : '') +
-      '. Verification goes to `verifier` and git chores to `git-chores` rather than being repeated by implementers. The named agents replace the superpowers defaults; no review runs twice.',
-    ...(derivedRules(state).data.length
-      ? [`- Sensitive data: ${derivedRules(state).data.join(' ')}`]
-      : []),
-    '- Fallback: the fallback rule from "Models and agents" below.',
-    '- Session model: the main conversation model is set in `.claude/settings.json`; `/model` overrides it for one session.',
+    ...(workflow ? [
+      isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.',
+      '- Workflow: follow the superpowers process (brainstorm, design, plan, test-first implementation, review). Write the failing test before the code. Nothing is implemented before its design and plan are approved.',
+    ] : []),
+    ...(ui ? [`- UI rules: the rules listed under "UI rules" below, with a pointer to the UI rules file (\`${UI_RULES_FILE}\`).`] : []),
+    ...(models ? ['- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.'] : []),
+    ...(workflow && models ? [
+      '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
+      '- Superpowers integration: when executing a plan, always use superpowers\' subagent-driven flow, never inline execution. ' +
+        'Use the named agents instead of superpowers\' default implementer and reviewer subagents (implementer, spec check, code quality review)' +
+        (uiReviewOn(state) ? ', and add `ui-consistency-reviewer` for UI-affecting tasks' : '') +
+        '. Verification goes to `verifier` and git chores to `git-chores` rather than being repeated by implementers. The named agents replace the superpowers defaults; no review runs twice.',
+    ] : []),
+    ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
+    ...(models ? [
+      '- Fallback: the fallback rule from "Models and agents" below.',
+      '- Session model: the main conversation model is set in `.claude/settings.json`; `/model` overrides it for one session.',
+    ] : []),
   ];
-  return lines;
 }
 
 function uiRules(state) {
+  if (!has(state, 'ui')) return [];
   const existing = isExisting(state);
   const derived = derivedRules(state);
   const rules = [
@@ -167,17 +204,19 @@ function uiRules(state) {
     ...(rules.length ? ['Every feature must follow these rules.', '', ...rules] : ['No UI rules were chosen; still create the UI rules file.']),
     '',
     file,
+    ...(uiReviewOn(state) && !has(state, 'models')
+      ? ['', `Create one agent, \`ui-consistency-reviewer\`, at \`.claude/agents/ui-consistency-reviewer.md\`, with frontmatter \`name\` and \`description\` and no \`model\`, so it uses the session model. Its purpose: ${agentPurpose(state, WORK_KINDS.find(k => k.id === 'uiReview'))}`]
+      : []),
   ];
 }
 
 function modelsAndAgents(state) {
+  if (!has(state, 'models')) return [];
   const main = state.models.main;
-  const { review } = derivedRules(state);
   const agents = agentKinds(state).map(k => {
     const m = state.models[k.id];
     const fb = m.fallback ? `\`${modelIdOf(m.fallback)}\`` : 'none';
-    const purpose = [k.purpose, ...(review[k.id] ?? [])].join(' ');
-    return `- \`${k.agentName}\` — model \`${modelIdOf(m.primary)}\`, fallback ${fb} — ${purpose}`;
+    return `- \`${k.agentName}\` — model \`${modelIdOf(m.primary)}\`, fallback ${fb} — ${agentPurpose(state, k)}`;
   });
   return [
     '## Models and agents',
@@ -196,31 +235,36 @@ function modelsAndAgents(state) {
 }
 
 function enforcement(state) {
+  const ui = has(state, 'ui'), models = has(state, 'models');
+  if (!ui && !models) return [];
   return [
     '## Enforcement',
     '',
     ...(uiReviewOn(state)
       ? ['`ui-consistency-reviewer` runs before any UI-affecting feature counts as done. Its scope is only the feature currently being built — the files it changed plus the shared components and flows those files touch — never the whole app.', '']
       : []),
-    'Routing is a rule, not a suggestion: each kind of work goes to its agent and model.',
-    '',
-    `Then add one light hook in \`.claude/settings.json\` (next to the \`model\` key) that reminds when UI files change without a UI rules update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`,
-  ];
+    ...(models ? ['Routing is a rule, not a suggestion: each kind of work goes to its agent and model.', ''] : []),
+    ...(ui
+      ? [`${models ? 'Then add' : 'Add'} one light hook in \`.claude/settings.json\`${models ? ' (next to the `model` key)' : ''} that reminds when UI files change without a UI rules update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`]
+      : []),
+  ].filter((l, i, a) => !(l === '' && i === a.length - 1));
 }
 
 function doNotBuild(state) {
   return [
     '## Do not build features',
     '',
-    'Do not implement any product feature. The setup ends here; the first feature starts with brainstorming.' +
+    'Do not implement any product feature. The setup ends here' +
+      (has(state, 'workflow') ? '; the first feature starts with brainstorming.' : '.') +
       (isExisting(state) ? ' Do not change product code.' : ''),
   ];
 }
 
 export function buildPrompt(state) {
+  if (!ALL_PARTS.some(part => has(state, part))) return '';
   const sections = [
     header(state), aboutProject(state), whereItRuns(state), whatToDo(state),
     claudeMd(state), uiRules(state), modelsAndAgents(state), enforcement(state), doNotBuild(state),
   ];
-  return sections.map(lines => lines.join('\n')).join('\n\n') + '\n';
+  return sections.filter(lines => lines.length).map(lines => lines.join('\n')).join('\n\n') + '\n';
 }

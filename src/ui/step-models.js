@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader } from './fields.js';
+import { stepHeader, skipNotice } from './fields.js';
 import { WORK_KINDS } from '../catalog.js';
 import { MODELS, getModel } from '../models.js';
 import { setModel, setFallback, applyPreset } from '../state.js';
@@ -84,6 +84,7 @@ export function render(store) {
 
   return h('section', { class: 'step' },
     ...stepHeader(4, 'Who does what?', 'Strong models for hard thinking, cheap ones for chores. If a model runs out, work drops to the dashed fallback and keeps going.'),
+    skipNotice(store.get(), 'models'),
     presets,
     h('div', { class: 'card' },
       h('table', { class: 'models-table' },

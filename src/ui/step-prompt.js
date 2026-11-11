@@ -8,7 +8,9 @@ export function render(store) {
     ...stepHeader(5, 'Your kickoff prompt', store.get().project.kind === 'existing'
       ? 'Paste this into Claude Code in your project folder.'
       : 'Paste this into Claude Code in your new, empty project folder.'),
-    h('pre', { id: 'prompt-text', class: 'prompt', tabindex: 0, 'aria-label': 'Generated prompt' }, buildPrompt(store.get())));
+    buildPrompt(store.get())
+      ? h('pre', { id: 'prompt-text', class: 'prompt', tabindex: 0, 'aria-label': 'Generated prompt' }, buildPrompt(store.get()))
+      : h('p', { class: 'notice', role: 'note' }, 'Nothing to set up yet. Pick at least one part to set up in step 1.'));
 }
 
 function selectPrompt() {
@@ -43,5 +45,6 @@ export function actions(store, opts = {}) {
   const download = h('button', {
     type: 'button', class: 'btn', onClick: () => downloadText('kickoff-prompt.md', buildPrompt(store.get()), 'text/markdown'),
   }, 'Download .md');
+  if (!buildPrompt(store.get())) { copy.disabled = true; download.disabled = true; }
   return [copy, download];
 }
