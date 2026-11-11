@@ -1,0 +1,30 @@
+// @vitest-environment jsdom
+import { render, actions } from '../../src/ui/step-prompt.js';
+import { createStore } from '../../src/store.js';
+import { defaultState, setAnswer } from '../../src/state.js';
+import { buildPrompt } from '../../src/prompt.js';
+
+const btn = (root, t) => [...root.querySelectorAll('button')].find(b => b.textContent.startsWith(t));
+const mount = (store, opts = {}) => { const bar = document.createElement('div'); bar.append(...actions(store, opts));
+  document.body.replaceChildren(render(store), bar); return document.body; };
+
+test('shows the built prompt; copy and download live in the actions', () => {
+  const s = setAnswer(defaultState(), 'project', 'description', 'Shopping list');
+  expect(render(createStore(s)).querySelector('pre').textContent).toBe(buildPrompt(s));
+  expect(actions(createStore(s)).map(b => b.textContent)).toEqual(['Copy prompt', 'Download .md']);
+  expect(btn(render(createStore(s)), 'Copy')).toBeUndefined();
+});
+
+test('copy success', async () => {
+  const written = []; const root = mount(createStore(defaultState()), { clipboard: { writeText: async t => written.push(t) } });
+  btn(root, 'Copy').click(); await new Promise(r => setTimeout(r, 0));
+  expect(written[0]).toBe(buildPrompt(defaultState()));
+  expect(btn(root, 'Copied')).toBeTruthy();
+});
+
+test.each([[undefined], [{ writeText: () => Promise.reject(new Error('denied')) }]])('copy fallback', async clipboard => {
+  const root = mount(createStore(defaultState()), { clipboard });
+  btn(root, 'Copy').click(); await new Promise(r => setTimeout(r, 0));
+  expect(btn(root, 'Press Ctrl+C')).toBeTruthy();
+  expect(String(window.getSelection())).toBe(buildPrompt(defaultState()));
+});

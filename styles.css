@@ -114,7 +114,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 
 /* Bottom bar */
 .bar { position: fixed; left: var(--rail-w); right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px clamp(16px, 5vw, 72px); background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); }
-.bar-actions { display: flex; gap: 10px; }
+.bar-actions { display: flex; flex-direction: row-reverse; gap: 10px; }
 .btn { font-weight: 600; border-radius: 12px; padding: 11px 20px; cursor: pointer; border: 1.5px solid var(--line); background: var(--card); white-space: nowrap; }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
