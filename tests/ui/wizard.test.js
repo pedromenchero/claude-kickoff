@@ -49,3 +49,15 @@ test('focus stays on the control after a choice re-renders the step', () => {
   expect(root.querySelector('[data-x=b]')).not.toBe(b);
   expect(document.activeElement).toBe(root.querySelector('[data-x=b]'));
 });
+
+test('entry animation plays on step change only, not on same-step re-render', () => {
+  const root = document.createElement('div');
+  const store = createStore(defaultState());
+  mountWizard(root, store, steps);
+  const content = root.querySelector('#content');
+  expect(content.classList.contains('settled')).toBe(false);
+  store.update(s => ({ ...s }), { rerender: true });
+  expect(content.classList.contains('settled')).toBe(true);
+  root.querySelector('[data-nav=next]').click();
+  expect(content.classList.contains('settled')).toBe(false);
+});

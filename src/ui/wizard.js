@@ -44,6 +44,8 @@ export function mountWizard(root, store, steps = STEPS) {
     const focusables = () => [...content.querySelectorAll('button, input, select, textarea, [tabindex]')];
     const was = focusables().indexOf(document.activeElement);
     const sameStep = content.dataset.step === String(step.n);
+    // Only animate the step in when it changes; a choice re-render must not replay it (flicker).
+    content.classList.toggle('settled', sameStep);
     content.replaceChildren(step.render(store));
     content.dataset.step = String(step.n);
     if (sameStep && was >= 0) focusables()[Math.min(was, focusables().length - 1)]?.focus();
