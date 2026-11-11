@@ -12,7 +12,7 @@ Some answers become rules on their own: strict accessibility, light *and* dark m
 
 **Already have code?** Pick *Already has code* on the first step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills the UI rules file and UI kit from the existing UI, and leaves product code alone.
 
-There's no server code, no login, and no tracking. Your answers are saved only in your own browser. After the first visit, the page also works offline.
+There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over. After the first visit, the page also works offline.
 
 ## Use it
 
@@ -45,7 +45,7 @@ npm test          # Vitest; UI tests run in jsdom
 | `src/catalog.js` | Question options, built-in UI rules, kinds of work, presets |
 | `src/state.js` | Pure state operations |
 | `src/prompt.js` | `buildPrompt(state)`: a pure function that produces the prompt |
-| `src/storage.js` | Browser persistence, plus preset export and import |
+| `src/storage.js` | Clears answers saved by older versions, plus preset export and import |
 | `src/ui/` | One module per step, plus the wizard shell |
 
 ## Deploy to `nwtrix-arr` and publish at `kickoff.nwtrix.com`

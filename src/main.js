@@ -1,4 +1,5 @@
-import { loadState, saveState } from './storage.js';
+import { forgetSavedAnswers } from './storage.js';
+import { defaultState } from './state.js';
 import { createStore } from './store.js';
 import { mountWizard } from './ui/wizard.js';
 
@@ -12,8 +13,9 @@ function safeLocalStorage() {
   }
 }
 
-const storage = safeLocalStorage();
-const store = createStore(loadState(storage), { save: s => saveState(storage, s) });
+// Every visit starts blank; a refresh clears the answers.
+forgetSavedAnswers(safeLocalStorage());
+const store = createStore(defaultState());
 mountWizard(document.getElementById('app'), store);
 
 // Offline support. Best effort: a page without a service worker still works online.
