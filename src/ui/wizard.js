@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { render as projectStep } from './step-project.js';
 import { render as platformStep } from './step-platform.js';
 import { render as rulesStep } from './step-rules.js';
+import { render as modelsStep } from './step-models.js';
 
 const placeholder = title => () => h('section', { class: 'step' }, h('h1', { tabindex: -1 }, title));
 
@@ -9,7 +10,7 @@ export const STEPS = [
   { n: 1, title: 'Project', render: projectStep },
   { n: 2, title: 'Where it runs', render: platformStep },
   { n: 3, title: 'UI/UX rules', render: rulesStep },
-  { n: 4, title: 'Models', render: placeholder('Models') },
+  { n: 4, title: 'Models', render: modelsStep },
   { n: 5, title: 'Your prompt', render: placeholder('Your prompt') },
 ];
 
