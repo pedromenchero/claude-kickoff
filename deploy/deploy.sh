@@ -14,4 +14,7 @@ if ! ssh "$HOST" "test -s $DIR/.env"; then
   echo "Files copied. Now create $DIR/.env on $HOST from .env.example (add the tunnel token), then run this again."
   exit 1
 fi
-ssh "$HOST" "cd $DIR && docker compose up -d && docker compose ps && curl -fsS -o /dev/null -w 'local check: HTTP %{http_code}\n' http://127.0.0.1:8282/"
+# up -d starts or updates the stack; restart caddy so a changed Caddyfile is always picked up.
+ssh "$HOST" "cd $DIR && docker compose up -d --wait && docker compose restart caddy >/dev/null && docker compose ps"
+# Smoke check: the page must come back as HTML (catches wrong content types).
+ssh "$HOST" "for i in 1 2 3 4 5; do t=\$(curl -fsS -o /dev/null -w '%{http_code} %{content_type}' http://127.0.0.1:8282/ 2>/dev/null) && break; sleep 1; done; echo \"local check: \$t\"; case \"\$t\" in '200 text/html'*) ;; *) exit 1;; esac"

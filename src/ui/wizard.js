@@ -40,7 +40,13 @@ export function mountWizard(root, store, steps = STEPS) {
       h('button', { type: 'button', 'aria-current': s.n === step.n ? 'step' : null, onClick: () => go(s.n) },
         h('span', { class: 'dot', 'aria-hidden': 'true' }, String(s.n)),
         h('span', { class: 'lbl' }, s.title)))));
+    // Keep keyboard focus on the same control when a choice re-renders the step.
+    const focusables = () => [...content.querySelectorAll('button, input, select, textarea, [tabindex]')];
+    const was = focusables().indexOf(document.activeElement);
+    const sameStep = content.dataset.step === String(step.n);
     content.replaceChildren(step.render(store));
+    content.dataset.step = String(step.n);
+    if (sameStep && was >= 0) focusables()[Math.min(was, focusables().length - 1)]?.focus();
     const right = step.actions
       ? h('div', { class: 'bar-actions' }, ...step.actions(store))
       : h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(step.n + 1) }, 'Next →');

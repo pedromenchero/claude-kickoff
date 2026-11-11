@@ -130,7 +130,9 @@ function modelsAndAgents(state) {
     '',
     ...agents,
     '',
-    'If a model is unavailable (for example, out of quota), drop to the next available model in the chain Fable → Opus → Sonnet → Haiku, keep working, and tell me in one line that it happened. Never stop and never downgrade silently.',
+    'Fallback rule: if an agent\'s model is unavailable (for example, out of quota), use the fallback listed for it; if none is listed, or that one is unavailable too, continue down the chain Fable → Opus → Sonnet → Haiku. Keep working and tell me in one line that it happened. Never downgrade silently; stop and ask only when no model below is available.',
+    '',
+    'Record each agent\'s model and fallback in the routing table in `CLAUDE.md`, since agent files only hold the model.',
   ];
 }
 

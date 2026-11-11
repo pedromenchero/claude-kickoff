@@ -37,3 +37,15 @@ test('opens on the saved step', () => {
   mountWizard(root, createStore({ ...defaultState(), step: 3 }), steps);
   expect(root.querySelector('h1').textContent).toBe('S3');
 });
+
+test('focus stays on the control after a choice re-renders the step', () => {
+  const root = document.createElement('div'); document.body.replaceChildren(root);
+  const store = createStore({ ...defaultState(), step: 1 });
+  const rerenderStep = { n: 1, title: 'S1', render: st => h('section', {}, h('h1', { tabindex: -1 }, 'S1'),
+    h('button', { 'data-x': 'a', onClick: () => st.update(s => ({ ...s, preset: 'a' }), { rerender: true }) }, 'A'),
+    h('button', { 'data-x': 'b', onClick: () => st.update(s => ({ ...s, preset: 'b' }), { rerender: true }) }, 'B')) };
+  mountWizard(root, store, [rerenderStep, ...steps.slice(1)]);
+  const b = root.querySelector('[data-x=b]'); b.focus(); b.click();
+  expect(root.querySelector('[data-x=b]')).not.toBe(b);
+  expect(document.activeElement).toBe(root.querySelector('[data-x=b]'));
+});

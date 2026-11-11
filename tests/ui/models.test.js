@@ -27,7 +27,6 @@ test('bad import shows an alert and keeps state', async () => {
   const input = root.querySelector('input[type=file]');
   Object.defineProperty(input, 'files', { value: [new File(['nope'], 'x.json')] });
   input.dispatchEvent(new Event('change'));
-  await new Promise(r => setTimeout(r, 0));
-  expect(root.querySelector('[role=alert]').textContent).toBe("That file isn't a kickoff model preset.");
+  await vi.waitFor(() => expect(root.querySelector('[role=alert]').textContent).toBe("That file isn't a kickoff model preset."));
   expect(store.get()).toBe(before);
 });

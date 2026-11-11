@@ -41,3 +41,13 @@ test('markup in custom rules is passed through literally', () => {
   const p = buildPrompt(S.addCustomRule(S.defaultState(), '<img src=x onerror=alert(1)>'));
   expect(p).toContain('- <img src=x onerror=alert(1)>');
 });
+
+test('fallback rule: listed fallback first, then the chain, recorded in CLAUDE.md', () => {
+  let s = S.setModel(S.defaultState(), 'implementerComplex', 'fable');
+  s = S.setFallback(s, 'implementerComplex', 'sonnet');
+  const p = buildPrompt(s);
+  expect(p).toMatch(/- `implementer-complex` — model `claude-fable-5-2`, fallback `claude-sonnet-5-5` — /);
+  expect(p).toContain('use the fallback listed for it');
+  expect(p).toContain('if none is listed, or that one is unavailable too, continue down the chain');
+  expect(p).toContain("each agent's model and fallback");
+});
