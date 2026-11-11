@@ -6,8 +6,14 @@ HOST="${1:-nwtrix-arr}"
 DIR="${2:-kickoff-stack}"   # relative to the remote home
 cd "$(dirname "$0")/.."
 
+# Build a stamped copy: index.html names every file with ?v=<version> so no browser runs stale files.
+BUILD="$(mktemp -d)"; trap 'rm -rf "$BUILD"' EXIT
+VERSION="$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- index.html styles.css sw.js src fonts || echo "-$(date +%s)")"
+rsync -a --delete index.html styles.css sw.js src fonts "$BUILD/"
+node deploy/stamp.mjs "$BUILD" "$VERSION"
+
 ssh "$HOST" "mkdir -p $DIR/site"
-rsync -a --delete index.html styles.css sw.js src fonts "$HOST:$DIR/site/"
+rsync -a --delete "$BUILD/" "$HOST:$DIR/site/"
 rsync -a deploy/docker-compose.yml deploy/Caddyfile deploy/.env.example "$HOST:$DIR/"
 
 if ! ssh "$HOST" "test -s $DIR/.env"; then

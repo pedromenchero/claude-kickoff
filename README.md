@@ -88,7 +88,7 @@ cd ~/kickoff-stack && cp .env.example .env && nano .env    # paste KICKOFF_TUNNE
 deploy/deploy.sh                 # defaults: host nwtrix-arr, folder ~/kickoff-stack
 ```
 
-The script copies `index.html`, `styles.css`, `sw.js`, `src/` and `fonts/` to `~/kickoff-stack/site/`, copies `docker-compose.yml`, `Caddyfile` and `.env.example`, runs `docker compose up -d`, and checks `http://127.0.0.1:8282/` on the server. It never touches `.env`.
+The script builds a copy of `index.html`, `styles.css`, `sw.js`, `src/` and `fonts/`, stamps it with the commit (`deploy/stamp.mjs` adds `?v=<commit>` to every file the page loads, so no browser runs a stale file even though Cloudflare caches them for hours), copies it to `~/kickoff-stack/site/`, copies `docker-compose.yml`, `Caddyfile` and `.env.example`, runs `docker compose up -d`, and checks `http://127.0.0.1:8282/` on the server. It never touches `.env`.
 
 ### 4. Check that it's live
 
