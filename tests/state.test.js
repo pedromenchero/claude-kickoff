@@ -1,0 +1,46 @@
+import * as S from '../src/state.js';
+import { WORK_KINDS, PRESETS } from '../src/catalog.js';
+
+test('defaults: all builtins on, balanced models, fallback one step down', () => {
+  const s = S.defaultState();
+  expect(Object.values(s.ui.builtins).every(Boolean)).toBe(true);
+  expect(s.models.implementerComplex).toEqual({ primary: 'fable', fallback: 'opus' });
+  expect(s.models.gitChores).toEqual({ primary: 'haiku', fallback: null });
+  expect(Object.keys(s.models)).toEqual(WORK_KINDS.map(k => k.id));
+});
+
+test('operations do not mutate input', () => {
+  const s = S.defaultState(); const snap = JSON.stringify(s);
+  S.addCustomRule(s, 'x'); S.setModel(s, 'main', 'fable'); S.toggleMulti(s, 'platform', 'os', 'linux');
+  expect(JSON.stringify(s)).toBe(snap);
+});
+
+test('data: none is exclusive', () => {
+  let s = S.toggleMulti(S.defaultState(), 'platform', 'data', 'personal');
+  s = S.toggleMulti(s, 'platform', 'data', 'none');
+  expect(s.platform.data).toEqual(['none']);
+  s = S.toggleMulti(s, 'platform', 'data', 'payments');
+  expect(s.platform.data).toEqual(['payments']);
+});
+
+test('custom rules: add, update, move, remove', () => {
+  let s = S.addCustomRule(S.addCustomRule(S.defaultState(), 'a'), 'b');
+  expect(s.ui.custom.map(r => r.id)).toEqual(['r1', 'r2']);
+  s = S.moveCustomRule(s, 'r2', -1);
+  expect(s.ui.custom.map(r => r.text)).toEqual(['b', 'a']);
+  expect(S.moveCustomRule(s, 'r2', -1)).toEqual(s);
+  s = S.updateCustomRule(s, 'r1', { enabled: false });
+  expect(s.ui.custom.find(r => r.id === 'r1').enabled).toBe(false);
+  s = S.removeCustomRule(s, 'r2');
+  s = S.addCustomRule(s, 'c');
+  expect(s.ui.custom.map(r => r.id)).toEqual(['r1', 'r2']);
+});
+
+test('setModel resets fallback and clears preset; applyPreset sets all', () => {
+  let s = S.setModel(S.defaultState(), 'main', 'sonnet');
+  expect(s.models.main).toEqual({ primary: 'sonnet', fallback: 'haiku' });
+  expect(s.preset).toBeNull();
+  s = S.applyPreset(s, 'cheaper');
+  expect(s.preset).toBe('cheaper');
+  for (const k of WORK_KINDS) expect(s.models[k.id].primary).toBe(PRESETS.cheaper[k.id]);
+});

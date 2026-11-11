@@ -1,0 +1,92 @@
+// Pure state operations. Each returns a new state and never mutates its input.
+import { BUILTIN_RULES, WORK_KINDS, PRESETS } from './catalog.js';
+import { nextDown } from './models.js';
+
+const clone = s => structuredClone(s);
+
+export function defaultState() {
+  return {
+    version: 1,
+    step: 1,
+    project: { description: '', audience: null, keyJobs: '', feel: null, feelOther: '', theme: null, languages: '', accessibility: null },
+    platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
+    ui: { builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
+    models: Object.fromEntries(WORK_KINDS.map(k => [k.id, { primary: k.primary, fallback: nextDown(k.primary) }])),
+    preset: 'balanced',
+  };
+}
+
+export function setAnswer(state, section, key, value) {
+  const s = clone(state);
+  s[section][key] = value;
+  return s;
+}
+
+export function toggleMulti(state, section, key, value) {
+  const s = clone(state);
+  const list = s[section][key];
+  if (list.includes(value)) {
+    s[section][key] = list.filter(v => v !== value);
+  } else if (section === 'platform' && key === 'data') {
+    s[section][key] = value === 'none' ? ['none'] : [...list.filter(v => v !== 'none'), value];
+  } else {
+    s[section][key] = [...list, value];
+  }
+  return s;
+}
+
+export function setBuiltinRule(state, id, enabled) {
+  const s = clone(state);
+  s.ui.builtins[id] = enabled;
+  return s;
+}
+
+export function addCustomRule(state, text = '') {
+  const s = clone(state);
+  const max = s.ui.custom.reduce((m, r) => Math.max(m, Number(r.id.slice(1)) || 0), 0);
+  s.ui.custom.push({ id: 'r' + (max + 1), text, enabled: true });
+  return s;
+}
+
+export function updateCustomRule(state, id, patch) {
+  const s = clone(state);
+  s.ui.custom = s.ui.custom.map(r => (r.id === id ? { ...r, ...patch } : r));
+  return s;
+}
+
+export function removeCustomRule(state, id) {
+  const s = clone(state);
+  s.ui.custom = s.ui.custom.filter(r => r.id !== id);
+  return s;
+}
+
+export function moveCustomRule(state, id, delta) {
+  const s = clone(state);
+  const i = s.ui.custom.findIndex(r => r.id === id);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= s.ui.custom.length) return s;
+  [s.ui.custom[i], s.ui.custom[j]] = [s.ui.custom[j], s.ui.custom[i]];
+  return s;
+}
+
+export function setModel(state, kindId, primary) {
+  const s = clone(state);
+  s.models[kindId] = { primary, fallback: nextDown(primary) };
+  s.preset = null;
+  return s;
+}
+
+export function setFallback(state, kindId, fallback) {
+  const s = clone(state);
+  s.models[kindId] = { ...s.models[kindId], fallback };
+  s.preset = null;
+  return s;
+}
+
+export function applyPreset(state, presetName) {
+  const s = clone(state);
+  const preset = PRESETS[presetName];
+  for (const k of WORK_KINDS) s.models[k.id] = { primary: preset[k.id], fallback: nextDown(preset[k.id]) };
+  s.preset = presetName;
+  return s;
+}
