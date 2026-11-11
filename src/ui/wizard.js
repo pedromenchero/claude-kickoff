@@ -1,0 +1,51 @@
+import { h } from './dom.js';
+
+const placeholder = title => () => h('section', { class: 'step' }, h('h1', { tabindex: -1 }, title));
+
+export const STEPS = [
+  { n: 1, title: 'Project', render: placeholder('Project') },
+  { n: 2, title: 'Where it runs', render: placeholder('Where it runs') },
+  { n: 3, title: 'UI/UX rules', render: placeholder('UI/UX rules') },
+  { n: 4, title: 'Models', render: placeholder('Models') },
+  { n: 5, title: 'Your prompt', render: placeholder('Your prompt') },
+];
+
+export function mountWizard(root, store, steps = STEPS) {
+  const rail = h('ol', { class: 'rail' });
+  const content = h('main', { class: 'content', id: 'content' });
+  const bar = h('div', { class: 'bar' });
+  root.replaceChildren(
+    h('div', { class: 'app' },
+      h('aside', { class: 'side' },
+        h('div', { class: 'brand' }, 'kick', h('span', {}, 'off')),
+        h('p', { class: 'tag' }, 'Set the rules before the first line of code.'),
+        h('nav', { 'aria-label': 'Steps' }, rail)),
+      content),
+    bar);
+
+  const current = () => steps.find(s => s.n === store.get().step) ?? steps[0];
+  const go = n => {
+    if (n < 1 || n > steps.length) return;
+    store.update(s => ({ ...s, step: n }), { rerender: true });
+    content.querySelector('h1')?.focus();
+    document.documentElement.scrollTop = 0;
+  };
+
+  function draw() {
+    const step = current();
+    rail.replaceChildren(...steps.map(s => h('li', { class: s.n < step.n ? 'done' : s.n === step.n ? 'on' : '' },
+      h('button', { type: 'button', 'aria-current': s.n === step.n ? 'step' : null, onClick: () => go(s.n) },
+        h('span', { class: 'dot', 'aria-hidden': 'true' }, String(s.n)),
+        h('span', { class: 'lbl' }, s.title)))));
+    content.replaceChildren(step.render(store));
+    const right = step.actions
+      ? h('div', { class: 'bar-actions' }, ...step.actions(store))
+      : h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(step.n + 1) }, 'Next →');
+    bar.replaceChildren(
+      h('button', { type: 'button', class: 'btn', 'data-nav': 'back', disabled: step.n === 1, onClick: () => go(step.n - 1) }, '← Back'),
+      right);
+  }
+
+  store.subscribe((_, { rerender }) => rerender && draw());
+  draw();
+}
