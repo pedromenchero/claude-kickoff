@@ -6,8 +6,13 @@ A single static page that turns a few plain-language answers into **one prompt**
 - `.claude/settings.json`: the model for the main conversation
 - `.claude/agents/*.md`: one agent per kind of work, each with its own model and fallback
 - `docs/ui/ui-rules.md`: the shared UI rules file. The first approved mockup fills it in, and later features add to it.
+- a **UI kit** page: the first approved mockup also produces one page or screen that shows every token and base component, and features build from it.
 
-There's no server code, no login, and no tracking. Your answers are saved only in your own browser.
+Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. A CLI-only project has its UI rules applied to terminal output.
+
+**Already have code?** Pick *Already has code* on the first step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills the UI rules file and UI kit from the existing UI, and leaves product code alone.
+
+There's no server code, no login, and no tracking. Your answers are saved only in your own browser. After the first visit, the page also works offline.
 
 ## Use it
 
@@ -83,7 +88,7 @@ cd ~/kickoff-stack && cp .env.example .env && nano .env    # paste KICKOFF_TUNNE
 deploy/deploy.sh                 # defaults: host nwtrix-arr, folder ~/kickoff-stack
 ```
 
-The script copies `index.html`, `styles.css`, `src/` and `fonts/` to `~/kickoff-stack/site/`, copies `docker-compose.yml`, `Caddyfile` and `.env.example`, runs `docker compose up -d`, and checks `http://127.0.0.1:8282/` on the server. It never touches `.env`.
+The script copies `index.html`, `styles.css`, `sw.js`, `src/` and `fonts/` to `~/kickoff-stack/site/`, copies `docker-compose.yml`, `Caddyfile` and `.env.example`, runs `docker compose up -d`, and checks `http://127.0.0.1:8282/` on the server. It never touches `.env`.
 
 ### 4. Check that it's live
 

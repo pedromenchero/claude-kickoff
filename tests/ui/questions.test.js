@@ -38,3 +38,11 @@ test('"Something else" reveals its text field', () => {
   chip(group(project(store), 'How should it feel?'), 'Something else').click();
   expect(project(store).querySelector('[data-field=feelOther]')).not.toBeNull();
 });
+
+test('step 1 asks first whether the project is new or already has code', () => {
+  const store = createStore(defaultState()); const root = project(store);
+  const g = group(root, 'Is this a new project or one that already has code?');
+  expect(root.querySelector('.card').contains(g)).toBe(true);
+  chip(g, 'Already has code').click();
+  expect(store.get().project.kind).toBe('existing');
+});

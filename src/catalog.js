@@ -3,6 +3,7 @@
 const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 
 export const OPTIONS = {
+  kind: opts([['new', 'New, empty folder'], ['existing', 'Already has code']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
   theme: opts([['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']]),
@@ -28,6 +29,15 @@ export const BUILTIN_RULES = [
     title: 'First mockup sets the rules',
     description: 'It becomes the shared UI rules file: colors, spacing, components, flows.',
     promptText: 'The first approved mockup sets up the shared UI rules file: visual tokens, components, and flows.',
+    existingPromptText: 'The UI rules file records the existing UI; new mockups follow it, and real changes to it are written there.',
+  },
+  {
+    id: 'uiKit',
+    title: 'UI kit page',
+    description: 'One page that shows every color, font and base component. Features build from it.',
+    promptText: 'The first approved mockup also produces a UI kit: one page or screen in the app that shows every visual token and base component (buttons, inputs, cards, dialogs and the like) in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
+    existingPromptText: 'Build a UI kit from the existing UI: one page or screen in the app that shows every visual token and base component in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
+    review: 'Also checks that the feature uses the UI kit components and that any new component was added to the UI kit.',
   },
   {
     id: 'reuseFirst',
@@ -54,6 +64,32 @@ export const BUILTIN_RULES = [
     promptText: 'Every UI-affecting feature passes the `ui-consistency-reviewer` agent before it counts as done. It reviews only that feature, never the whole app.',
   },
 ];
+
+// Rules that follow from the answers themselves, so they outlive the stack proposal.
+// `rule` goes into the prompt's rules; `review` is appended to the matching reviewer agent's purpose.
+export const DERIVED_RULES = {
+  a11y: {
+    rule: 'Every screen is fully usable keyboard-only and with a screen reader: labelled controls, logical focus order, visible focus, WCAG AA contrast.',
+    review: 'Also checks keyboard-only and screen-reader use on the changed screens.',
+  },
+  themes: {
+    rule: 'Colors come only from the theme tokens in the UI rules file; every screen is checked in both light and dark mode.',
+    review: 'Also checks the changed screens in both light and dark mode and flags colors not taken from the theme tokens.',
+  },
+  i18n: {
+    rule: 'No hard-coded user-facing text: every string goes through the translation layer.',
+    review: 'Also flags hard-coded user-facing text that bypasses the translation layer.',
+  },
+  personal: {
+    rule: 'Personal data: collect only what a feature needs, and never write it to logs.',
+    review: 'Also checks that personal data is collected only when needed and never logged.',
+  },
+  payments: {
+    rule: 'Payments go through a payment provider; never store or log card details.',
+    review: 'Also checks that payments go through the provider and card details are never stored or logged.',
+  },
+  cliOnly: "This is a terminal app: \"UI\" means its commands, flags, output and messages, and a mockup is a sample terminal session.",
+};
 
 export const WORK_KINDS = [
   {

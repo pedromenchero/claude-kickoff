@@ -7,6 +7,7 @@ export function render(store) {
   const p = store.get().project;
   return h('section', { class: 'step' },
     ...stepHeader(1, 'What are you making?', 'Plain words. Claude uses this to suggest a stack and shape the rules.'),
+    single('kind', 'Is this a new project or one that already has code?', OPTIONS.kind),
     text('description', 'Describe it in one sentence', {
       hint: 'The only answer that really matters. Everything else is optional.',
       placeholder: 'A shared shopping list for my family that works on our phones',

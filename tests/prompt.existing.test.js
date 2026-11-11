@@ -1,0 +1,40 @@
+import { buildPrompt } from '../src/prompt.js';
+import { BUILTIN_RULES } from '../src/catalog.js';
+import * as S from '../src/state.js';
+
+const existing = () => S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
+const rule = BUILTIN_RULES.find(r => r.id === 'firstMockupSetsRules');
+
+test('kind "new" gives exactly the same prompt as unanswered', () => {
+  const s = S.setAnswer(S.defaultState(), 'project', 'description', 'A todo app');
+  expect(buildPrompt(S.setAnswer(s, 'project', 'kind', 'new'))).toBe(buildPrompt(s));
+});
+
+test('existing project: header, stack line, read-first and merge steps', () => {
+  const p = buildPrompt(existing());
+  expect(p.startsWith('# Add the project setup to an existing codebase')).toBe(true);
+  expect(p).not.toContain('brand-new project');
+  expect(p).toContain('- Preferred languages or tools: none given. Use the stack already in the code.');
+  expect(p).toContain('summarize the stack actually in use');
+  expect(p).toContain('Wait for my approval before creating or changing any files');
+  expect(p).toContain('merge');
+  expect(p).toContain('Never delete existing agents');
+  expect(p).not.toContain('Propose a tech stack');
+});
+
+test('existing project: UI rules file is an inventory of the existing UI', () => {
+  const p = buildPrompt(existing());
+  expect(p).toContain('inventory');
+  expect(p).toContain(rule.existingPromptText);
+  expect(p).not.toContain(rule.promptText);
+  expect(p).not.toContain('the first approved mockup fills them in');
+});
+
+test('existing project: never changes product code', () => {
+  expect(buildPrompt(existing())).toContain('Do not change product code.');
+});
+
+test('existing project: given preferences still appear', () => {
+  const p = buildPrompt(S.setAnswer(existing(), 'platform', 'preferences', 'TypeScript'));
+  expect(p).toContain('- Preferred languages or tools: TypeScript');
+});

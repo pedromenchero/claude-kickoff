@@ -34,3 +34,9 @@ test('copy fallback names the Mac shortcut on a Mac', async () => {
   btn(root, 'Copy').click(); await new Promise(r => setTimeout(r, 0));
   expect(btn(root, 'Press ⌘C')).toBeTruthy();
 });
+
+test('lead line names an empty folder for new projects and the project folder for existing ones', () => {
+  const lead = s => render(createStore(s)).querySelector('.lead').textContent;
+  expect(lead(defaultState())).toContain('new, empty project folder');
+  expect(lead(setAnswer(defaultState(), 'project', 'kind', 'existing'))).toBe('Paste this into Claude Code in your project folder.');
+});

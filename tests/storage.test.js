@@ -67,3 +67,13 @@ test('duplicate custom rule ids are re-numbered on load', () => {
   const ids = St.loadState(mem({ [St.STORAGE_KEY]: JSON.stringify(s) })).ui.custom.map(r => r.id);
   expect(new Set(ids).size).toBe(2);
 });
+
+test('project kind round-trips, and older saves without it load as unanswered', () => {
+  const m = mem(); const s = S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
+  St.saveState(m, s);
+  expect(St.loadState(m).project.kind).toBe('existing');
+  const old = S.defaultState(); delete old.project.kind; delete old.ui.builtins.uiKit;
+  const loaded = St.loadState(mem({ [St.STORAGE_KEY]: JSON.stringify(old) }));
+  expect(loaded.project.kind).toBeNull();
+  expect(loaded.ui.builtins.uiKit).toBe(true);
+});

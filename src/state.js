@@ -8,7 +8,7 @@ export function defaultState() {
   return {
     version: 1,
     step: 1,
-    project: { description: '', audience: null, keyJobs: '', feel: null, feelOther: '', theme: null, languages: '', accessibility: null },
+    project: { kind: null, description: '', audience: null, keyJobs: '', feel: null, feelOther: '', theme: null, languages: '', accessibility: null },
     platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
     ui: { builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, { primary: k.primary, fallback: nextDown(k.primary) }])),
