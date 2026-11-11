@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ssh nwtrix-arr:*)",
+      "Bash(scripts/ship.sh nwtrix-arr:*)"
+    ]
+  }
+}

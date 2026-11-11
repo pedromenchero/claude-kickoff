@@ -1,0 +1,36 @@
+import { buildPrompt } from '../src/prompt.js';
+import * as S from '../src/state.js';
+
+test('empty state is valid and asks for a description', () => {
+  const p = buildPrompt(S.defaultState());
+  expect(p.startsWith('# New project setup')).toBe(true);
+  expect(p).toContain('ask me for a one-sentence description');
+  expect(p).toContain('Wait for my approval before creating any files');
+  expect(p).not.toMatch(/undefined|null|\[\]|\[object/);
+  expect(p).not.toMatch(/^- [^:]+:\s*$/m);
+});
+
+test('answers appear with labels; blanks omitted', () => {
+  let s = S.setAnswer(S.defaultState(), 'project', 'description', '  A family shopping list  ');
+  s = S.setAnswer(s, 'project', 'audience', 'group');
+  s = S.toggleMulti(s, 'platform', 'appTypes', 'web');
+  s = S.toggleMulti(s, 'platform', 'appTypes', 'mobile');
+  const p = buildPrompt(s);
+  expect(p).toContain('- Description: A family shopping list\n');
+  expect(p).toContain('- Who uses it: A small group I know');
+  expect(p).toContain('- App type: Web, Mobile');
+  expect(p).not.toContain('Operating systems');
+  expect(p).toContain('none — suggest what fits best');
+});
+
+test('feel other uses free text', () => {
+  let s = S.setAnswer(S.defaultState(), 'project', 'feel', 'other');
+  s = S.setAnswer(s, 'project', 'feelOther', 'retro terminal');
+  expect(buildPrompt(s)).toContain('- How it should feel: retro terminal');
+});
+
+test('deterministic', () => {
+  const s = S.setAnswer(S.defaultState(), 'project', 'keyJobs', 'add items\ntick items');
+  expect(buildPrompt(s)).toBe(buildPrompt(structuredClone(s)));
+  expect(buildPrompt(s)).toContain('- Day-one jobs: add items\n  tick items');
+});
