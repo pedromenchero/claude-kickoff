@@ -46,3 +46,12 @@ test('step 1 asks first whether the project is new or already has code', () => {
   chip(g, 'Already has code').click();
   expect(store.get().project.kind).toBe('existing');
 });
+
+test('step 1 subtitle only promises a stack suggestion for new projects', () => {
+  const store = createStore(defaultState());
+  expect(project(store).textContent).toContain('suggest a stack');
+  chip(group(project(store), 'Is this a new project or one that already has code?'), 'Already has code').click();
+  const text = project(store).textContent;
+  expect(text).not.toContain('suggest a stack');
+  expect(text).toContain('compare the code with what you want');
+});
