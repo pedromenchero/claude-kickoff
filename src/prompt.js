@@ -1,5 +1,6 @@
 // buildPrompt(state) — a pure, deterministic function of the answers.
-import { OPTIONS } from './catalog.js';
+import { OPTIONS, BUILTIN_RULES, WORK_KINDS } from './catalog.js';
+import { getModel } from './models.js';
 
 const trim = v => (typeof v === 'string' ? v.trim() : v);
 
@@ -71,7 +72,93 @@ function whatToDo() {
   ];
 }
 
+const UI_RULES_FILE = 'docs/ui/ui-rules.md';
+const uiReviewOn = state => state.ui.builtins.uiReview;
+const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id !== 'uiReview' || uiReviewOn(state)));
+const modelIdOf = id => getModel(id)?.modelId;
+
+function claudeMd(state) {
+  const lines = [
+    '## CLAUDE.md',
+    '',
+    'Write a `CLAUDE.md` at the project root that every later session follows. It must contain these parts.',
+    '',
+    '- Project summary and the approved tech stack.',
+    '- Workflow: follow the superpowers process (brainstorm, design, plan, test-first implementation, review). Write the failing test before the code. Nothing is implemented before its design and plan are approved.',
+    `- UI rules: the rules listed under "UI rules" below, with a pointer to the UI rules file (\`${UI_RULES_FILE}\`).`,
+    '- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.',
+    '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
+    '- Superpowers integration: when executing a plan, always use superpowers\' subagent-driven flow, never inline execution. ' +
+      'Use the named agents instead of superpowers\' default implementer and reviewer subagents (implementer, spec check, code quality review)' +
+      (uiReviewOn(state) ? ', and add `ui-consistency-reviewer` for UI-affecting tasks' : '') +
+      '. Verification goes to `verifier` and git chores to `git-chores` rather than being repeated by implementers. The named agents replace the superpowers defaults; no review runs twice.',
+    '- Fallback: the fallback rule from "Models and agents" below.',
+    '- Session model: the main conversation model is set in `.claude/settings.json`; `/model` overrides it for one session.',
+  ];
+  return lines;
+}
+
+function uiRules(state) {
+  const rules = [
+    ...BUILTIN_RULES.filter(r => state.ui.builtins[r.id]).flatMap(r => bullet('', r.promptText)),
+    ...state.ui.custom.filter(r => r.enabled).flatMap(r => bullet('', r.text)),
+  ];
+  return [
+    '## UI rules',
+    '',
+    ...(rules.length ? ['Every feature must follow these rules.', '', ...rules] : ['No UI rules were chosen; still create the UI rules file.']),
+    '',
+    `Create the UI rules file at \`${UI_RULES_FILE}\` as a skeleton with three sections — Visual tokens, Components, Flows — ` +
+      'and a note that the first approved mockup fills them in. Later features add to it instead of inventing their own.',
+  ];
+}
+
+function modelsAndAgents(state) {
+  const main = state.models.main;
+  const agents = agentKinds(state).map(k => {
+    const m = state.models[k.id];
+    const fb = m.fallback ? `\`${modelIdOf(m.fallback)}\`` : 'none';
+    return `- \`${k.agentName}\` — model \`${modelIdOf(m.primary)}\`, fallback ${fb} — ${k.purpose}`;
+  });
+  return [
+    '## Models and agents',
+    '',
+    `Main conversation (brainstorming, planning, debugging): write \`{ "model": "${modelIdOf(main.primary)}" }\` into \`.claude/settings.json\`` +
+      (main.fallback ? `; its fallback is \`${modelIdOf(main.fallback)}\`.` : '.'),
+    '',
+    'Create one agent file per line below at `.claude/agents/<name>.md`, with frontmatter `name`, `description` (from the purpose given, written so Claude Code knows when to delegate to it) and `model`, and instructions limited to that kind of work.',
+    '',
+    ...agents,
+    '',
+    'If a model is unavailable (for example, out of quota), drop to the next available model in the chain Fable → Opus → Sonnet → Haiku, keep working, and tell me in one line that it happened. Never stop and never downgrade silently.',
+  ];
+}
+
+function enforcement(state) {
+  return [
+    '## Enforcement',
+    '',
+    ...(uiReviewOn(state)
+      ? ['`ui-consistency-reviewer` runs before any UI-affecting feature counts as done. Its scope is only the feature currently being built — the files it changed plus the shared components and flows those files touch — never the whole app.', '']
+      : []),
+    'Routing is a rule, not a suggestion: each kind of work goes to its agent and model.',
+    '',
+    'If Claude Code supports hooks, add one light hook that reminds when UI files change without a UI rules update or a UI review; if it can\'t be done reliably, skip it and say so.',
+  ];
+}
+
+function doNotBuild() {
+  return [
+    '## Do not build features',
+    '',
+    'Do not implement any product feature. The setup ends here; the first feature starts with brainstorming.',
+  ];
+}
+
 export function buildPrompt(state) {
-  const sections = [header(), aboutProject(state), whereItRuns(state), whatToDo(state)];
+  const sections = [
+    header(), aboutProject(state), whereItRuns(state), whatToDo(state),
+    claudeMd(state), uiRules(state), modelsAndAgents(state), enforcement(state), doNotBuild(),
+  ];
   return sections.map(lines => lines.join('\n')).join('\n\n') + '\n';
 }

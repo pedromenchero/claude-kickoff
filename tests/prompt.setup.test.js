@@ -1,0 +1,43 @@
+import { buildPrompt } from '../src/prompt.js';
+import * as S from '../src/state.js';
+
+const sections = p => [...p.matchAll(/^## (.+)$/gm)].map(m => m[1]);
+
+test('sections in order', () => {
+  expect(sections(buildPrompt(S.defaultState()))).toEqual(
+    ['About the project', 'Where it runs', 'What to do', 'CLAUDE.md', 'UI rules', 'Models and agents', 'Enforcement', 'Do not build features']);
+});
+
+test('agents and settings use model ids and fallbacks', () => {
+  const p = buildPrompt(S.defaultState());
+  expect(p).toContain('"model": "claude-opus-5-5"');
+  expect(p).toMatch(/- `implementer-complex` — model `claude-fable-5-2`, fallback `claude-opus-5-5` — /);
+  expect(p).toMatch(/- `git-chores` — model `claude-haiku-5-5`, fallback none — /);
+  expect(p).toContain('Fable → Opus → Sonnet → Haiku');
+  expect(p).toContain('never inline execution');
+});
+
+test('ui rules: disabled omitted, custom multi-line indented, blanks skipped', () => {
+  let s = S.setBuiltinRule(S.defaultState(), 'sameFlow', false);
+  s = S.addCustomRule(s, 'Destructive actions ask first\nand offer undo');
+  s = S.addCustomRule(s, '   ');
+  s = S.addCustomRule(s, 'Hidden'); s = S.updateCustomRule(s, 'r3', { enabled: false });
+  const p = buildPrompt(s);
+  expect(p).not.toContain('resembles an existing one');
+  expect(p).toContain('- Destructive actions ask first\n  and offer undo');
+  expect(p).not.toContain('Hidden');
+  expect(p).not.toMatch(/^-\s*$/m);
+});
+
+test('no rules enabled still asks for the UI rules file', () => {
+  let s = S.defaultState();
+  for (const id of Object.keys(s.ui.builtins)) s = S.setBuiltinRule(s, id, false);
+  const p = buildPrompt(s);
+  expect(p).toContain('No UI rules were chosen');
+  expect(p).not.toContain('ui-consistency-reviewer');
+});
+
+test('markup in custom rules is passed through literally', () => {
+  const p = buildPrompt(S.addCustomRule(S.defaultState(), '<img src=x onerror=alert(1)>'));
+  expect(p).toContain('- <img src=x onerror=alert(1)>');
+});
