@@ -1,5 +1,7 @@
 // Offline support: network first, so a deploy shows up at once; the cache is the fallback.
 // SHELL must list every file the page loads (tests/sw.test.js checks it against the disk).
+// Every request skips the browser's HTTP cache (a CDN may stretch it to hours), so the page
+// never mixes an old module with a new one.
 const CACHE = 'kickoff-shell';
 const SHELL = [
   './',
@@ -29,7 +31,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -38,7 +40,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req)
+    fetch(new Request(req, { cache: 'no-cache' }))
       .then(res => {
         if (res.ok) {
           const copy = res.clone();
