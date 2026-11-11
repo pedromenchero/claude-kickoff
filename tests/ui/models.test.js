@@ -30,3 +30,13 @@ test('bad import shows an alert and keeps state', async () => {
   await vi.waitFor(() => expect(root.querySelector('[role=alert]').textContent).toBe("That file isn't a kickoff model preset."));
   expect(store.get()).toBe(before);
 });
+
+test('file input is cleared after an import so the same file can be picked again', async () => {
+  const store = createStore(defaultState()); const root = render(store);
+  const input = root.querySelector('input[type=file]');
+  Object.defineProperty(input, 'files', { value: [new File(['nope'], 'x.json')] });
+  let cleared = false;
+  Object.defineProperty(input, 'value', { get: () => '', set: v => { if (v === '') cleared = true; } });
+  input.dispatchEvent(new Event('change'));
+  await vi.waitFor(() => expect(cleared).toBe(true));
+});

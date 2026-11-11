@@ -1,7 +1,7 @@
 // Browser persistence and preset files. Never throws.
 import { defaultState } from './state.js';
 import { WORK_KINDS } from './catalog.js';
-import { isModelId } from './models.js';
+import { isModelId, getModel } from './models.js';
 
 export const STORAGE_KEY = 'kickoff:v1';
 const PRESET_KIND = 'kickoff-models';
@@ -23,7 +23,8 @@ function mergeSection(base, saved) {
   return out;
 }
 
-const validModel = m => isObj(m) && isModelId(m.primary) && (m.fallback === null || isModelId(m.fallback));
+const validModel = m => isObj(m) && isModelId(m.primary) &&
+  (m.fallback === null || (isModelId(m.fallback) && getModel(m.fallback).rank > getModel(m.primary).rank));
 const validRule = r => isObj(r) && typeof r.id === 'string' && typeof r.text === 'string' && typeof r.enabled === 'boolean';
 
 function merge(saved) {
@@ -33,7 +34,14 @@ function merge(saved) {
   s.platform = mergeSection(s.platform, saved.platform);
   if (isObj(saved.ui)) {
     s.ui.builtins = mergeSection(s.ui.builtins, saved.ui.builtins);
-    if (Array.isArray(saved.ui.custom)) s.ui.custom = saved.ui.custom.filter(validRule);
+    if (Array.isArray(saved.ui.custom)) {
+      const seen = new Set();
+      s.ui.custom = saved.ui.custom.filter(validRule).map((r, i) => {
+        const id = seen.has(r.id) ? `r${1000 + i}` : r.id;
+        seen.add(id);
+        return { id, text: r.text, enabled: r.enabled };
+      });
+    }
   }
   if (isObj(saved.models)) {
     for (const k of WORK_KINDS) if (validModel(saved.models[k.id])) s.models[k.id] = { ...saved.models[k.id] };
@@ -74,10 +82,13 @@ export function importPreset(state, text) {
   try { data = JSON.parse(text); } catch { return fail; }
   if (!isObj(data) || data.kind !== PRESET_KIND || !isObj(data.models)) return fail;
   const models = { ...state.models };
+  let applied = 0;
   for (const [id, m] of Object.entries(data.models)) {
     if (!WORK_KINDS.some(k => k.id === id)) continue;
     if (!validModel(m)) return fail;
     models[id] = { primary: m.primary, fallback: m.fallback };
+    applied++;
   }
+  if (!applied) return fail;
   return { ok: true, state: { ...structuredClone(state), models, preset: null } };
 }

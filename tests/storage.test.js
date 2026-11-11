@@ -48,3 +48,22 @@ test('wrong field types fall back to defaults', () => {
   expect(s.project.audience).toBeNull();
   expect(s.platform.os).toEqual([]);
 });
+
+test('fallback must be weaker than primary (load and import)', () => {
+  const bad = S.defaultState(); bad.models.docs = { primary: 'haiku', fallback: 'fable' };
+  expect(St.loadState(mem({ [St.STORAGE_KEY]: JSON.stringify(bad) })).models.docs).toEqual({ primary: 'haiku', fallback: null });
+  const text = JSON.stringify({ kind: 'kickoff-models', version: 1, models: { docs: { primary: 'haiku', fallback: 'fable' } } });
+  expect(St.importPreset(S.defaultState(), text).ok).toBe(false);
+});
+
+test('preset with no known kinds is rejected', () => {
+  expect(St.importPreset(S.defaultState(), JSON.stringify({ kind: 'kickoff-models', version: 1, models: {} })).ok).toBe(false);
+  expect(St.importPreset(S.defaultState(), JSON.stringify({ kind: 'kickoff-models', version: 1, models: { nope: { primary: 'opus', fallback: null } } })).ok).toBe(false);
+});
+
+test('duplicate custom rule ids are re-numbered on load', () => {
+  const s = S.defaultState();
+  s.ui.custom = [{ id: 'r1', text: 'a', enabled: true }, { id: 'r1', text: 'b', enabled: true }];
+  const ids = St.loadState(mem({ [St.STORAGE_KEY]: JSON.stringify(s) })).ui.custom.map(r => r.id);
+  expect(new Set(ids).size).toBe(2);
+});

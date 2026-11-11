@@ -21,6 +21,7 @@ function selectPrompt() {
 
 export function actions(store, opts = {}) {
   const clipboard = 'clipboard' in opts ? opts.clipboard : globalThis.navigator?.clipboard;
+  const isMac = opts.isMac ?? /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '');
   let timer;
   const copy = h('button', {
     type: 'button', class: 'btn primary',
@@ -33,7 +34,7 @@ export function actions(store, opts = {}) {
         timer = setTimeout(() => { copy.textContent = 'Copy prompt'; }, 2000);
       } catch {
         selectPrompt();
-        copy.textContent = 'Press Ctrl+C to copy';
+        copy.textContent = isMac ? 'Press ⌘C to copy' : 'Press Ctrl+C to copy';
       }
     },
   }, 'Copy prompt');

@@ -7,7 +7,7 @@ DIR="${2:-kickoff-stack}"   # relative to the remote home
 cd "$(dirname "$0")/.."
 
 ssh "$HOST" "mkdir -p $DIR/site"
-rsync -a --delete index.html styles.css src "$HOST:$DIR/site/"
+rsync -a --delete index.html styles.css src fonts "$HOST:$DIR/site/"
 rsync -a deploy/docker-compose.yml deploy/Caddyfile deploy/.env.example "$HOST:$DIR/"
 
 if ! ssh "$HOST" "test -s $DIR/.env"; then

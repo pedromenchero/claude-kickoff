@@ -51,3 +51,11 @@ test('fallback rule: listed fallback first, then the chain, recorded in CLAUDE.m
   expect(p).toContain('if none is listed, or that one is unavailable too, continue down the chain');
   expect(p).toContain("each agent's model and fallback");
 });
+
+test('hook sentence names settings.json and only mentions UI review when it is on', () => {
+  const on = buildPrompt(S.defaultState());
+  expect(on).toContain('add one light hook in `.claude/settings.json`');
+  expect(on).toContain('or a UI review');
+  const off = buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiReview', false));
+  expect(off).not.toContain('UI review');
+});

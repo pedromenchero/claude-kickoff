@@ -145,7 +145,7 @@ function enforcement(state) {
       : []),
     'Routing is a rule, not a suggestion: each kind of work goes to its agent and model.',
     '',
-    'If Claude Code supports hooks, add one light hook that reminds when UI files change without a UI rules update or a UI review; if it can\'t be done reliably, skip it and say so.',
+    `Then add one light hook in \`.claude/settings.json\` (next to the \`model\` key) that reminds when UI files change without a UI rules update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`,
   ];
 }
 

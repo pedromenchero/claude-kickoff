@@ -72,6 +72,7 @@ export function render(store) {
     type: 'file', accept: 'application/json,.json', class: 'sr-only', tabindex: -1,
     onChange: async e => {
       const file = e.target.files?.[0];
+      e.target.value = '';
       if (!file) return;
       let text = '';
       try { text = await readText(file); } catch { /* unreadable file → treated as invalid */ }

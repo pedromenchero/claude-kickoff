@@ -28,3 +28,9 @@ test.each([[undefined], [{ writeText: () => Promise.reject(new Error('denied')) 
   expect(btn(root, 'Press Ctrl+C')).toBeTruthy();
   expect(String(window.getSelection())).toBe(buildPrompt(defaultState()));
 });
+
+test('copy fallback names the Mac shortcut on a Mac', async () => {
+  const root = mount(createStore(defaultState()), { clipboard: undefined, isMac: true });
+  btn(root, 'Copy').click(); await new Promise(r => setTimeout(r, 0));
+  expect(btn(root, 'Press ⌘C')).toBeTruthy();
+});
