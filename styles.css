@@ -221,6 +221,12 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn.primary:hover { filter: brightness(1.15); }
 
+/* Recommendations: a plugin card with its install commands */
+.tip-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+.tip-head .q { margin: 0; }
+.tip-head .btn { padding: 7px 14px; font-size: 13px; }
+.tip .prompt { max-height: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .step, .prompt .new, .console.live .prompt::after { animation: none; }
 }
@@ -243,6 +249,8 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   .seg.q-seg.long { display: flex; flex-direction: column; border-radius: 14px; }
   .seg.q-seg.long button { border-radius: 10px; text-align: left; }
   .bar { left: 0; padding: 12px 16px; }
+  .bar .btn { padding: 10px 12px; }
+  .bar-actions { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
   .btn { padding: 10px 14px; }
   .models-table, .models-table tbody, .models-table td { display: block; }
   .models-table thead { display: none; }

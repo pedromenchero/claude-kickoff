@@ -10,13 +10,13 @@ const rail = root => [...root.querySelectorAll('.rail .lbl')].map(l => l.textCon
 const greyed = root => [...root.querySelectorAll('.rail li.skipped')].map(li => li.querySelector('.lbl').textContent);
 const eyebrow = root => root.querySelector('.eyebrow').textContent;
 const next = root => root.querySelector('[data-nav=next]').click();
-const ALL = ['Start', 'Project', 'Where it runs', 'Look and rules', 'Models', 'Your prompt'];
+const ALL = ['Start', 'Project', 'Where it runs', 'Look and rules', 'Models', 'Your prompt', 'Recommendations'];
 
 test('new projects: every step, none greyed, starting with Start', () => {
   const { root } = mount(defaultState());
   expect(rail(root)).toEqual(ALL);
   expect(greyed(root)).toEqual([]);
-  expect(eyebrow(root)).toBe('Step 1 of 6');
+  expect(eyebrow(root)).toBe('Step 1 of 7');
 });
 
 test('existing projects still see every step; those for parts not picked are greyed and not clickable', () => {
@@ -32,7 +32,7 @@ test('Next and Back skip the greyed steps', () => {
   const { root } = mount(existingWith(['project', 'platform']));
   next(root); next(root); next(root);
   expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
-  expect(eyebrow(root)).toBe('Step 6 of 6');
+  expect(eyebrow(root)).toBe('Step 6 of 7');
   root.querySelector('[data-nav=back]').click();
   expect(root.querySelector('h1').textContent).toBe('Where does it run?');
 });
@@ -48,5 +48,17 @@ test('without Project, Next on Start goes straight to Look and rules', () => {
   const { root } = mount(existingWith(['ui', 'models']));
   next(root);
   expect(root.querySelector('h1').textContent).toBe('How should it look and behave?');
-  expect(eyebrow(root)).toBe('Step 4 of 6');
+  expect(eyebrow(root)).toBe('Step 4 of 7');
+});
+
+test('the prompt step keeps its actions and leads on to Recommendations, the last step', () => {
+  const { root } = mount(existingWith(['project']));
+  next(root); next(root);
+  expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
+  expect([...root.querySelectorAll('.bar button')].map(b => b.textContent)).toEqual(['Back', 'Next', 'Copy prompt', 'Download .md']);
+  next(root);
+  expect(root.querySelector('h1').textContent).toBe('Save tokens (optional)');
+  expect(eyebrow(root)).toBe('Step 7 of 7');
+  expect(root.querySelector('[data-nav=next]')).toBeNull();
+  expect(root.querySelector('.app').classList.contains('with-preview')).toBe(false);
 });

@@ -36,7 +36,7 @@ test('the live prompt is hidden on the prompt step itself', () => {
 test('earlier steps show as visited, not done', () => {
   const { root } = mount();
   root.querySelector('[data-nav=next]').click(); root.querySelector('[data-nav=next]').click();
-  expect([...root.querySelectorAll('.rail li')].map(li => li.className)).toEqual(['past', 'past', 'on', '', '', '']);
+  expect([...root.querySelectorAll('.rail li')].map(li => li.className)).toEqual(['past', 'past', 'on', '', '', '', '']);
   expect(root.querySelector('.rail li.done')).toBeNull();
 });
 

@@ -5,6 +5,7 @@ import { render as platformStep } from './step-platform.js';
 import { render as rulesStep } from './step-rules.js';
 import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
+import { render as tipsStep } from './step-tips.js';
 import { includesPart, buildPrompt } from '../prompt.js';
 import { fillPrompt, consoleWindow } from './prompt-view.js';
 
@@ -15,7 +16,8 @@ export const STEPS = [
   { id: 'platform', title: 'Where it runs', render: platformStep, part: 'platform' },
   { id: 'rules', title: 'Look and rules', render: rulesStep, part: 'ui' },
   { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
-  { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions },
+  { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions, preview: false },
+  { id: 'tips', title: 'Recommendations', render: tipsStep, preview: false },
 ];
 
 export function mountWizard(root, store, steps = STEPS) {
@@ -59,7 +61,7 @@ export function mountWizard(root, store, steps = STEPS) {
   function draw() {
     const step = current();
     const at = steps.indexOf(step);
-    app.classList.toggle('with-preview', step.id !== 'prompt');
+    app.classList.toggle('with-preview', step.preview !== false);
     rail.replaceChildren(...steps.map((s, i) => h('li', { class: skipped(s) ? 'skipped' : i < at ? 'past' : i === at ? 'on' : '' },
       h('button', {
         type: 'button', 'aria-current': s === step ? 'step' : null, disabled: skipped(s),
@@ -77,9 +79,11 @@ export function mountWizard(root, store, steps = STEPS) {
     content.replaceChildren(step.render(store, { n: at + 1, total: steps.length }));
     content.dataset.step = step.id;
     if (sameStep && was >= 0) focusables()[Math.min(was, focusables().length - 1)]?.focus();
+    // Next leads on to the following step; a step's own actions sit beside it.
+    const nextBtn = neighbour(1) && h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(neighbour(1)) }, 'Next');
     const right = step.actions
-      ? h('div', { class: 'bar-actions' }, ...step.actions(store))
-      : h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(neighbour(1)) }, 'Next');
+      ? h('div', { class: 'bar-actions' }, nextBtn, ...step.actions(store))
+      : nextBtn || h('span');
     bar.replaceChildren(
       h('button', { type: 'button', class: 'btn', 'data-nav': 'back', disabled: !neighbour(-1), onClick: () => go(neighbour(-1)) }, 'Back'),
       right);
