@@ -16,8 +16,8 @@ export const STEPS = [
   { id: 'platform', title: 'Where it runs', render: platformStep, part: 'platform' },
   { id: 'rules', title: 'Look and rules', render: rulesStep, part: 'ui' },
   { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
-  { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions, preview: false },
   { id: 'tips', title: 'Recommendations', render: tipsStep, preview: false },
+  { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions, preview: false },
 ];
 
 export function mountWizard(root, store, steps = STEPS) {
