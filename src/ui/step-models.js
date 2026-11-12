@@ -49,15 +49,15 @@ export function render(store, pos) {
 
   return h('section', { class: 'step' },
     ...stepHeader(pos, 'Who does what?', 'Strong models for hard thinking, cheap ones for chores. If a model runs out, work drops to the dashed fallback and keeps going.'),
-    presets,
-    h('div', { class: 'card' },
-      h('table', { class: 'models-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'), h('th', {}, 'Fallback'))),
-        h('tbody', {}, ...rows))),
     chipGroup({
       label: 'How agents talk',
       hint: 'Caveman cuts filler from agent replies to save tokens; code, commits and docs stay in plain prose. Ultra cuts harder. Wenyan replies in Classical Chinese.',
       options: OPTIONS.voice, selected: state.voice,
       onPick: v => redraw(s => setVoice(s, v)),
-    }));
+    }),
+    presets,
+    h('div', { class: 'card' },
+      h('table', { class: 'models-table' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'), h('th', {}, 'Fallback'))),
+        h('tbody', {}, ...rows))));
 }

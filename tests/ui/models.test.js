@@ -42,3 +42,10 @@ test('voice chips pick how agents talk', () => {
   again.click();
   expect(store.get().voice).toBe('ultracave');
 });
+
+test('how agents talk comes first, before the presets and the table', () => {
+  const root = render(createStore(defaultState()));
+  const voice = root.querySelector('[aria-label="How agents talk"]');
+  const presets = root.querySelector('[aria-label=Presets]');
+  expect(voice.compareDocumentPosition(presets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
