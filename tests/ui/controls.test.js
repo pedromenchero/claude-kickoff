@@ -79,3 +79,27 @@ test('only switches with long options stand upright on phones', () => {
   expect(byLabel(root, 'Who can reach it?').classList.contains('long')).toBe(true);
   expect(byLabel(root, 'Does it need to work offline?').classList.contains('long')).toBe(false);
 });
+
+test('light or dark is picked from three small pictures', () => {
+  const store = createStore(defaultState()); const root = live(rules, store);
+  const g = () => byLabel(root(), 'Light or dark?');
+  expect(g().getAttribute('role')).toBe('radiogroup');
+  expect([...g().querySelectorAll('[role=radio]')].map(b => b.querySelector('.mini') && b.textContent)).toEqual(['Light', 'Dark', 'Both']);
+  radio(g(), 'Both').click();
+  expect(store.get().ui.theme).toBe('both');
+});
+
+test('app types and reach carry an icon next to each label', () => {
+  const root = platform(createStore(defaultState()));
+  for (const label of ['What kind of app?', 'Who can reach it?']) {
+    const buttons = [...byLabel(root, label).querySelectorAll('button')];
+    expect(buttons.every(b => b.querySelector('svg.icon[aria-hidden=true]'))).toBe(true);
+  }
+  expect([...byLabel(root, 'What kind of app?').querySelectorAll('button')].map(b => b.textContent)).toEqual(['Web', 'Desktop', 'CLI', 'Mobile']);
+});
+
+test('the tiny pictures never reuse page class names like bar or btn', () => {
+  const root = rules(createStore(defaultState()));
+  const used = [...root.querySelectorAll('.mini *')].flatMap(e => [...e.classList]);
+  for (const page of ['bar', 'btn', 'card', 'chip', 'tile', 'step']) expect(used).not.toContain(page);
+});

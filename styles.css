@@ -115,12 +115,12 @@ h1:focus, h1:focus-visible { outline: none; }
 .feel-tiles button[aria-checked="true"] { border-color: var(--ink); background: var(--mark-soft); }
 .feel-tiles .t { font-size: 14px; font-weight: 500; padding: 0 2px; }
 .mini { display: flex; flex-direction: column; height: 72px; padding: 9px; background: var(--paper); border-radius: 7px; overflow: hidden; }
-.mini span { display: block; border-radius: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.mini span { display: block; flex: none; border-radius: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
 .mini.calm { gap: 6px; }
-.mini.calm .bar { height: 7px; background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mini.calm .mbar { height: 7px; background: color-mix(in srgb, var(--ink) 55%, transparent); }
 .mini.calm .gap { height: 2px; background: none; }
 .mini.calm .line { height: 4px; }
-.mini.calm .btn { width: 30%; height: 8px; border-radius: 4px; margin-top: auto; background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mini.calm .mbtn { width: 30%; height: 8px; border-radius: 4px; margin-top: auto; background: color-mix(in srgb, var(--ink) 55%, transparent); }
 .mini .w40 { width: 40%; } .mini .w55 { width: 55%; } .mini .w70 { width: 70%; }
 .mini.dense { gap: 3px; padding: 7px; }
 .mini.dense .row { height: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 40%, transparent) 0 22%, transparent 22% 26%, color-mix(in srgb, var(--ink) 18%, transparent) 26% 70%, transparent 70% 74%, color-mix(in srgb, var(--ink) 28%, transparent) 74%); }
@@ -128,6 +128,23 @@ h1:focus, h1:focus-visible { outline: none; }
 .mini.playful .blob { width: 22px; height: 22px; border-radius: 50%; }
 .mini.playful .b1 { background: var(--fable); } .mini.playful .b2 { background: var(--sonnet); border-radius: 8px; transform: rotate(12deg); } .mini.playful .b3 { background: var(--haiku); }
 .mini.playful .pill-l { width: 70%; height: 10px; border-radius: 999px; background: var(--mark); }
+/* Light or dark: a tiny screen in each; "Both" is a light one next to a dark one. The colours
+   are fixed, since they picture light and dark whatever theme this page is in. */
+.feel-tiles.theme-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 480px; }
+.mini.theme { flex-direction: row; height: 56px; padding: 0; overflow: hidden; border: 1px solid #c9ced6; }
+.mini.theme .pane { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 9px; border-radius: 0; }
+.mini.theme .pane .mbar { width: 50%; height: 7px; }
+.mini.theme .pane .line { width: 80%; height: 4px; }
+.mini.theme .pane .short { width: 55%; }
+.mini.theme .pane.light { background: #ffffff; }
+.mini.theme .pane.light .line { background: #c9ced6; } .mini.theme .pane.light .mbar { background: #5b636f; }
+.mini.theme .pane.dark { background: #1b1e23; }
+.mini.theme .pane.dark .line { background: #464d58; } .mini.theme .pane.dark .mbar { background: #c3c9d2; }
+
+/* Icons in chips and switches sit before the label. */
+.chip.with-icon, .seg.q-seg button:has(.icon) { display: inline-flex; align-items: center; gap: 7px; }
+.icon { flex: none; }
+
 .mini.other { align-items: center; justify-content: center; border: 1.5px dashed var(--line); background: transparent; }
 .mini.other .ask { background: none; color: var(--muted); font: 600 15px "Bricolage Grotesque", system-ui, sans-serif; }
 
@@ -221,6 +238,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   .card { padding: 18px 16px; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .feel-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feel-tiles.theme-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* Options too long for one row on a phone: that switch stands upright. */
   .seg.q-seg.long { display: flex; flex-direction: column; border-radius: 14px; }
   .seg.q-seg.long button { border-radius: 10px; text-align: left; }

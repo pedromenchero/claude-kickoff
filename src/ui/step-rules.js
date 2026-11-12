@@ -10,13 +10,18 @@ const grow = el => { el.style.height = 'auto'; el.style.height = `${el.scrollHei
 
 // A tiny wireframe of a screen in each feel: plenty of space, tight rows, or round and colourful.
 const MINI = {
-  calm: ['bar w40', 'gap', 'line w70', 'line w55', 'gap', 'btn'],
+  calm: ['mbar w40', 'gap', 'line w70', 'line w55', 'gap', 'mbtn'],
   dense: ['row', 'row', 'row', 'row', 'row', 'row'],
   playful: ['blob b1', 'blob b2', 'blob b3', 'pill-l'],
   other: ['ask'],
 };
 const mini = feel => h('span', { class: `mini ${feel}`, 'aria-hidden': 'true' },
   ...MINI[feel].map(c => h('span', { class: c }, c === 'ask' ? 'Aa?' : '')));
+
+// A tiny screen in each theme; "Both" shows a light one next to a dark one.
+const pane = tone => h('span', { class: `pane ${tone}` }, h('span', { class: 'mbar' }), h('span', { class: 'line' }), h('span', { class: 'line short' }));
+const themeMini = theme => h('span', { class: 'mini theme', 'aria-hidden': 'true' },
+  ...(theme === 'both' ? [pane('light'), pane('dark')] : [pane(theme)]));
 
 export function render(store, pos) {
   const { builtins, custom } = store.get().ui;
@@ -62,7 +67,12 @@ export function render(store, pos) {
           content: o => [mini(o.value), h('span', { class: 't' }, o.label)],
         })),
       feel === 'other' && text('feelOther', 'Describe the feel', { placeholder: 'e.g. retro terminal, warm and bookish' }),
-      single('theme', 'Light or dark?', OPTIONS.theme),
+      h('div', { class: 'card' },
+        h('p', { class: 'q' }, 'Light or dark?'),
+        radioGroup({
+          label: 'Light or dark?', className: 'feel-tiles theme-tiles', options: OPTIONS.theme, selected: store.get().ui.theme, onPick: pick('theme'),
+          content: o => [themeMini(o.value), h('span', { class: 't' }, o.label)],
+        })),
       text('languages', 'Which languages does the interface need?', { placeholder: 'English, Spanish…' }),
       single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibility)),
     h('p', { class: 'section-label' }, 'Rules every feature follows'),

@@ -11,8 +11,8 @@ function dropUnoffered(s) {
 
 export function render(store, pos) {
   const { single, text } = binders(store, 'platform');
-  const multi = (key, label, hint, options = OPTIONS[key]) => chipGroup({
-    label, hint, options, multi: true, selected: store.get().platform[key],
+  const multi = (key, label, hint, options = OPTIONS[key], icons) => chipGroup({
+    label, hint, options, icons, multi: true, selected: store.get().platform[key],
     onPick: v => store.update(s => dropUnoffered(toggleMulti(s, 'platform', key, v)), { rerender: true }),
   });
   const systems = osFor(store.get().platform.appTypes);
@@ -22,10 +22,10 @@ export function render(store, pos) {
       ? 'All optional. Anything you leave blank stays out of the prompt, and Claude goes by the code.'
       : 'No tech needed. Claude turns these into a stack proposal you approve.'),
     groupCard(
-      multi('appTypes', 'What kind of app?', 'Pick as many as you like.'),
+      multi('appTypes', 'What kind of app?', 'Pick as many as you like.', undefined, { web: 'web', desktop: 'desktop', cli: 'cli', mobile: 'mobile' }),
       systems.length > 0 && multi('os', 'Which systems should it run on?', undefined, systems)),
     groupCard(
-      single('reach', 'Who can reach it?', OPTIONS.reach),
+      single('reach', 'Who can reach it?', OPTIONS.reach, undefined, { local: 'local', lan: 'lan', internet: 'internet' }),
       single('accounts', 'Does it have user accounts?', OPTIONS.accounts),
       single('scale', 'How many people will use it?', OPTIONS.scale)),
     groupCard(
