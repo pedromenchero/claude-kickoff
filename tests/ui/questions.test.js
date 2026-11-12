@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render as project } from '../../src/ui/step-project.js';
 import { render as platform } from '../../src/ui/step-platform.js';
+import { render as rules } from '../../src/ui/step-rules.js';
 import { createStore } from '../../src/store.js';
 import { defaultState, setAnswer } from '../../src/state.js';
 
@@ -35,8 +36,29 @@ test('typing updates state without rerender', () => {
 
 test('"Something else" reveals its text field', () => {
   const store = createStore(defaultState());
-  chip(group(project(store), 'How should it feel?'), 'Something else').click();
-  expect(project(store).querySelector('[data-field=feelOther]')).not.toBeNull();
+  chip(group(rules(store), 'How should it feel?'), 'Something else').click();
+  expect(store.get().ui.feel).toBe('other');
+  expect(rules(store).querySelector('[data-field=feelOther]')).not.toBeNull();
+});
+
+const questions = root => [...root.querySelectorAll('.card > .q')].map(q => q.textContent);
+
+test('project step asks only what it is, who it is for and what it does', () => {
+  expect(questions(project(createStore(defaultState())))).toEqual(
+    ['Describe it in one sentence', 'Who uses it?', 'What must a user be able to do on day one?']);
+});
+
+test('UI step asks about the look before the rules', () => {
+  expect(questions(rules(createStore(defaultState())))).toEqual(
+    ['How should it feel?', 'Light or dark?', 'Which languages does the interface need?', 'How strict should accessibility be?']);
+});
+
+test('where-it-runs questions go from shape to people to behaviour to tools', () => {
+  expect(questions(platform(createStore(defaultState())))).toEqual([
+    'What kind of app?', 'Which systems should it run on?',
+    'Who can reach it?', 'Does it have user accounts?', 'How many people will use it?',
+    'Does it need to work offline?', 'What data does it keep?', 'Anything it must connect to?',
+    'Preferred languages or tools']);
 });
 
 test('the project step no longer asks new-or-existing; that lives on the start step', () => {

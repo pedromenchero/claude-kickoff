@@ -33,7 +33,7 @@ export function languageCount(text) {
 // and `review` adds checks to the reviewer agents.
 export function derivedRules(state) {
   // Answers from a step left out of the setup imply nothing.
-  const p = has(state, 'project') ? state.project : defaultState().project;
+  const p = has(state, 'ui') ? state.ui : defaultState().ui;
   const f = has(state, 'platform') ? state.platform : defaultState().platform;
   const ui = [], data = [], review = { uiReview: [], codeQuality: [] };
   const add = (r, list, agent) => { list.push(r.rule); review[agent].push(r.review); };
@@ -83,15 +83,10 @@ function aboutProject(state) {
   if (!trim(p.description) && !isExisting(state)) {
     lines.push('No description was given. Before anything else, ask me for a one-sentence description of the project.');
   }
-  const feel = p.feel === 'other' ? p.feelOther : p.feel && labelOf('feel', p.feel);
   lines.push(
     ...bullet('Description', p.description),
     ...bullet('Who uses it', p.audience && labelOf('audience', p.audience)),
     ...bullet('Day-one jobs', p.keyJobs),
-    ...bullet('How it should feel', feel),
-    ...bullet('Light or dark', p.theme && labelOf('theme', p.theme)),
-    ...bullet('Interface languages', p.languages),
-    ...bullet('Accessibility', p.accessibility && labelOf('accessibility', p.accessibility)),
   );
   if (!lines.length) return [];
   return ['## About the project', '', ...lines];
@@ -105,10 +100,10 @@ function whereItRuns(state) {
     ...bullet('App type', labelsOf('appTypes', p.appTypes)),
     ...bullet('Operating systems', labelsOf('os', p.os)),
     ...bullet('Who can reach it', one('reach')),
-    ...bullet('Works offline', one('offline')),
     ...bullet('User accounts', one('accounts')),
-    ...bullet('Data it keeps', labelsOf('data', p.data)),
     ...bullet('Expected size', one('scale')),
+    ...bullet('Works offline', one('offline')),
+    ...bullet('Data it keeps', labelsOf('data', p.data)),
     ...bullet('Must connect to', p.integrations),
     ...(trim(p.preferences) || isExisting(state)
       ? bullet('Preferred languages or tools', p.preferences)
@@ -205,6 +200,18 @@ function claudeMd(state) {
   ];
 }
 
+function lookAndFeel(state) {
+  const u = state.ui;
+  const feel = u.feel === 'other' ? u.feelOther : u.feel && labelOf('feel', u.feel);
+  const lines = [
+    ...bullet('How it should feel', feel),
+    ...bullet('Light or dark', u.theme && labelOf('theme', u.theme)),
+    ...bullet('Interface languages', u.languages),
+    ...bullet('Accessibility', u.accessibility && labelOf('accessibility', u.accessibility)),
+  ];
+  return lines.length ? ['Look and feel — the UI rules file and the first mockup start from these:', '', ...lines, ''] : [];
+}
+
 function uiRules(state) {
   if (!has(state, 'ui')) return [];
   const existing = isExisting(state);
@@ -223,6 +230,7 @@ function uiRules(state) {
   return [
     '## UI rules',
     '',
+    ...lookAndFeel(state),
     ...(derived.cliOnly ? [DERIVED_RULES.cliOnly, ''] : []),
     ...(rules.length ? ['Every feature must follow these rules.', '', ...rules] : ['No UI rules were chosen; still create the UI rules file.']),
     '',

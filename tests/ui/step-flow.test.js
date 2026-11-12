@@ -47,6 +47,6 @@ test('dropping a part on the start step greys its step at once', () => {
 test('without Project, Next on Start goes straight to UI/UX rules', () => {
   const { root } = mount(existingWith(['ui', 'models']));
   next(root);
-  expect(root.querySelector('h1').textContent).toBe('How should every screen behave?');
+  expect(root.querySelector('h1').textContent).toBe('How should it look and behave?');
   expect(eyebrow(root)).toBe('Step 4 of 6');
 });

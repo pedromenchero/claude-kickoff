@@ -1,6 +1,6 @@
 import { h } from './dom.js';
-import { stepHeader } from './fields.js';
-import { BUILTIN_RULES } from '../catalog.js';
+import { stepHeader, binders } from './fields.js';
+import { BUILTIN_RULES, OPTIONS } from '../catalog.js';
 import { setBuiltinRule, addCustomRule, updateCustomRule, removeCustomRule, moveCustomRule } from '../state.js';
 
 const toggle = (label, on, onClick) =>
@@ -39,8 +39,17 @@ export function render(store, pos) {
     document.querySelector(`[data-rule-id="${id}"] textarea`)?.focus();
   };
 
+  const { single, text } = binders(store, 'ui');
+  const { feel } = store.get().ui;
+
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'How should every screen behave?', 'These rules go into CLAUDE.md and every feature must follow them. Add your own below.'),
+    ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into CLAUDE.md; add your own rules at the end.'),
+    single('feel', 'How should it feel?', OPTIONS.feel),
+    feel === 'other' && text('feelOther', 'Describe the feel', { placeholder: 'e.g. retro terminal, warm and bookish' }),
+    single('theme', 'Light or dark?', OPTIONS.theme),
+    text('languages', 'Which languages does the interface need?', { placeholder: 'English, Spanish…' }),
+    single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibility),
+    h('p', { class: 'section-label' }, 'Rules'),
     builtinCard,
     h('p', { class: 'section-label' }, 'Your own rules'),
     h('div', { class: 'card' },

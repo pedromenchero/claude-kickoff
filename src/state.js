@@ -8,9 +8,9 @@ export function defaultState() {
   return {
     version: 1,
     step: 'start',
-    project: { kind: null, parts: ['project', 'platform', 'ui', 'models'], description: '', audience: null, keyJobs: '', feel: null, feelOther: '', theme: null, languages: '', accessibility: null },
+    project: { kind: null, parts: ['project', 'platform', 'ui', 'models'], description: '', audience: null, keyJobs: '' },
     platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
-    ui: { builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
+    ui: { feel: null, feelOther: '', theme: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, { primary: k.primary, fallback: nextDown(k.primary) }])),
     preset: 'balanced',
     voice: 'caveman',

@@ -16,7 +16,7 @@ There's no server code, no login, and no tracking. Your answers are never saved:
 
 ## Use it
 
-1. Open the page and go through the five steps: Project, Where it runs, UI/UX rules, Models, Your prompt. Every question is optional.
+1. Open the page and go through the six steps: Start, Project, Where it runs, UI/UX rules, Models, Your prompt. Every question is optional.
 2. On the last step, click **Copy prompt** or **Download .md**.
 3. In a new, empty project folder that has the superpowers plugin, start Claude Code and paste the prompt.
 

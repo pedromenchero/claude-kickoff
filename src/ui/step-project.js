@@ -17,10 +17,5 @@ export function render(store, pos) {
     }),
     single('audience', 'Who uses it?', OPTIONS.audience),
     text('keyJobs', 'What must a user be able to do on day one?', { hint: 'Two or three key jobs, one per line.', multiline: true }),
-    single('feel', 'How should it feel?', OPTIONS.feel),
-    p.feel === 'other' && text('feelOther', 'Describe the feel', { placeholder: 'e.g. retro terminal, warm and bookish' }),
-    single('theme', 'Light or dark?', OPTIONS.theme),
-    text('languages', 'Which languages does the interface need?', { placeholder: 'English, Spanish…' }),
-    single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibility),
   );
 }

@@ -7,13 +7,13 @@ const section = (p, title) => p.split(/\n(?=## )/).find(s => s.startsWith(`## ${
 const agentLine = (p, name) => p.split('\n').find(l => l.startsWith(`- \`${name}\``)) ?? '';
 
 test('strict accessibility becomes a UI rule and a ui reviewer check', () => {
-  const p = buildPrompt(S.setAnswer(S.defaultState(), 'project', 'accessibility', 'strict'));
+  const p = buildPrompt(S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'strict'));
   expect(section(p, 'UI rules')).toContain(DERIVED_RULES.a11y.rule);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.a11y.review);
 });
 
 test('both themes becomes a token rule and a ui reviewer check', () => {
-  const p = buildPrompt(S.setAnswer(S.defaultState(), 'project', 'theme', 'both'));
+  const p = buildPrompt(S.setAnswer(S.defaultState(), 'ui', 'theme', 'both'));
   expect(section(p, 'UI rules')).toContain(DERIVED_RULES.themes.rule);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.themes.review);
 });
@@ -27,7 +27,7 @@ test('languageCount splits on commas, semicolons, slashes, newlines and "and"', 
 });
 
 test('two or more languages becomes a translation rule', () => {
-  const p = buildPrompt(S.setAnswer(S.defaultState(), 'project', 'languages', 'English and Spanish'));
+  const p = buildPrompt(S.setAnswer(S.defaultState(), 'ui', 'languages', 'English and Spanish'));
   expect(section(p, 'UI rules')).toContain(DERIVED_RULES.i18n.rule);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.i18n.review);
 });
@@ -53,9 +53,9 @@ test('CLI-only projects get the terminal preface; CLI plus web does not', () => 
 });
 
 test('neutral answers add nothing', () => {
-  let s = S.setAnswer(S.defaultState(), 'project', 'accessibility', 'basic');
-  s = S.setAnswer(s, 'project', 'theme', 'light');
-  s = S.setAnswer(s, 'project', 'languages', 'English');
+  let s = S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'basic');
+  s = S.setAnswer(s, 'ui', 'theme', 'light');
+  s = S.setAnswer(s, 'ui', 'languages', 'English');
   s = S.toggleMulti(s, 'platform', 'data', 'none');
   const p = buildPrompt(s);
   for (const r of ['a11y', 'themes', 'i18n', 'personal', 'payments']) {
@@ -66,7 +66,7 @@ test('neutral answers add nothing', () => {
 });
 
 test('derived UI rules count even when every built-in rule is off', () => {
-  let s = S.setAnswer(S.defaultState(), 'project', 'accessibility', 'strict');
+  let s = S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'strict');
   for (const id of Object.keys(s.ui.builtins)) s = S.setBuiltinRule(s, id, false);
   const ui = section(buildPrompt(s), 'UI rules');
   expect(ui).toContain('Every feature must follow these rules.');
@@ -75,7 +75,7 @@ test('derived UI rules count even when every built-in rule is off', () => {
 });
 
 test('reviewer checks are dropped when the ui reviewer is off, but the UI rule stays', () => {
-  let s = S.setAnswer(S.defaultState(), 'project', 'accessibility', 'strict');
+  let s = S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'strict');
   s = S.setBuiltinRule(s, 'uiReview', false);
   const p = buildPrompt(s);
   expect(p).toContain(DERIVED_RULES.a11y.rule);

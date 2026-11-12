@@ -17,10 +17,10 @@ export function render(store, pos) {
     multi('appTypes', 'What kind of app?', 'Pick as many as you like.'),
     multi('os', 'Which systems should it run on?'),
     single('reach', 'Who can reach it?', OPTIONS.reach),
-    single('offline', 'Does it need to work offline?', OPTIONS.offline),
     single('accounts', 'Does it have user accounts?', OPTIONS.accounts),
-    multi('data', 'What data does it keep?'),
     single('scale', 'How many people will use it?', OPTIONS.scale),
+    single('offline', 'Does it need to work offline?', OPTIONS.offline),
+    multi('data', 'What data does it keep?'),
     text('integrations', 'Anything it must connect to?', { placeholder: 'e.g. my Google Calendar', multiline: true }),
     text('preferences', 'Preferred languages or tools', { hint: existing ? 'Optional. Leave blank to keep the stack already in the code.' : 'Optional. Leave blank and Claude suggests what fits best.' }),
   );

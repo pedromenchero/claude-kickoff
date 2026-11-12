@@ -77,7 +77,7 @@ test('Project without Models: no named-agent integration', () => {
 });
 
 test('answer-based review checks reach the UI reviewer even without the models part', () => {
-  const p = buildPrompt(S.setAnswer(only('project', 'ui'), 'project', 'accessibility', 'strict'));
+  const p = buildPrompt(S.setAnswer(only('ui'), 'ui', 'accessibility', 'strict'));
   expect(p).toMatch(/`ui-consistency-reviewer`[^\n]*keyboard-only and screen-reader/);
 });
 
@@ -91,13 +91,27 @@ test('new projects ignore the parts answer', () => {
 });
 
 // A step that is greyed out keeps its answers out of the prompt, even ones filled in earlier.
-test('Project left out: its answers and the rules they imply stay out', () => {
-  let s = S.setAnswer(only('ui'), 'project', 'description', 'A recipe box');
-  s = S.setAnswer(s, 'project', 'accessibility', 'strict');
-  const p = buildPrompt(s);
+test('Project left out: its answers stay out', () => {
+  const p = buildPrompt(S.setAnswer(only('ui'), 'project', 'description', 'A recipe box'));
   expect(p).not.toContain('A recipe box');
+});
+
+test('only UI rules: look-and-feel answers still shape the rules', () => {
+  let s = S.setAnswer(only('ui'), 'ui', 'accessibility', 'strict');
+  s = S.setAnswer(s, 'ui', 'theme', 'both');
+  s = S.setAnswer(s, 'ui', 'languages', 'English, Spanish');
+  const p = buildPrompt(s);
+  expect(p).toContain('keyboard-only');
+  expect(p).toContain('light and dark mode');
+  expect(p).toContain('- Interface languages: English, Spanish');
+});
+
+test('UI left out: look-and-feel answers and the rules they imply stay out', () => {
+  let s = S.setAnswer(only('project', 'models'), 'ui', 'accessibility', 'strict');
+  s = S.setAnswer(s, 'ui', 'feel', 'playful');
+  const p = buildPrompt(s);
   expect(p).not.toContain('keyboard-only');
-  expect(buildPrompt(S.setAnswer(s, 'project', 'parts', ['project', 'ui']))).toContain('keyboard-only');
+  expect(p).not.toContain('Playful');
 });
 
 test('Where it runs left out: its answers and the rules they imply stay out', () => {

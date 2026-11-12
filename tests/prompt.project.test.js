@@ -24,9 +24,13 @@ test('answers appear with labels; blanks omitted', () => {
 });
 
 test('feel other uses free text', () => {
-  let s = S.setAnswer(S.defaultState(), 'project', 'feel', 'other');
-  s = S.setAnswer(s, 'project', 'feelOther', 'retro terminal');
-  expect(buildPrompt(s)).toContain('- How it should feel: retro terminal');
+  let s = S.setAnswer(S.defaultState(), 'ui', 'feel', 'other');
+  s = S.setAnswer(s, 'ui', 'feelOther', 'retro terminal');
+  const p = buildPrompt(s);
+  expect(p).toContain('- How it should feel: retro terminal');
+  // Look and feel belongs with the UI rules, not with what the project is.
+  expect(p.split('## UI rules')[1]).toContain('- How it should feel: retro terminal');
+  expect(p.split('## UI rules')[0]).not.toContain('How it should feel');
 });
 
 test('deterministic', () => {
