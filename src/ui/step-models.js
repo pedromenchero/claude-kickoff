@@ -55,8 +55,8 @@ export function render(store, pos) {
       options: OPTIONS.voice, selected: state.voice,
       onPick: v => redraw(s => setVoice(s, v)),
     }),
-    presets,
     h('div', { class: 'card' },
+      presets,
       h('table', { class: 'models-table' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'), h('th', {}, 'Fallback'))),
         h('tbody', {}, ...rows))));

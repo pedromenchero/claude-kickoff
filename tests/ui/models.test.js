@@ -49,3 +49,10 @@ test('how agents talk comes first, before the presets and the table', () => {
   const presets = root.querySelector('[aria-label=Presets]');
   expect(voice.compareDocumentPosition(presets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+test('preset chips sit inside the models card, above the table', () => {
+  const root = render(createStore(defaultState()));
+  const card = root.querySelector('.models-table').closest('.card');
+  expect(card.contains(root.querySelector('[aria-label=Presets]'))).toBe(true);
+  expect(card.firstElementChild.getAttribute('aria-label')).toBe('Presets');
+});
