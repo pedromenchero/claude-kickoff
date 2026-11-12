@@ -62,6 +62,6 @@ test('hook sentence names settings.json and only mentions UI review when it is o
 
 test('agents get no voice skill', () => {
   const p = buildPrompt(S.defaultState());
-  expect(p).not.toMatch(/caveman|skills:/);
+  expect(p).not.toMatch(/skills:/);
   expect(p).toContain('`description` (from the purpose given, written so Claude Code knows when to delegate to it) and `model`, and instructions');
 });

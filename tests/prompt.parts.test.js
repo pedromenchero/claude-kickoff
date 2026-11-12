@@ -34,7 +34,7 @@ test('only UI rules: no models, agents routing or workflow', () => {
   expect(p).toContain('docs/ui/ui-rules.md');
   expect(p).not.toContain('"model"');
   expect(p).not.toContain('implementer-complex');
-  expect(p).not.toContain('superpowers');
+  expect(p).not.toMatch(/caveman|ponytail|superpowers/i);
   expect(p).not.toContain('Fable → Opus');
   expect(p).not.toContain('brainstorming');
   // The UI reviewer is still created, on the session model.
@@ -56,14 +56,18 @@ test('only models: no UI rules file, UI reviewer or workflow', () => {
   expect(p).not.toContain('ui-rules.md');
   expect(p).not.toContain('ui-consistency-reviewer');
   expect(p).not.toContain('UI kit');
-  expect(p).not.toContain('superpowers process');
+  expect(p).not.toContain('Workflow: brainstorm');
+  expect(p).not.toMatch(/caveman|ponytail|superpowers/i);
   expect(p).not.toContain('reminds when UI files change');
 });
 
 test('only Project: CLAUDE.md with the process, nothing else', () => {
   const p = buildPrompt(only('project'));
   expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Do not build features']);
-  expect(p).toContain('superpowers process');
+  expect(p).toContain('Workflow: brainstorm');
+  expect(p).toContain('If the superpowers plugin is installed, use its skills');
+  expect(p).toContain('Caveman integration: if the caveman plugin is installed');
+  expect(p).toContain('Ponytail integration: if the ponytail plugin is installed');
   expect(p).not.toContain('.claude/settings.json');
   expect(p).not.toContain('.claude/agents');
   expect(p).not.toContain('ui-rules.md');
@@ -71,9 +75,12 @@ test('only Project: CLAUDE.md with the process, nothing else', () => {
 
 test('Project without Models: no named-agent integration', () => {
   const p = buildPrompt(only('project', 'ui'));
-  expect(p).toContain('superpowers process');
+  expect(p).toContain('Workflow: brainstorm');
   expect(p).not.toContain('implementer-complex');
   expect(p).not.toContain('Planning: the planner labels');
+  expect(p).not.toContain('Superpowers integration');
+  expect(p).toContain('Caveman integration');
+  expect(p).toContain('Ponytail integration');
 });
 
 test('answer-based review checks reach the UI reviewer even without the models part', () => {
@@ -127,5 +134,5 @@ test('only Where it runs: its answers and a CLAUDE.md summary, no workflow', () 
   const p = buildPrompt(S.toggleMulti(only('platform'), 'platform', 'appTypes', 'web'));
   expect(sections(p)).toEqual(['Where it runs', 'What to do', 'CLAUDE.md', 'Do not build features']);
   expect(p).toContain('- Project summary and the stack in use.');
-  expect(p).not.toContain('superpowers');
+  expect(p).not.toMatch(/caveman|ponytail|superpowers/i);
 });

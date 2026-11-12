@@ -31,7 +31,7 @@ test('existing projects still see every step; those for parts not picked are gre
 test('Next and Back skip the greyed steps', () => {
   const { root } = mount(existingWith(['project', 'platform']));
   next(root); next(root); next(root);
-  expect(root.querySelector('h1').textContent).toBe('Save tokens (optional)');
+  expect(root.querySelector('h1').textContent).toBe('Recommended plugins (optional)');
   expect(eyebrow(root)).toBe('Step 6 of 7');
   root.querySelector('[data-nav=back]').click();
   expect(root.querySelector('h1').textContent).toBe('Where does it run?');
@@ -54,7 +54,7 @@ test('without Project, Next on Start goes straight to Look and rules', () => {
 test('Recommendations come just before the prompt, which is the last step', () => {
   const { root } = mount(existingWith(['project']));
   next(root); next(root);
-  expect(root.querySelector('h1').textContent).toBe('Save tokens (optional)');
+  expect(root.querySelector('h1').textContent).toBe('Recommended plugins (optional)');
   expect(root.querySelector('.app').classList.contains('with-preview')).toBe(false);
   next(root);
   expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');

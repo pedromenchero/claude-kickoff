@@ -2,7 +2,7 @@
 
 A single static page that turns a few plain-language answers into **one prompt** you paste into Claude Code at the start of a new project. Claude then proposes a tech stack, waits for your approval, and creates:
 
-- `CLAUDE.md`: the superpowers test-first workflow, your UI rules, and which agent does which kind of work
+- `CLAUDE.md`: the test-first workflow, your UI rules, which agent does which kind of work, and how to use the Superpowers, Caveman and Ponytail plugins if they're installed
 - `.claude/settings.json`: the model for the main conversation
 - `.claude/agents/*.md`: one agent per kind of work, each with its own model and fallback
 - `docs/ui/ui-rules.md`: the shared UI rules file. The first approved mockup fills it in, and later features add to it.
@@ -10,15 +10,15 @@ A single static page that turns a few plain-language answers into **one prompt**
 
 Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. A CLI-only project has its UI rules applied to terminal output.
 
-**Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills the UI rules file and UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the superpowers workflow), *Where it runs*, *Look and rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
+**Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills the UI rules file and UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the test-first workflow), *Where it runs*, *Look and rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
 
 There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over. After the first visit, the page also works offline.
 
 ## Use it
 
-1. Open the page and go through the six steps: Start, Project, Where it runs, Look and rules, Models, Your prompt. Every question is optional.
+1. Open the page and go through the seven steps: Start, Project, Where it runs, Look and rules, Models, Recommendations, Your prompt. Every question is optional.
 2. On the last step, click **Copy prompt** or **Download .md**.
-3. In a new, empty project folder that has the superpowers plugin, start Claude Code and paste the prompt.
+3. In a new, empty project folder, start Claude Code and paste the prompt. Install the plugins from the Recommendations step first if you want them; Superpowers is the one the workflow is built around.
 
 ## Run it locally
 

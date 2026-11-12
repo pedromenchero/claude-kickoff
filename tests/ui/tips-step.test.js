@@ -6,13 +6,25 @@ import { buildPrompt } from '../../src/prompt.js';
 
 const mount = () => { document.body.replaceChildren(render(createStore(defaultState()))); return document.body; };
 const card = (root, id) => root.querySelector(`[data-tip=${id}]`);
+const groupOf = (root, id) => card(root, id).closest('[data-tip-group]').dataset.tipGroup;
 
-test('shows Caveman and Ponytail with their install commands', () => {
+test('shows Superpowers, Caveman and Ponytail with their install commands', () => {
   const root = mount();
+  expect(card(root, 'superpowers').querySelector('pre').textContent)
+    .toBe('/plugin install superpowers@claude-plugins-official');
   expect(card(root, 'caveman').querySelector('pre').textContent)
     .toBe('/plugin marketplace add JuliusBrussee/caveman\n/plugin install caveman@caveman');
   expect(card(root, 'ponytail').querySelector('pre').textContent)
     .toBe('/plugin marketplace add DietrichGebert/ponytail\n/plugin install ponytail@ponytail');
+});
+
+test('Superpowers is a workflow plugin; Caveman and Ponytail save tokens', () => {
+  const root = mount();
+  expect(groupOf(root, 'superpowers')).toBe('workflow');
+  expect(groupOf(root, 'caveman')).toBe('tokens');
+  expect(groupOf(root, 'ponytail')).toBe('tokens');
+  const headings = [...root.querySelectorAll('[data-tip-group] h2')].map(h => h.textContent);
+  expect(headings).toEqual(['Workflow', 'Save tokens']);
 });
 
 test('Copy puts that plugin\'s commands on the clipboard', async () => {
@@ -25,6 +37,11 @@ test('Copy puts that plugin\'s commands on the clipboard', async () => {
   delete navigator.clipboard;
 });
 
-test('the recommendations stay out of the prompt', () => {
-  expect(buildPrompt(defaultState())).not.toMatch(/caveman|ponytail/i);
+test('the prompt tells Claude how to use each plugin if it is installed', () => {
+  const p = buildPrompt(defaultState());
+  expect(p).toContain('If the superpowers plugin is installed, use its skills');
+  expect(p).toContain('- Superpowers integration: if the superpowers plugin is installed,');
+  expect(p).toContain('- Caveman integration: if the caveman plugin is installed,');
+  expect(p).toContain('- Ponytail integration: if the ponytail plugin is installed,');
+  expect(p).not.toContain('uses the superpowers plugin');
 });

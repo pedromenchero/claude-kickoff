@@ -64,14 +64,14 @@ function header(state) {
       '# Add the project setup to an existing codebase',
       '',
       'You are Claude Code, opening a project that already has code' +
-        (has(state, 'project') ? ' and that uses the superpowers plugin and its test-first workflow' : '') + '. ' +
+        (has(state, 'project') ? ' and that follows a test-first workflow' : '') + '. ' +
         `Your job right now is to add ${partsPhrase(state)} around the code that is already here, without changing product code. Set up only what this prompt describes and leave everything else as it is.`,
     ];
   }
   return [
     '# New project setup',
     '',
-    'You are Claude Code, opening a brand-new project that uses the superpowers plugin and its test-first workflow. ' +
+    'You are Claude Code, opening a brand-new project that follows a test-first workflow. ' +
       'Your job right now is to lay the project\'s foundations — the rules, agents and settings every later feature will follow — not to build features.',
   ];
 }
@@ -166,16 +166,20 @@ function claudeMd(state) {
       ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
       : []),
     ...(workflow ? [
-      '- Workflow: follow the superpowers process (brainstorm, design, plan, test-first implementation, review). Write the failing test before the code. Nothing is implemented before its design and plan are approved.',
+      '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved. If the superpowers plugin is installed, use its skills for each of these steps.',
     ] : []),
     ...(ui ? [`- UI rules: the rules listed under "UI rules" below, with a pointer to the UI rules file (\`${UI_RULES_FILE}\`).`] : []),
     ...(models ? ['- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.'] : []),
     ...(workflow && models ? [
       '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
-      '- Superpowers integration: when executing a plan, always use superpowers\' subagent-driven flow, never inline execution. ' +
+      '- Superpowers integration: if the superpowers plugin is installed, then when executing a plan, always use superpowers\' subagent-driven flow, never inline execution. ' +
         'Use the named agents instead of superpowers\' default implementer and reviewer subagents (implementer, spec check, code quality review)' +
         (uiReviewOn(state) ? ', and add `ui-consistency-reviewer` for UI-affecting tasks' : '') +
         '. Verification goes to `verifier` and git chores to `git-chores` rather than being repeated by implementers. The named agents replace the superpowers defaults; no review runs twice.',
+    ] : []),
+    ...(workflow ? [
+      '- Caveman integration: if the caveman plugin is installed, use it for chat replies to me. Code, comments, commits, docs, plans and agent files stay in normal prose.',
+      '- Ponytail integration: if the ponytail plugin is installed, follow it when writing code: no extra layers, helpers or options nobody asked for. It never overrides the workflow: tests, reviews and approved designs still come first.',
     ] : []),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
     ...(models ? [
