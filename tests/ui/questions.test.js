@@ -41,7 +41,7 @@ test('"Something else" reveals its text field', () => {
   expect(rules(store).querySelector('[data-field=feelOther]')).not.toBeNull();
 });
 
-const questions = root => [...root.querySelectorAll('.card > .q')].map(q => q.textContent);
+const questions = root => [...root.querySelectorAll('.q')].map(q => q.textContent);
 
 test('project step asks only what it is, who it is for and what it does', () => {
   expect(questions(project(createStore(defaultState())))).toEqual(

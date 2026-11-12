@@ -10,7 +10,7 @@ const rail = root => [...root.querySelectorAll('.rail .lbl')].map(l => l.textCon
 const greyed = root => [...root.querySelectorAll('.rail li.skipped')].map(li => li.querySelector('.lbl').textContent);
 const eyebrow = root => root.querySelector('.eyebrow').textContent;
 const next = root => root.querySelector('[data-nav=next]').click();
-const ALL = ['Start', 'Project', 'Where it runs', 'UI/UX rules', 'Models', 'Your prompt'];
+const ALL = ['Start', 'Project', 'Where it runs', 'Look and rules', 'Models', 'Your prompt'];
 
 test('new projects: every step, none greyed, starting with Start', () => {
   const { root } = mount(defaultState());
@@ -22,9 +22,9 @@ test('new projects: every step, none greyed, starting with Start', () => {
 test('existing projects still see every step; those for parts not picked are greyed and not clickable', () => {
   const { root } = mount(existingWith(['project', 'platform']));
   expect(rail(root)).toEqual(ALL);
-  expect(greyed(root)).toEqual(['UI/UX rules', 'Models']);
+  expect(greyed(root)).toEqual(['Look and rules', 'Models']);
   for (const li of root.querySelectorAll('.rail li.skipped')) expect(li.querySelector('button').disabled).toBe(true);
-  expect(greyed(mount(existingWith(['models'])).root)).toEqual(['Project', 'Where it runs', 'UI/UX rules']);
+  expect(greyed(mount(existingWith(['models'])).root)).toEqual(['Project', 'Where it runs', 'Look and rules']);
   expect(greyed(mount(existingWith(['ui', 'models'])).root)).toEqual(['Project', 'Where it runs']);
 });
 
@@ -34,7 +34,7 @@ test('Next and Back skip the greyed steps', () => {
   expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
   expect(eyebrow(root)).toBe('Step 6 of 6');
   root.querySelector('[data-nav=back]').click();
-  expect(root.querySelector('h1').textContent).toBe('Where will it live?');
+  expect(root.querySelector('h1').textContent).toBe('Where does it run?');
 });
 
 test('dropping a part on the start step greys its step at once', () => {
@@ -44,7 +44,7 @@ test('dropping a part on the start step greys its step at once', () => {
   expect(greyed(root)).toEqual(['Models']);
 });
 
-test('without Project, Next on Start goes straight to UI/UX rules', () => {
+test('without Project, Next on Start goes straight to Look and rules', () => {
   const { root } = mount(existingWith(['ui', 'models']));
   next(root);
   expect(root.querySelector('h1').textContent).toBe('How should it look and behave?');

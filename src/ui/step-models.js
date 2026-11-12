@@ -44,7 +44,7 @@ export function render(store, pos) {
         options: MODELS.map(x => ({ value: x.id, label: x.label })),
         onChange: v => redraw(s => setModel(s, k.id, v)),
       })),
-      h('td', {}, modelSelect({
+      h('td', { class: 'fb-cell' }, h('span', { class: 'fb-label', 'aria-hidden': 'true' }, 'Fallback'), modelSelect({
         label: `${k.label} fallback`, value: m.fallback, fallback: true,
         options: [...MODELS.filter(x => x.rank > rank).map(x => ({ value: x.id, label: x.label })), { value: '', label: 'None' }],
         onChange: v => redraw(s => setFallback(s, k.id, v)),

@@ -14,6 +14,13 @@ export function chipGroup({ label, hint, options, selected, multi = false, onPic
       }, o.label))));
 }
 
+// Questions that belong together, in one card split by hairlines. Falsy entries are skipped.
+export function groupCard(...cards) {
+  const blocks = cards.filter(Boolean);
+  for (const c of blocks) c.classList.replace('card', 'qblock');
+  return h('div', { class: 'card' }, ...blocks);
+}
+
 // A card with a labelled text input or textarea. Typing never re-renders.
 export function textField({ label, hint, value, placeholder, multiline = false, field, onInput }) {
   const id = `f${++uid}`;

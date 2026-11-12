@@ -5,14 +5,15 @@ import { render as platformStep } from './step-platform.js';
 import { render as rulesStep } from './step-rules.js';
 import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
-import { includesPart } from '../prompt.js';
+import { includesPart, buildPrompt } from '../prompt.js';
+import { fillPrompt } from './prompt-view.js';
 
 // A step with a `part` is greyed out and skipped when an existing project leaves that part out.
 export const STEPS = [
   { id: 'start', title: 'Start', render: startStep },
   { id: 'project', title: 'Project', render: projectStep, part: 'project' },
   { id: 'platform', title: 'Where it runs', render: platformStep, part: 'platform' },
-  { id: 'rules', title: 'UI/UX rules', render: rulesStep, part: 'ui' },
+  { id: 'rules', title: 'Look and rules', render: rulesStep, part: 'ui' },
   { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
   { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions },
 ];
@@ -21,14 +22,29 @@ export function mountWizard(root, store, steps = STEPS) {
   const rail = h('ol', { class: 'rail' });
   const content = h('main', { class: 'content', id: 'content' });
   const bar = h('div', { class: 'bar' });
-  root.replaceChildren(
-    h('div', { class: 'app' },
-      h('aside', { class: 'side' },
-        h('div', { class: 'brand' }, 'kick', h('span', {}, 'off')),
-        h('p', { class: 'tag' }, 'Set the rules before the first line of code.'),
-        h('nav', { 'aria-label': 'Steps' }, rail)),
-      content),
-    bar);
+  // The prompt as it stands, beside the questions; each answer shows up in it as it is given.
+  const live = h('pre', { class: 'prompt', 'aria-label': 'Prompt so far' });
+  const preview = h('aside', { class: 'preview', 'aria-label': 'Prompt preview' },
+    h('p', { class: 'preview-title' }, 'Your prompt so far'),
+    h('p', { class: 'hint' }, 'Each answer shows up here as you give it.'),
+    live);
+  const app = h('div', { class: 'app' },
+    h('aside', { class: 'side' },
+      h('div', { class: 'brand' }, 'kick', h('span', {}, 'off')),
+      h('p', { class: 'tag' }, 'Set the rules before the first line of code.'),
+      h('nav', { 'aria-label': 'Steps' }, rail)),
+    content,
+    preview);
+  root.replaceChildren(app, bar);
+
+  let shown = null;
+  function updatePreview() {
+    const text = buildPrompt(store.get()) || 'Nothing to set up yet. Pick at least one part on the Start step.';
+    if (text === shown) return;
+    const first = fillPrompt(live, text, shown);
+    shown = text;
+    if (first) live.scrollTop = Math.max(0, first.offsetTop - live.clientHeight / 3);
+  }
 
   const skipped = s => s.part && !includesPart(store.get(), s.part);
   const inFlow = () => steps.filter(s => !skipped(s));
@@ -45,7 +61,8 @@ export function mountWizard(root, store, steps = STEPS) {
   function draw() {
     const step = current();
     const at = steps.indexOf(step);
-    rail.replaceChildren(...steps.map((s, i) => h('li', { class: skipped(s) ? 'skipped' : i < at ? 'done' : i === at ? 'on' : '' },
+    app.classList.toggle('with-preview', step.id !== 'prompt');
+    rail.replaceChildren(...steps.map((s, i) => h('li', { class: skipped(s) ? 'skipped' : i < at ? 'past' : i === at ? 'on' : '' },
       h('button', {
         type: 'button', 'aria-current': s === step ? 'step' : null, disabled: skipped(s),
         title: skipped(s) ? 'Not part of this setup. Pick it on the Start step to include it.' : null,
@@ -64,12 +81,13 @@ export function mountWizard(root, store, steps = STEPS) {
     if (sameStep && was >= 0) focusables()[Math.min(was, focusables().length - 1)]?.focus();
     const right = step.actions
       ? h('div', { class: 'bar-actions' }, ...step.actions(store))
-      : h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(neighbour(1)) }, 'Next →');
+      : h('button', { type: 'button', class: 'btn primary', 'data-nav': 'next', onClick: () => go(neighbour(1)) }, 'Next');
     bar.replaceChildren(
-      h('button', { type: 'button', class: 'btn', 'data-nav': 'back', disabled: !neighbour(-1), onClick: () => go(neighbour(-1)) }, '← Back'),
+      h('button', { type: 'button', class: 'btn', 'data-nav': 'back', disabled: !neighbour(-1), onClick: () => go(neighbour(-1)) }, 'Back'),
       right);
   }
 
-  store.subscribe((_, { rerender }) => rerender && draw());
+  store.subscribe((_, { rerender }) => { if (rerender) draw(); updatePreview(); });
   draw();
+  updatePreview();
 }

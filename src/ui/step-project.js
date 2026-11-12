@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader, binders } from './fields.js';
+import { stepHeader, binders, groupCard } from './fields.js';
 import { OPTIONS } from '../catalog.js';
 
 export function render(store, pos) {
@@ -15,7 +15,8 @@ export function render(store, pos) {
         : 'The only answer that really matters. Everything else is optional.',
       placeholder: 'A shared shopping list for my family that works on our phones',
     }),
-    single('audience', 'Who uses it?', OPTIONS.audience),
-    text('keyJobs', 'What must a user be able to do on day one?', { hint: 'Two or three key jobs, one per line.', multiline: true }),
+    groupCard(
+      single('audience', 'Who uses it?', OPTIONS.audience),
+      text('keyJobs', 'What must a user be able to do on day one?', { hint: 'Two or three key jobs, one per line.', multiline: true })),
   );
 }

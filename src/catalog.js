@@ -7,7 +7,7 @@ export const OPTIONS = {
   // One per wizard step an existing project can leave out; labels match the step titles.
   // How generated agents talk: a caveman skill name, or off.
   voice: opts([['off', 'Off'], ['caveman', 'Caveman'], ['ultracave', 'Ultra'], ['megacave', 'Wenyan (文言文)']]),
-  parts: opts([['project', 'Project'], ['platform', 'Where it runs'], ['ui', 'UI/UX rules'], ['models', 'Models']]),
+  parts: opts([['project', 'Project'], ['platform', 'Where it runs'], ['ui', 'Look and rules'], ['models', 'Models']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
   theme: opts([['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']]),
