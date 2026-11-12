@@ -12,7 +12,7 @@ test('changing primary resets fallback; fallback lists only weaker models', () =
   root = render(store);
   const opts = [...root.querySelector('[aria-label="Main conversation fallback"]').options].map(o => o.value);
   expect(opts).toEqual(['haiku', '']);
-  expect(root.querySelector('[aria-pressed=true]')).toBeNull();
+  expect(root.querySelector('[aria-label=Presets] [aria-pressed=true]')).toBeNull();
 });
 
 test('preset chip applies preset', () => {
@@ -39,4 +39,17 @@ test('file input is cleared after an import so the same file can be picked again
   Object.defineProperty(input, 'value', { get: () => '', set: v => { if (v === '') cleared = true; } });
   input.dispatchEvent(new Event('change'));
   await vi.waitFor(() => expect(cleared).toBe(true));
+});
+
+test('voice chips pick how agents talk', () => {
+  const store = createStore(defaultState()); const root = render(store);
+  const group = root.querySelector('[role=group][aria-label="How agents talk"]');
+  expect([...group.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Off', 'Caveman', 'Ultra', 'Wenyan (文言文)']);
+  expect(group.querySelector('[aria-pressed=true]').textContent).toBe('Caveman');
+  [...group.querySelectorAll('button')].find(b => b.textContent === 'Ultra').click();
+  expect(store.get().voice).toBe('ultracave');
+  // Picking the chosen one again keeps it; there is always a voice.
+  const again = render(store).querySelector('[aria-label="How agents talk"] [aria-pressed=true]');
+  again.click();
+  expect(store.get().voice).toBe('ultracave');
 });

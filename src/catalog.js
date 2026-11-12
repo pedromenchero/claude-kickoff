@@ -5,6 +5,8 @@ const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 export const OPTIONS = {
   kind: opts([['new', 'New, empty folder'], ['existing', 'Already has code']]),
   // One per wizard step an existing project can leave out; labels match the step titles.
+  // How generated agents talk: a caveman skill name, or off.
+  voice: opts([['off', 'Off'], ['caveman', 'Caveman'], ['ultracave', 'Ultra'], ['megacave', 'Wenyan (文言文)']]),
   parts: opts([['project', 'Project'], ['platform', 'Where it runs'], ['ui', 'UI/UX rules'], ['models', 'Models']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),

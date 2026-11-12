@@ -1,8 +1,8 @@
 import { h } from './dom.js';
-import { stepHeader } from './fields.js';
-import { WORK_KINDS } from '../catalog.js';
+import { stepHeader, chipGroup } from './fields.js';
+import { WORK_KINDS, OPTIONS } from '../catalog.js';
 import { MODELS, getModel } from '../models.js';
-import { setModel, setFallback, applyPreset } from '../state.js';
+import { setModel, setFallback, applyPreset, setVoice } from '../state.js';
 import { exportPreset, importPreset } from '../storage.js';
 
 function readText(file) {
@@ -89,6 +89,12 @@ export function render(store, pos) {
       h('table', { class: 'models-table' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'), h('th', {}, 'Fallback'))),
         h('tbody', {}, ...rows))),
+    chipGroup({
+      label: 'How agents talk',
+      hint: 'Caveman cuts filler from agent replies to save tokens; code, commits and docs stay in plain prose. Ultra cuts harder. Wenyan replies in Classical Chinese.',
+      options: OPTIONS.voice, selected: state.voice,
+      onPick: v => redraw(s => setVoice(s, v)),
+    }),
     h('div', { class: 'file-tools' },
       h('button', { type: 'button', class: 'btn', onClick: () => downloadText('kickoff-models.json', exportPreset(store.get()), 'application/json') }, 'Export choices'),
       h('button', { type: 'button', class: 'btn', onClick: () => fileInput.click() }, 'Import choices'),

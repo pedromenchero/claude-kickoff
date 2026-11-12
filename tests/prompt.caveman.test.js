@@ -31,3 +31,33 @@ test('no agents: no caveman skill', () => {
   expect(buildPrompt(S.setBuiltinRule(only('ui'), 'uiReview', false))).not.toContain('caveman');
   expect(buildPrompt(only('project'))).not.toContain('caveman');
 });
+
+const RAW = 'https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills';
+
+test('caveman is the default voice', () => {
+  expect(S.defaultState().voice).toBe('caveman');
+});
+
+test('off: no caveman skill anywhere', () => {
+  const p = buildPrompt(S.setVoice(S.defaultState(), 'off'));
+  expect(p).not.toMatch(/caveman|ultracave|megacave|skills:/);
+  expect(p).toContain('`model`, and instructions');
+});
+
+test.each([['ultracave'], ['megacave']])('%s: saves that skill, preloadable, and agents use it', skill => {
+  const p = buildPrompt(S.setVoice(S.defaultState(), skill));
+  expect(p).toContain(`${RAW}/${skill}/SKILL.md`);
+  expect(p).toContain(`.claude/skills/${skill}/SKILL.md`);
+  expect(p).toContain(`\`skills: [${skill}]\``);
+  expect(p).toContain('`disable-model-invocation: true`');
+  expect(p).not.toContain('skills: [caveman]');
+});
+
+test('plain caveman needs no frontmatter change', () => {
+  expect(buildPrompt(S.defaultState())).not.toContain('disable-model-invocation');
+});
+
+test('models step left out: the UI reviewer keeps the default voice', () => {
+  const s = S.setVoice(only('ui'), 'off');
+  expect(buildPrompt(s)).toContain('`skills: [caveman]`');
+});
