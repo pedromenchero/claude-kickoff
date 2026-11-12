@@ -2,7 +2,7 @@ import { h } from './dom.js';
 import { stepHeader } from './fields.js';
 import { buildPrompt } from '../prompt.js';
 import { downloadText } from './dom.js';
-import { fillPrompt } from './prompt-view.js';
+import { fillPrompt, consoleWindow } from './prompt-view.js';
 
 export function render(store, pos) {
   return h('section', { class: 'step' },
@@ -10,7 +10,7 @@ export function render(store, pos) {
       ? 'Paste this into Claude Code in your project folder.'
       : 'Paste this into Claude Code in your new, empty project folder.'),
     buildPrompt(store.get())
-      ? filled(h('pre', { id: 'prompt-text', class: 'prompt', tabindex: 0, 'aria-label': 'Generated prompt' }), buildPrompt(store.get()))
+      ? consoleWindow(filled(h('pre', { id: 'prompt-text', class: 'prompt', tabindex: 0, 'aria-label': 'Generated prompt' }), buildPrompt(store.get())))
       : h('p', { class: 'notice', role: 'note' }, 'Nothing to set up yet. Pick at least one part to set up on the Start step.'));
 }
 

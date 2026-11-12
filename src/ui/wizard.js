@@ -6,7 +6,7 @@ import { render as rulesStep } from './step-rules.js';
 import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
 import { includesPart, buildPrompt } from '../prompt.js';
-import { fillPrompt } from './prompt-view.js';
+import { fillPrompt, consoleWindow } from './prompt-view.js';
 
 // A step with a `part` is greyed out and skipped when an existing project leaves that part out.
 export const STEPS = [
@@ -24,10 +24,8 @@ export function mountWizard(root, store, steps = STEPS) {
   const bar = h('div', { class: 'bar' });
   // The prompt as it stands, beside the questions; each answer shows up in it as it is given.
   const live = h('pre', { class: 'prompt', 'aria-label': 'Prompt so far' });
-  const preview = h('aside', { class: 'preview', 'aria-label': 'Prompt preview' },
-    h('p', { class: 'preview-title' }, 'Your prompt so far'),
-    h('p', { class: 'hint' }, 'Each answer shows up here as you give it.'),
-    live);
+  const preview = h('aside', { class: 'preview', 'aria-label': 'Prompt so far: each answer shows up here as you give it' },
+    consoleWindow(live, 'live'));
   const app = h('div', { class: 'app' },
     h('aside', { class: 'side' },
       h('div', { class: 'brand' }, 'kick', h('span', {}, 'off')),
