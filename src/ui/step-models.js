@@ -56,6 +56,8 @@ export function render(store, pos) {
       onPick: v => redraw(s => setVoice(s, v)),
     }),
     h('div', { class: 'card' },
+      h('p', { class: 'q' }, 'Start from a preset'),
+      h('p', { class: 'hint' }, 'Sets every row below at once. Change any row after; the preset then shows as unpicked.'),
       presets,
       h('table', { class: 'models-table' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'), h('th', {}, 'Fallback'))),

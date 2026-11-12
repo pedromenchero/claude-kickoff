@@ -54,5 +54,13 @@ test('preset chips sit inside the models card, above the table', () => {
   const root = render(createStore(defaultState()));
   const card = root.querySelector('.models-table').closest('.card');
   expect(card.contains(root.querySelector('[aria-label=Presets]'))).toBe(true);
-  expect(card.firstElementChild.getAttribute('aria-label')).toBe('Presets');
+  expect(card.querySelector('[aria-label=Presets]').nextElementSibling.matches('.models-table')).toBe(true);
+});
+
+test('presets have a label and a hint saying what they do', () => {
+  const root = render(createStore(defaultState()));
+  const card = root.querySelector('.models-table').closest('.card');
+  expect(card.querySelector('.q').textContent).toBe('Start from a preset');
+  expect(card.querySelector('.hint').textContent).toMatch(/every row/);
+  expect(card.querySelector('.q').compareDocumentPosition(root.querySelector('[aria-label=Presets]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
