@@ -124,6 +124,7 @@ function whatToDo(state) {
       '`CLAUDE.md`',
       (has(state, 'models') || has(state, 'ui')) && '`.claude/settings.json`',
       agentKinds(state).length && (has(state, 'models') ? 'one `.claude/agents/<name>.md` per agent' : 'the agent file'),
+      agentKinds(state).length && `\`${CAVEMAN_FILE}\``,
       has(state, 'ui') && 'the UI rules file',
     ].filter(Boolean);
     const list = files.length > 1 ? `${files.slice(0, -1).join(', ')} and ${files.at(-1)}` : files[0];
@@ -144,13 +145,16 @@ function whatToDo(state) {
     '## What to do',
     '',
     '1. Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.',
-    '2. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent, and the UI rules file.',
+    `2. Create the files described below: \`CLAUDE.md\`, \`.claude/settings.json\`, one \`.claude/agents/<name>.md\` per agent, \`${CAVEMAN_FILE}\` and the UI rules file.`,
     '3. Show me a short summary of what you created.',
     '4. Stop.',
   ];
 }
 
 const UI_RULES_FILE = 'docs/ui/ui-rules.md';
+// Every generated agent talks in caveman style: terse replies, technical content kept.
+const CAVEMAN_URL = 'https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/caveman/SKILL.md';
+const CAVEMAN_FILE = '.claude/skills/caveman/SKILL.md';
 const uiReviewOn = state => has(state, 'ui') && state.ui.builtins.uiReview;
 // Agents to create: all of them with the models part; otherwise only the UI reviewer, if UI rules want one.
 const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview'
@@ -213,7 +217,7 @@ function uiRules(state) {
     '',
     file,
     ...(uiReviewOn(state) && !has(state, 'models')
-      ? ['', `Create one agent, \`ui-consistency-reviewer\`, at \`.claude/agents/ui-consistency-reviewer.md\`, with frontmatter \`name\` and \`description\` and no \`model\`, so it uses the session model. Its purpose: ${agentPurpose(state, WORK_KINDS.find(k => k.id === 'uiReview'))}`]
+      ? ['', `Create one agent, \`ui-consistency-reviewer\`, at \`.claude/agents/ui-consistency-reviewer.md\`, with frontmatter \`name\`, \`description\` and \`skills: [caveman]\` and no \`model\`, so it uses the session model. Its purpose: ${agentPurpose(state, WORK_KINDS.find(k => k.id === 'uiReview'))}`]
       : []),
   ];
 }
@@ -232,7 +236,7 @@ function modelsAndAgents(state) {
     `Main conversation (brainstorming, planning, debugging): write \`{ "model": "${modelIdOf(main.primary)}" }\` into \`.claude/settings.json\`` +
       (main.fallback ? `; its fallback is \`${modelIdOf(main.fallback)}\`.` : '.'),
     '',
-    'Create one agent file per line below at `.claude/agents/<name>.md`, with frontmatter `name`, `description` (from the purpose given, written so Claude Code knows when to delegate to it) and `model`, and instructions limited to that kind of work.',
+    'Create one agent file per line below at `.claude/agents/<name>.md`, with frontmatter `name`, `description` (from the purpose given, written so Claude Code knows when to delegate to it), `model` and `skills: [caveman]`, and instructions limited to that kind of work.',
     '',
     ...agents,
     '',
@@ -252,6 +256,14 @@ function enforcement(state) {
       ? ['`ui-consistency-reviewer` runs before any UI-affecting feature counts as done. Its scope is only the feature currently being built — the files it changed plus the shared components and flows those files touch — never the whole app.', '']
       : []),
     ...(models ? ['Routing is a rule, not a suggestion: each kind of work goes to its agent and model.', ''] : []),
+    ...(agentKinds(state).length ? [
+      `Every agent talks caveman. Download the caveman skill from ${CAVEMAN_URL} and save it unchanged at \`${CAVEMAN_FILE}\`` +
+        (isExisting(state) ? ' (if that file already exists, keep it)' : '') + '. ' +
+        'Every agent file preloads it with the frontmatter `skills: [caveman]`, and its instructions start with: ' +
+        '"Follow the caveman skill in every reply, with its exceptions: code, comments, commits and docs stay in plain prose." ' +
+        'If the download fails, stop and tell me; do not write the skill from memory.',
+      '',
+    ] : []),
     ...(ui
       ? [`${models ? 'Then add' : 'Add'} one light hook in \`.claude/settings.json\`${models ? ' (next to the `model` key)' : ''} that reminds when UI files change without a UI rules update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`]
       : []),
