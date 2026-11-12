@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { stepHeader } from './fields.js';
 import { buildPrompt } from '../prompt.js';
-import { downloadText } from './step-models.js';
+import { downloadText } from './dom.js';
 
 export function render(store, pos) {
   return h('section', { class: 'step' },

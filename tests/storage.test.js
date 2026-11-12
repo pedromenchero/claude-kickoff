@@ -20,26 +20,3 @@ test('forgetting never crashes when storage throws or is missing', () => {
   expect(() => St.forgetSavedAnswers(throwing)).not.toThrow();
   expect(() => St.forgetSavedAnswers(null)).not.toThrow();
 });
-
-test('preset export/import', () => {
-  const src = S.setModel(S.defaultState(), 'docs', 'sonnet');
-  const r = St.importPreset(S.defaultState(), St.exportPreset(src));
-  expect(r.ok).toBe(true);
-  expect(r.state.models.docs).toEqual({ primary: 'sonnet', fallback: 'haiku' });
-});
-
-test.each(['nope', '{"kind":"other"}', JSON.stringify({ kind: 'kickoff-models', version: 1, models: { docs: { primary: 'gpt', fallback: null } } })])
-('bad preset rejected: %s', text => {
-  const base = S.defaultState();
-  expect(St.importPreset(base, text)).toEqual({ ok: false, error: "That file isn't a kickoff model preset." });
-});
-
-test('preset fallback must be weaker than primary', () => {
-  const text = JSON.stringify({ kind: 'kickoff-models', version: 1, models: { docs: { primary: 'haiku', fallback: 'fable' } } });
-  expect(St.importPreset(S.defaultState(), text).ok).toBe(false);
-});
-
-test('preset with no known kinds is rejected', () => {
-  expect(St.importPreset(S.defaultState(), JSON.stringify({ kind: 'kickoff-models', version: 1, models: {} })).ok).toBe(false);
-  expect(St.importPreset(S.defaultState(), JSON.stringify({ kind: 'kickoff-models', version: 1, models: { nope: { primary: 'opus', fallback: null } } })).ok).toBe(false);
-});

@@ -1,4 +1,4 @@
-import { MODELS, getModel, nextDown, isModelId } from '../src/models.js';
+import { MODELS, getModel, nextDown } from '../src/models.js';
 
 test('models are ordered strongest first', () => {
   expect(MODELS.map(m => m.id)).toEqual(['fable', 'opus', 'sonnet', 'haiku']);
@@ -11,9 +11,7 @@ test('nextDown follows the chain', () => {
   expect(nextDown('haiku')).toBeNull();
 });
 
-test('getModel and isModelId', () => {
+test('getModel', () => {
   expect(getModel('opus').label).toBe('Opus');
   expect(getModel('opus').modelId).toMatch(/^claude-opus/);
-  expect(isModelId('gpt-4')).toBe(false);
-  expect(isModelId(undefined)).toBe(false);
 });

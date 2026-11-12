@@ -19,10 +19,6 @@ export function getModel(id) {
   return MODELS.find(m => m.id === id);
 }
 
-export function isModelId(id) {
-  return getModel(id) !== undefined;
-}
-
 export function nextDown(id) {
   const m = getModel(id);
   if (!m) return null;

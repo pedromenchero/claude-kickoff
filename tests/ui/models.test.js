@@ -22,23 +22,12 @@ test('preset chip applies preset', () => {
   expect(store.get().models.implementerComplex.primary).toBe('opus');
 });
 
-test('bad import shows an alert and keeps state', async () => {
-  const store = createStore(defaultState()); const root = render(store); const before = store.get();
-  const input = root.querySelector('input[type=file]');
-  Object.defineProperty(input, 'files', { value: [new File(['nope'], 'x.json')] });
-  input.dispatchEvent(new Event('change'));
-  await vi.waitFor(() => expect(root.querySelector('[role=alert]').textContent).toBe("That file isn't a kickoff model preset."));
-  expect(store.get()).toBe(before);
-});
-
-test('file input is cleared after an import so the same file can be picked again', async () => {
-  const store = createStore(defaultState()); const root = render(store);
-  const input = root.querySelector('input[type=file]');
-  Object.defineProperty(input, 'files', { value: [new File(['nope'], 'x.json')] });
-  let cleared = false;
-  Object.defineProperty(input, 'value', { get: () => '', set: v => { if (v === '') cleared = true; } });
-  input.dispatchEvent(new Event('change'));
-  await vi.waitFor(() => expect(cleared).toBe(true));
+test('no export or import buttons', () => {
+  const root = render(createStore(defaultState()));
+  const labels = [...root.querySelectorAll('button')].map(b => b.textContent);
+  expect(labels).not.toContain('Export choices');
+  expect(labels).not.toContain('Import choices');
+  expect(root.querySelector('input[type=file]')).toBeNull();
 });
 
 test('voice chips pick how agents talk', () => {

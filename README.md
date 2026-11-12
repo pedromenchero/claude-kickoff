@@ -20,8 +20,6 @@ There's no server code, no login, and no tracking. Your answers are never saved:
 2. On the last step, click **Copy prompt** or **Download .md**.
 3. In a new, empty project folder that has the superpowers plugin, start Claude Code and paste the prompt.
 
-On the Models step, **Export choices** saves your model setup to a small file and **Import choices** loads one, so you can share setups with friends.
-
 ## Run it locally
 
 It's plain HTML, CSS and JavaScript modules with no build step. Any static server works:
