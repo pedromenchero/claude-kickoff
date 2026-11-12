@@ -50,17 +50,15 @@ test('how agents talk comes first, before the presets and the table', () => {
   expect(voice.compareDocumentPosition(presets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-test('preset chips sit inside the models card, above the table', () => {
+test('presets are a toolbar at the top of the models card, then the table', () => {
   const root = render(createStore(defaultState()));
   const card = root.querySelector('.models-table').closest('.card');
-  expect(card.contains(root.querySelector('[aria-label=Presets]'))).toBe(true);
-  expect(card.querySelector('[aria-label=Presets]').nextElementSibling.matches('.models-table')).toBe(true);
-});
-
-test('presets have a label and a hint saying what they do', () => {
-  const root = render(createStore(defaultState()));
-  const card = root.querySelector('.models-table').closest('.card');
-  expect(card.querySelector('.q').textContent).toBe('Start from a preset');
-  expect(card.querySelector('.hint').textContent).toMatch(/every row/);
-  expect(card.querySelector('.q').compareDocumentPosition(root.querySelector('[aria-label=Presets]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const bar = card.firstElementChild;
+  expect(bar.matches('.preset-bar')).toBe(true);
+  expect(bar.nextElementSibling.matches('.models-table')).toBe(true);
+  expect(bar.querySelector('.q').textContent).toBe('Preset');
+  expect(bar.querySelector('.hint').textContent).toBe('Sets every row below. Change any row after.');
+  const seg = bar.querySelector('[role=group][aria-label=Presets]');
+  expect(seg.matches('.seg')).toBe(true);
+  expect([...seg.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Cheaper', 'Balanced', 'Quality']);
 });

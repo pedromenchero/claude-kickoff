@@ -101,7 +101,14 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 .add:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* Models */
-.presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.preset-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-bottom: 18px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.preset-bar .hint { margin: 0; }
+/* A three-way switch: one outline, the picked option filled. */
+.seg { display: inline-flex; padding: 3px; border: 1.5px solid var(--line); border-radius: 999px; }
+.seg button { border: none; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 999px; font-size: 14px; cursor: pointer; transition: .15s; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .models-table { width: 100%; border-collapse: collapse; }
 .models-table th { text-align: left; font: 500 11px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 6px 6px; }
 .models-table td { padding: 12px 6px; border-top: 1px solid var(--line); vertical-align: middle; }

@@ -19,10 +19,14 @@ export function render(store, pos) {
   const state = store.get();
   const redraw = fn => store.update(fn, { rerender: true });
 
-  const presets = h('div', { class: 'presets', role: 'group', 'aria-label': 'Presets' },
-    ...PRESET_LABELS.map(([id, label]) => h('button', {
-      type: 'button', class: 'chip', 'aria-pressed': String(state.preset === id), onClick: () => redraw(s => applyPreset(s, id)),
-    }, label)));
+  const presets = h('div', { class: 'preset-bar' },
+    h('div', {},
+      h('p', { class: 'q' }, 'Preset'),
+      h('p', { class: 'hint' }, 'Sets every row below. Change any row after.')),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Presets' },
+      ...PRESET_LABELS.map(([id, label]) => h('button', {
+        type: 'button', 'aria-pressed': String(state.preset === id), onClick: () => redraw(s => applyPreset(s, id)),
+      }, label))));
 
   const rows = [];
   let group = null;
@@ -56,8 +60,6 @@ export function render(store, pos) {
       onPick: v => redraw(s => setVoice(s, v)),
     }),
     h('div', { class: 'card' },
-      h('p', { class: 'q' }, 'Start from a preset'),
-      h('p', { class: 'hint' }, 'Sets every row below at once. Change any row after; the preset then shows as unpicked.'),
       presets,
       h('table', { class: 'models-table' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'), h('th', {}, 'Fallback'))),
