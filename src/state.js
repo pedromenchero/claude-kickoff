@@ -13,7 +13,6 @@ export function defaultState() {
     ui: { feel: null, feelOther: '', theme: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, { primary: k.primary, fallback: nextDown(k.primary) }])),
     preset: 'balanced',
-    voice: 'caveman',
   };
 }
 
@@ -68,10 +67,6 @@ export function moveCustomRule(state, id, delta) {
   if (i < 0 || j < 0 || j >= s.ui.custom.length) return s;
   [s.ui.custom[i], s.ui.custom[j]] = [s.ui.custom[j], s.ui.custom[i]];
   return s;
-}
-
-export function setVoice(state, voice) {
-  return { ...clone(state), voice };
 }
 
 export function setModel(state, kindId, primary) {

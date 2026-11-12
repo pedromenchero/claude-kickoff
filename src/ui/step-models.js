@@ -1,8 +1,8 @@
 import { h } from './dom.js';
-import { stepHeader, segmented } from './fields.js';
-import { WORK_KINDS, OPTIONS } from '../catalog.js';
+import { stepHeader } from './fields.js';
+import { WORK_KINDS } from '../catalog.js';
 import { MODELS, getModel } from '../models.js';
-import { setModel, setFallback, applyPreset, setVoice } from '../state.js';
+import { setModel, setFallback, applyPreset } from '../state.js';
 
 const PRESET_LABELS = [['cheaper', 'Cheaper'], ['balanced', 'Balanced'], ['quality', 'Quality']];
 
@@ -53,12 +53,6 @@ export function render(store, pos) {
 
   return h('section', { class: 'step' },
     ...stepHeader(pos, 'Who does what?', 'Strong models for hard thinking, cheap ones for chores. If a model runs out, work drops to the dashed fallback and keeps going.'),
-    segmented({
-      label: 'How agents talk',
-      hint: 'Caveman cuts filler from agent replies to save tokens; code, commits and docs stay in plain prose. Ultra cuts harder. Wenyan replies in Classical Chinese.',
-      options: OPTIONS.voice, selected: state.voice,
-      onPick: v => redraw(s => setVoice(s, v)),
-    }),
     h('div', { class: 'card' },
       presets,
       h('table', { class: 'models-table' },

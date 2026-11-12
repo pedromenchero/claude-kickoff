@@ -119,7 +119,6 @@ function whatToDo(state) {
       '`CLAUDE.md`',
       (has(state, 'models') || has(state, 'ui')) && '`.claude/settings.json`',
       agentKinds(state).length && (has(state, 'models') ? 'one `.claude/agents/<name>.md` per agent' : 'the agent file'),
-      voiceSkill(state) && `\`${skillFile(voiceSkill(state))}\``,
       has(state, 'ui') && 'the UI rules file',
     ].filter(Boolean);
     const list = files.length > 1 ? `${files.slice(0, -1).join(', ')} and ${files.at(-1)}` : files[0];
@@ -140,27 +139,13 @@ function whatToDo(state) {
     '## What to do',
     '',
     '1. Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.',
-    '2. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent, ' +
-      (voiceSkill(state) ? `\`${skillFile(voiceSkill(state))}\` ` : '') + 'and the UI rules file.',
+    '2. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent and the UI rules file.',
     '3. Show me a short summary of what you created.',
     '4. Stop.',
   ];
 }
 
 const UI_RULES_FILE = 'docs/ui/ui-rules.md';
-// How generated agents talk: the caveman skill at the chosen level, or off. Answers from a
-// step left out of the setup imply nothing, so the default voice applies then.
-const voiceOf = state => (has(state, 'models') ? state.voice : defaultState().voice);
-// Ultra and Wenyan block preloading into subagents until that frontmatter line goes.
-const VOICES = {
-  caveman: { label: 'caveman' },
-  ultracave: { label: 'ultra caveman', unlock: true },
-  megacave: { label: 'caveman in Classical Chinese (文言文)', unlock: true },
-};
-const voiceSkill = state => (agentKinds(state).length && VOICES[voiceOf(state)] ? voiceOf(state) : null);
-const skillUrl = skill => `https://raw.githubusercontent.com/JuliusBrussee/caveman/main/skills/${skill}/SKILL.md`;
-const skillFile = skill => `.claude/skills/${skill}/SKILL.md`;
-const skillsField = state => (voiceSkill(state) ? `\`skills: [${voiceSkill(state)}]\`` : '');
 const uiReviewOn = state => has(state, 'ui') && state.ui.builtins.uiReview;
 // Agents to create: all of them with the models part; otherwise only the UI reviewer, if UI rules want one.
 const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview'
@@ -236,7 +221,7 @@ function uiRules(state) {
     '',
     file,
     ...(uiReviewOn(state) && !has(state, 'models')
-      ? ['', `Create one agent, \`ui-consistency-reviewer\`, at \`.claude/agents/ui-consistency-reviewer.md\`, with frontmatter \`name\`${skillsField(state) ? `, \`description\` and ${skillsField(state)}` : ' and `description`'} and no \`model\`, so it uses the session model. Its purpose: ${agentPurpose(state, WORK_KINDS.find(k => k.id === 'uiReview'))}`]
+      ? ['', `Create one agent, \`ui-consistency-reviewer\`, at \`.claude/agents/ui-consistency-reviewer.md\`, with frontmatter \`name\` and \`description\`, and no \`model\`, so it uses the session model. Its purpose: ${agentPurpose(state, WORK_KINDS.find(k => k.id === 'uiReview'))}`]
       : []),
   ];
 }
@@ -255,8 +240,7 @@ function modelsAndAgents(state) {
     `Main conversation (brainstorming, planning, debugging): write \`{ "model": "${modelIdOf(main.primary)}" }\` into \`.claude/settings.json\`` +
       (main.fallback ? `; its fallback is \`${modelIdOf(main.fallback)}\`.` : '.'),
     '',
-    'Create one agent file per line below at `.claude/agents/<name>.md`, with frontmatter `name`, `description` (from the purpose given, written so Claude Code knows when to delegate to it)' +
-      (skillsField(state) ? `, \`model\` and ${skillsField(state)}` : ' and `model`') + ', and instructions limited to that kind of work.',
+    'Create one agent file per line below at `.claude/agents/<name>.md`, with frontmatter `name`, `description` (from the purpose given, written so Claude Code knows when to delegate to it) and `model`, and instructions limited to that kind of work.',
     '',
     ...agents,
     '',
@@ -276,27 +260,10 @@ function enforcement(state) {
       ? ['`ui-consistency-reviewer` runs before any UI-affecting feature counts as done. Its scope is only the feature currently being built — the files it changed plus the shared components and flows those files touch — never the whole app.', '']
       : []),
     ...(models ? ['Routing is a rule, not a suggestion: each kind of work goes to its agent and model.', ''] : []),
-    ...voiceRule(state),
     ...(ui
       ? [`${models ? 'Then add' : 'Add'} one light hook in \`.claude/settings.json\`${models ? ' (next to the `model` key)' : ''} that reminds when UI files change without a UI rules update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`]
       : []),
   ].filter((l, i, a) => !(l === '' && i === a.length - 1));
-}
-
-function voiceRule(state) {
-  const skill = voiceSkill(state);
-  if (!skill) return [];
-  return [
-    `Every agent talks ${VOICES[skill].label}. Download the \`${skill}\` skill from ${skillUrl(skill)} and save it at \`${skillFile(skill)}\`` +
-      (VOICES[skill].unlock
-        ? ', unchanged except for deleting the `disable-model-invocation: true` line from its frontmatter — that line stops subagents from preloading it'
-        : ' unchanged') +
-      (isExisting(state) ? ' (if that file already exists, keep it)' : '') + '. ' +
-      `Every agent file preloads it with the frontmatter \`skills: [${skill}]\`, and its instructions start with: ` +
-      `"Follow the ${skill} skill in every reply, with its exceptions: code, comments, commits and docs stay in plain prose." ` +
-      'If the download fails, stop and tell me; do not write the skill from memory.',
-    '',
-  ];
 }
 
 function doNotBuild(state) {

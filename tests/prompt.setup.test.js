@@ -59,3 +59,9 @@ test('hook sentence names settings.json and only mentions UI review when it is o
   const off = buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiReview', false));
   expect(off).not.toContain('UI review');
 });
+
+test('agents get no voice skill', () => {
+  const p = buildPrompt(S.defaultState());
+  expect(p).not.toMatch(/caveman|skills:/);
+  expect(p).toContain('`description` (from the purpose given, written so Claude Code knows when to delegate to it) and `model`, and instructions');
+});

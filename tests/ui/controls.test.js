@@ -68,12 +68,6 @@ test('feel is picked from preview tiles; "Something else" asks for words', () =>
   expect(root().querySelector('[data-field=feelOther]')).not.toBeNull();
 });
 
-test('how agents talk is a radio group too', () => {
-  const g = byLabel(models(createStore(defaultState())), 'How agents talk');
-  expect(g.getAttribute('role')).toBe('radiogroup');
-  expect(g.querySelector('[aria-checked=true]').textContent).toBe('Caveman');
-});
-
 test('only switches with long options stand upright on phones', () => {
   const root = platform(createStore(defaultState()));
   expect(byLabel(root, 'Who can reach it?').classList.contains('long')).toBe(true);

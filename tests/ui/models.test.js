@@ -30,23 +30,6 @@ test('no export or import buttons', () => {
   expect(root.querySelector('input[type=file]')).toBeNull();
 });
 
-test('voice radios pick how agents talk; there is always a voice', () => {
-  const store = createStore(defaultState()); const root = render(store);
-  const group = root.querySelector('[role=radiogroup][aria-label="How agents talk"]');
-  expect([...group.querySelectorAll('[role=radio]')].map(b => b.textContent)).toEqual(['Off', 'Caveman', 'Ultra', 'Wenyan (文言文)']);
-  [...group.querySelectorAll('[role=radio]')].find(b => b.textContent === 'Ultra').click();
-  expect(store.get().voice).toBe('ultracave');
-  render(store).querySelector('[aria-label="How agents talk"] [aria-checked=true]').click();
-  expect(store.get().voice).toBe('ultracave');
-});
-
-test('how agents talk comes first, before the presets and the table', () => {
-  const root = render(createStore(defaultState()));
-  const voice = root.querySelector('[aria-label="How agents talk"]');
-  const presets = root.querySelector('[aria-label=Presets]');
-  expect(voice.compareDocumentPosition(presets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-});
-
 test('presets are a toolbar at the top of the models card, then the table', () => {
   const root = render(createStore(defaultState()));
   const card = root.querySelector('.models-table').closest('.card');
