@@ -67,6 +67,8 @@ test('only Project: CLAUDE.md with the process, nothing else', () => {
   expect(p).toContain('Workflow: brainstorm');
   expect(p).toContain('If the superpowers plugin is installed, use its skills');
   expect(p).toContain('Caveman integration: if the caveman plugin is installed');
+  expect(p).toContain('for the prompt you give an agent when you start it, and for every message between agents');
+  expect(p).toContain('agent definition files stay in normal prose');
   expect(p).toContain('Ponytail integration: if the ponytail plugin is installed');
   expect(p).not.toContain('.claude/settings.json');
   expect(p).not.toContain('.claude/agents');

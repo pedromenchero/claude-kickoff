@@ -178,7 +178,7 @@ function claudeMd(state) {
         '. Verification goes to `verifier` and git chores to `git-chores` rather than being repeated by implementers. The named agents replace the superpowers defaults; no review runs twice.',
     ] : []),
     ...(workflow ? [
-      '- Caveman integration: if the caveman plugin is installed, use it for chat replies to me. Code, comments, commits, docs, plans and agent files stay in normal prose.',
+      '- Caveman integration: if the caveman plugin is installed, use it for chat replies to me, for the prompt you give an agent when you start it, and for every message between agents, including their reports back. Code, comments, commits, docs, plans and agent definition files stay in normal prose.',
       '- Ponytail integration: if the ponytail plugin is installed, follow it when writing code: no extra layers, helpers or options nobody asked for. It never overrides the workflow: tests, reviews and approved designs still come first.',
     ] : []),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
