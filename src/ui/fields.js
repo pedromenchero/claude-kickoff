@@ -8,7 +8,7 @@ export function chipGroup({ label, hint, options, selected, multi = false, onPic
   return h('div', { class: 'card' },
     h('p', { class: 'q' }, label),
     hint && h('p', { class: 'hint' }, hint),
-    h('div', { class: 'chips', role: 'group', 'aria-label': label },
+    h('div', { class: `chips${multi ? ' multi' : ''}`, role: 'group', 'aria-label': label },
       ...options.map(o => h('button', {
         type: 'button', class: 'chip', 'aria-pressed': String(isOn(o.value)), onClick: () => onPick(o.value),
       }, o.label))));
@@ -19,6 +19,35 @@ export function groupCard(...cards) {
   const blocks = cards.filter(Boolean);
   for (const c of blocks) c.classList.replace('card', 'qblock');
   return h('div', { class: 'card' }, ...blocks);
+}
+
+// Radios built from buttons: one in the tab order (the picked one, else the first), and arrow
+// keys move the choice like native radios. After a re-render, focus follows the new choice.
+export function radioGroup({ label, className, options, selected, onPick, content = o => o.label }) {
+  const values = options.map(o => o.value);
+  const tabbable = values.includes(selected) ? selected : values[0];
+  const group = h('div', { class: className, role: 'radiogroup', 'aria-label': label },
+    ...options.map(o => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(selected === o.value),
+      tabindex: o.value === tabbable ? 0 : -1, onClick: () => onPick(o.value),
+    }, ...[content(o)].flat())));
+  group.addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const from = Math.max(0, values.indexOf(selected));
+    onPick(values[(from + step + values.length) % values.length], { moved: true });
+    document.querySelector(`[role=radiogroup][aria-label="${label.replace(/["\\]/g, "\\$&")}"] [aria-checked=true]`)?.focus();
+  });
+  return group;
+}
+
+// A card with an ordered single choice, shown as a segmented switch.
+export function segmented({ label, hint, options, selected, onPick }) {
+  return h('div', { class: 'card' },
+    h('p', { class: 'q' }, label),
+    hint && h('p', { class: 'hint' }, hint),
+    radioGroup({ label, className: `seg q-seg${options.map(o => o.label).join('').length > 26 ? ' long' : ''}`, options, selected, onPick }));
 }
 
 // A card with a labelled text input or textarea. Typing never re-renders.
@@ -46,15 +75,14 @@ export function stepHeader(pos, title, lead) {
 
 // Helpers that bind chip groups and text fields to a store section.
 export function binders(store, section) {
-  const single = (key, label, options, hint) => chipGroup({
-    label, hint, options, selected: store.get()[section][key],
-    onPick: v => store.update(s => setValue(s, section, key, s[section][key] === v ? null : v), { rerender: true }),
-  });
+  // Clicking the picked option again clears it (every answer is optional); arrow keys only move.
+  const pick = key => (v, how) => store.update(s => setValue(s, section, key, s[section][key] === v && !how?.moved ? null : v), { rerender: true });
+  const single = (key, label, options, hint) => segmented({ label, hint, options, selected: store.get()[section][key], onPick: pick(key) });
   const text = (key, label, extra = {}) => textField({
     label, field: key, value: store.get()[section][key], ...extra,
     onInput: v => store.update(s => setValue(s, section, key, v)),
   });
-  return { single, text };
+  return { single, text, pick };
 }
 
 function setValue(s, section, key, value) {

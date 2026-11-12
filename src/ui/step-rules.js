@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader, binders, groupCard } from './fields.js';
+import { stepHeader, binders, groupCard, radioGroup } from './fields.js';
 import { BUILTIN_RULES, OPTIONS } from '../catalog.js';
 import { setBuiltinRule, addCustomRule, updateCustomRule, removeCustomRule, moveCustomRule } from '../state.js';
 
@@ -7,6 +7,16 @@ const toggle = (label, on, onClick) =>
   h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': label, onClick });
 
 const grow = el => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
+
+// A tiny wireframe of a screen in each feel: plenty of space, tight rows, or round and colourful.
+const MINI = {
+  calm: ['bar w40', 'gap', 'line w70', 'line w55', 'gap', 'btn'],
+  dense: ['row', 'row', 'row', 'row', 'row', 'row'],
+  playful: ['blob b1', 'blob b2', 'blob b3', 'pill-l'],
+  other: ['ask'],
+};
+const mini = feel => h('span', { class: `mini ${feel}`, 'aria-hidden': 'true' },
+  ...MINI[feel].map(c => h('span', { class: c }, c === 'ask' ? 'Aa?' : '')));
 
 export function render(store, pos) {
   const { builtins, custom } = store.get().ui;
@@ -39,13 +49,18 @@ export function render(store, pos) {
     document.querySelector(`[data-rule-id="${id}"] textarea`)?.focus();
   };
 
-  const { single, text } = binders(store, 'ui');
+  const { single, text, pick } = binders(store, 'ui');
   const { feel } = store.get().ui;
 
   return h('section', { class: 'step' },
     ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into CLAUDE.md; add your own rules at the end.'),
     groupCard(
-      single('feel', 'How should it feel?', OPTIONS.feel),
+      h('div', { class: 'card' },
+        h('p', { class: 'q' }, 'How should it feel?'),
+        radioGroup({
+          label: 'How should it feel?', className: 'feel-tiles', options: OPTIONS.feel, selected: feel, onPick: pick('feel'),
+          content: o => [mini(o.value), h('span', { class: 't' }, o.label)],
+        })),
       feel === 'other' && text('feelOther', 'Describe the feel', { placeholder: 'e.g. retro terminal, warm and bookish' }),
       single('theme', 'Light or dark?', OPTIONS.theme),
       text('languages', 'Which languages does the interface need?', { placeholder: 'English, Spanish…' }),

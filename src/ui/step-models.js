@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader, chipGroup } from './fields.js';
+import { stepHeader, segmented } from './fields.js';
 import { WORK_KINDS, OPTIONS } from '../catalog.js';
 import { MODELS, getModel } from '../models.js';
 import { setModel, setFallback, applyPreset, setVoice } from '../state.js';
@@ -53,7 +53,7 @@ export function render(store, pos) {
 
   return h('section', { class: 'step' },
     ...stepHeader(pos, 'Who does what?', 'Strong models for hard thinking, cheap ones for chores. If a model runs out, work drops to the dashed fallback and keeps going.'),
-    chipGroup({
+    segmented({
       label: 'How agents talk',
       hint: 'Caveman cuts filler from agent replies to save tokens; code, commits and docs stay in plain prose. Ultra cuts harder. Wenyan replies in Classical Chinese.',
       options: OPTIONS.voice, selected: state.voice,

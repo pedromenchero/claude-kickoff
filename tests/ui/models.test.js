@@ -30,16 +30,13 @@ test('no export or import buttons', () => {
   expect(root.querySelector('input[type=file]')).toBeNull();
 });
 
-test('voice chips pick how agents talk', () => {
+test('voice radios pick how agents talk; there is always a voice', () => {
   const store = createStore(defaultState()); const root = render(store);
-  const group = root.querySelector('[role=group][aria-label="How agents talk"]');
-  expect([...group.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Off', 'Caveman', 'Ultra', 'Wenyan (文言文)']);
-  expect(group.querySelector('[aria-pressed=true]').textContent).toBe('Caveman');
-  [...group.querySelectorAll('button')].find(b => b.textContent === 'Ultra').click();
+  const group = root.querySelector('[role=radiogroup][aria-label="How agents talk"]');
+  expect([...group.querySelectorAll('[role=radio]')].map(b => b.textContent)).toEqual(['Off', 'Caveman', 'Ultra', 'Wenyan (文言文)']);
+  [...group.querySelectorAll('[role=radio]')].find(b => b.textContent === 'Ultra').click();
   expect(store.get().voice).toBe('ultracave');
-  // Picking the chosen one again keeps it; there is always a voice.
-  const again = render(store).querySelector('[aria-label="How agents talk"] [aria-pressed=true]');
-  again.click();
+  render(store).querySelector('[aria-label="How agents talk"] [aria-checked=true]').click();
   expect(store.get().voice).toBe('ultracave');
 });
 

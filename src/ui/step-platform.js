@@ -1,14 +1,21 @@
 import { h } from './dom.js';
 import { stepHeader, binders, chipGroup, groupCard } from './fields.js';
-import { OPTIONS } from '../catalog.js';
+import { OPTIONS, osFor } from '../catalog.js';
 import { toggleMulti } from '../state.js';
+
+// Systems the app types no longer call for leave the answers too.
+function dropUnoffered(s) {
+  const offered = osFor(s.platform.appTypes).map(o => o.value);
+  return { ...s, platform: { ...s.platform, os: s.platform.os.filter(v => offered.includes(v)) } };
+}
 
 export function render(store, pos) {
   const { single, text } = binders(store, 'platform');
-  const multi = (key, label, hint) => chipGroup({
-    label, hint, options: OPTIONS[key], multi: true, selected: store.get().platform[key],
-    onPick: v => store.update(s => toggleMulti(s, 'platform', key, v), { rerender: true }),
+  const multi = (key, label, hint, options = OPTIONS[key]) => chipGroup({
+    label, hint, options, multi: true, selected: store.get().platform[key],
+    onPick: v => store.update(s => dropUnoffered(toggleMulti(s, 'platform', key, v)), { rerender: true }),
   });
+  const systems = osFor(store.get().platform.appTypes);
   const existing = store.get().project.kind === 'existing';
   return h('section', { class: 'step' },
     ...stepHeader(pos, 'Where does it run?', existing
@@ -16,7 +23,7 @@ export function render(store, pos) {
       : 'No tech needed. Claude turns these into a stack proposal you approve.'),
     groupCard(
       multi('appTypes', 'What kind of app?', 'Pick as many as you like.'),
-      multi('os', 'Which systems should it run on?')),
+      systems.length > 0 && multi('os', 'Which systems should it run on?', undefined, systems)),
     groupCard(
       single('reach', 'Who can reach it?', OPTIONS.reach),
       single('accounts', 'Does it have user accounts?', OPTIONS.accounts),

@@ -84,7 +84,7 @@ h1:focus, h1:focus-visible { outline: none; }
 .q { font-weight: 600; margin: 0 0 4px; display: block; }
 .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 .notice { background: var(--mark-soft); color: var(--ink); border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; max-width: 600px; }
-.q + .chips, .q + .text, .q + textarea { margin-top: 10px; }
+.q + .chips, .q + .text, .q + textarea, .q + .seg, .q + .feel-tiles { margin-top: 10px; }
 .section-label { font-weight: 600; color: var(--muted); font-size: 14px; margin: 28px 0 10px; }
 
 /* Start tiles */
@@ -100,6 +100,36 @@ h1:focus, h1:focus-visible { outline: none; }
 .chip { border: 1.5px solid var(--line); background: transparent; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: .15s; }
 .chip:hover { border-color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+/* Pick-many chips show a check when on, so "pick several" needs no hint. */
+.chips.multi .chip[aria-pressed="true"]::before { content: "✓"; margin-right: 6px; font-weight: 700; }
+
+/* Ordered single choice: a segmented switch (the same one the presets use). */
+.seg.q-seg button { font-size: 15px; color: var(--ink); padding: 7px 16px; }
+.seg.q-seg button:hover { background: var(--paper); }
+.seg.q-seg button[aria-checked="true"], .seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+
+/* Feel: four tiles, each a tiny wireframe of a screen in that feel. */
+.feel-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.feel-tiles button { display: grid; gap: 8px; padding: 8px 8px 10px; background: transparent; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
+.feel-tiles button:hover { border-color: var(--muted); }
+.feel-tiles button[aria-checked="true"] { border-color: var(--ink); background: var(--mark-soft); }
+.feel-tiles .t { font-size: 14px; font-weight: 500; padding: 0 2px; }
+.mini { display: flex; flex-direction: column; height: 72px; padding: 9px; background: var(--paper); border-radius: 7px; overflow: hidden; }
+.mini span { display: block; border-radius: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.mini.calm { gap: 6px; }
+.mini.calm .bar { height: 7px; background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mini.calm .gap { height: 2px; background: none; }
+.mini.calm .line { height: 4px; }
+.mini.calm .btn { width: 30%; height: 8px; border-radius: 4px; margin-top: auto; background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mini .w40 { width: 40%; } .mini .w55 { width: 55%; } .mini .w70 { width: 70%; }
+.mini.dense { gap: 3px; padding: 7px; }
+.mini.dense .row { height: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 40%, transparent) 0 22%, transparent 22% 26%, color-mix(in srgb, var(--ink) 18%, transparent) 26% 70%, transparent 70% 74%, color-mix(in srgb, var(--ink) 28%, transparent) 74%); }
+.mini.playful { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mini.playful .blob { width: 22px; height: 22px; border-radius: 50%; }
+.mini.playful .b1 { background: var(--fable); } .mini.playful .b2 { background: var(--sonnet); border-radius: 8px; transform: rotate(12deg); } .mini.playful .b3 { background: var(--haiku); }
+.mini.playful .pill-l { width: 70%; height: 10px; border-radius: 999px; background: var(--mark); }
+.mini.other { align-items: center; justify-content: center; border: 1.5px dashed var(--line); background: transparent; }
+.mini.other .ask { background: none; color: var(--muted); font: 600 15px "Bricolage Grotesque", system-ui, sans-serif; }
 
 /* Text inputs */
 .text, textarea { width: 100%; background: var(--paper); border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 14px; outline: none; transition: .15s; }
@@ -190,6 +220,10 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   .eyebrow { display: block; margin-bottom: 4px; }
   .card { padding: 18px 16px; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
+  .feel-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Options too long for one row on a phone: that switch stands upright. */
+  .seg.q-seg.long { display: flex; flex-direction: column; border-radius: 14px; }
+  .seg.q-seg.long button { border-radius: 10px; text-align: left; }
   .bar { left: 0; padding: 12px 16px; }
   .btn { padding: 10px 14px; }
   .models-table, .models-table tbody, .models-table td { display: block; }

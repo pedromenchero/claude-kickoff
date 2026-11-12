@@ -154,3 +154,14 @@ export const PRESETS = {
     codeQuality: 'fable', uiReview: 'opus', verification: 'sonnet', gitChores: 'haiku', docs: 'sonnet',
   },
 };
+
+// Systems that make sense for the chosen app types: desktop and CLI apps run on desktop
+// systems, mobile apps on phones, and a web app alone needs none. No app type yet → all.
+export function osFor(appTypes) {
+  if (!appTypes.length) return OPTIONS.os;
+  const wanted = [
+    ...(appTypes.includes('desktop') || appTypes.includes('cli') ? ['linux', 'macos', 'windows'] : []),
+    ...(appTypes.includes('mobile') ? ['ios', 'android'] : []),
+  ];
+  return OPTIONS.os.filter(o => wanted.includes(o.value));
+}
