@@ -5,13 +5,17 @@ import { defaultState } from '../../src/state.js';
 
 const pick = (sel, v) => { sel.value = v; sel.dispatchEvent(new Event('change')); };
 
-test('changing primary resets fallback; fallback lists only weaker models', () => {
+test('one model per kind of work, every model pickable, no fallback', () => {
   const store = createStore(defaultState()); let root = render(store);
+  expect(root.querySelectorAll('select').length).toBe(root.querySelectorAll('td.work').length);
+  expect([...root.querySelectorAll('th')].map(th => th.textContent)).toEqual(['Kind of work', 'Model']);
+  expect(root.textContent).not.toMatch(/fallback/i);
+  const complex = root.querySelector('[aria-label="Implementing, complex model"]');
+  expect(complex.value).toBe('opus');
+  expect([...complex.options].map(o => o.value)).toEqual(['fable', 'opus', 'sonnet', 'haiku']);
   pick(root.querySelector('[aria-label="Main conversation model"]'), 'sonnet');
-  expect(store.get().models.main).toEqual({ primary: 'sonnet', fallback: 'haiku' });
+  expect(store.get().models.main).toBe('sonnet');
   root = render(store);
-  const opts = [...root.querySelector('[aria-label="Main conversation fallback"]').options].map(o => o.value);
-  expect(opts).toEqual(['haiku', '']);
   expect(root.querySelector('[aria-label=Presets] [aria-pressed=true]')).toBeNull();
 });
 
@@ -19,7 +23,7 @@ test('preset chip applies preset', () => {
   const store = createStore(defaultState()); const root = render(store);
   [...root.querySelectorAll('button')].find(b => b.textContent === 'Cheaper').click();
   expect(store.get().preset).toBe('cheaper');
-  expect(store.get().models.implementerComplex.primary).toBe('opus');
+  expect(store.get().models.implementerComplex).toBe('sonnet');
 });
 
 test('no export or import buttons', () => {

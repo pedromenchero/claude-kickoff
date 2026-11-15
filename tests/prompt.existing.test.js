@@ -22,12 +22,13 @@ test('existing project: header, stack line, read-first and merge steps', () => {
   expect(p).not.toContain('Propose a tech stack');
 });
 
-test('existing project: UI rules file is an inventory of the existing UI', () => {
+test('existing project: DESIGN.md is an inventory of the existing UI', () => {
   const p = buildPrompt(existing());
   expect(p).toContain('inventory');
   expect(p).toContain(rule.existingPromptText);
   expect(p).not.toContain(rule.promptText);
-  expect(p).not.toContain('the first approved mockup fills them in');
+  expect(p).not.toContain('the first approved mockup fills it in');
+  expect(p).toContain('If a `DESIGN.md` already exists, merge into it');
 });
 
 test('existing project: never changes product code', () => {

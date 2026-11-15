@@ -1,17 +1,17 @@
 import { h } from './dom.js';
 import { stepHeader } from './fields.js';
 import { WORK_KINDS } from '../catalog.js';
-import { MODELS, getModel } from '../models.js';
-import { setModel, setFallback, applyPreset } from '../state.js';
+import { MODELS } from '../models.js';
+import { setModel, applyPreset } from '../state.js';
 
 const PRESET_LABELS = [['cheaper', 'Cheaper'], ['balanced', 'Balanced'], ['quality', 'Quality']];
 
-function modelSelect({ label, value, options, fallback, onChange }) {
+function modelSelect({ label, value, onChange }) {
   const sel = h('select', {
-    class: `pill ${value || 'none'}${fallback ? ' fb' : ''}`, 'aria-label': label,
-    onChange: e => onChange(e.target.value || null),
-  }, ...options.map(o => h('option', { value: o.value }, o.label)));
-  sel.value = value ?? '';
+    class: `pill ${value}`, 'aria-label': label,
+    onChange: e => onChange(e.target.value),
+  }, ...MODELS.map(m => h('option', { value: m.id }, m.label)));
+  sel.value = value;
   return sel;
 }
 
@@ -33,29 +33,21 @@ export function render(store, pos) {
   for (const k of WORK_KINDS) {
     if (k.group !== group) {
       group = k.group;
-      rows.push(h('tr', { class: 'grp' }, h('td', { colspan: 3 }, group)));
+      rows.push(h('tr', { class: 'grp' }, h('td', { colspan: 2 }, group)));
     }
-    const m = state.models[k.id];
-    const rank = getModel(m.primary).rank;
     rows.push(h('tr', {},
       h('td', { class: 'work' }, k.label, h('small', {}, k.covers)),
       h('td', {}, modelSelect({
-        label: `${k.label} model`, value: m.primary,
-        options: MODELS.map(x => ({ value: x.id, label: x.label })),
+        label: `${k.label} model`, value: state.models[k.id],
         onChange: v => redraw(s => setModel(s, k.id, v)),
-      })),
-      h('td', { class: 'fb-cell' }, h('span', { class: 'fb-label', 'aria-hidden': 'true' }, 'Fallback'), modelSelect({
-        label: `${k.label} fallback`, value: m.fallback, fallback: true,
-        options: [...MODELS.filter(x => x.rank > rank).map(x => ({ value: x.id, label: x.label })), { value: '', label: 'None' }],
-        onChange: v => redraw(s => setFallback(s, k.id, v)),
       }))));
   }
 
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'Who does what?', 'Strong models for hard thinking, cheap ones for chores. If a model runs out, work drops to the dashed fallback and keeps going.'),
+    ...stepHeader(pos, 'Who does what?', 'Strong models for hard thinking, cheap ones for chores.'),
     h('div', { class: 'card' },
       presets,
       h('table', { class: 'models-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'), h('th', {}, 'Fallback'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'))),
         h('tbody', {}, ...rows))));
 }

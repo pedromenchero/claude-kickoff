@@ -188,9 +188,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 .work small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
 .pill { appearance: none; padding: 5px 30px 5px 12px; border-radius: 999px; font: 500 13px "IBM Plex Mono", ui-monospace, monospace; border: 1.5px solid currentColor; cursor: pointer; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center; }
 .pill option { color: var(--ink); background: var(--card); }
-.pill.fb { border-style: dashed; opacity: .75; }
-.pill.fable { color: var(--fable); } .pill.opus { color: var(--opus); } .pill.sonnet { color: var(--sonnet); } .pill.haiku { color: var(--haiku); } .pill.none { color: var(--muted); }
-.fb-label { display: none; }
+.pill.fable { color: var(--fable); } .pill.opus { color: var(--opus); } .pill.sonnet { color: var(--sonnet); } .pill.haiku { color: var(--haiku); }
 
 /* Prompt: shown in a terminal-style window. Headings in the marker colour; a line that
    just changed flashes the marker; the live one ends in a blinking cursor. */
@@ -257,9 +255,6 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   .models-table td { border: none; padding: 0; }
   .models-table tr.grp { display: block; }
   .models-table tr.grp td { padding: 16px 0 4px; }
-  /* Model and fallback side by side under the kind of work, the fallback labelled. */
-  .models-table tr:not(.grp) { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 8px 12px; border-top: 1px solid var(--line); padding: 12px 0; }
-  .models-table tr:not(.grp) td.work { grid-column: 1 / -1; }
-  .models-table td.fb-cell { display: flex; align-items: center; gap: 8px; }
-  .fb-label { display: inline; color: var(--muted); font-size: 13px; }
+  /* The model sits under the kind of work. */
+  .models-table tr:not(.grp) { display: grid; justify-items: start; gap: 8px; border-top: 1px solid var(--line); padding: 12px 0; }
 }

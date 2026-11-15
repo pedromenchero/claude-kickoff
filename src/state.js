@@ -1,6 +1,5 @@
 // Pure state operations. Each returns a new state and never mutates its input.
 import { BUILTIN_RULES, WORK_KINDS, PRESETS } from './catalog.js';
-import { nextDown } from './models.js';
 
 const clone = s => structuredClone(s);
 
@@ -11,7 +10,7 @@ export function defaultState() {
     project: { kind: null, parts: ['project', 'platform', 'ui', 'models'], description: '', audience: null, keyJobs: '' },
     platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
     ui: { feel: null, feelOther: '', theme: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
-    models: Object.fromEntries(WORK_KINDS.map(k => [k.id, { primary: k.primary, fallback: nextDown(k.primary) }])),
+    models: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),
     preset: 'balanced',
   };
 }
@@ -71,14 +70,7 @@ export function moveCustomRule(state, id, delta) {
 
 export function setModel(state, kindId, primary) {
   const s = clone(state);
-  s.models[kindId] = { primary, fallback: nextDown(primary) };
-  s.preset = null;
-  return s;
-}
-
-export function setFallback(state, kindId, fallback) {
-  const s = clone(state);
-  s.models[kindId] = { ...s.models[kindId], fallback };
+  s.models[kindId] = primary;
   s.preset = null;
   return s;
 }
@@ -86,7 +78,7 @@ export function setFallback(state, kindId, fallback) {
 export function applyPreset(state, presetName) {
   const s = clone(state);
   const preset = PRESETS[presetName];
-  for (const k of WORK_KINDS) s.models[k.id] = { primary: preset[k.id], fallback: nextDown(preset[k.id]) };
+  for (const k of WORK_KINDS) s.models[k.id] = preset[k.id];
   s.preset = presetName;
   return s;
 }

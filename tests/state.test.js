@@ -1,11 +1,11 @@
 import * as S from '../src/state.js';
 import { WORK_KINDS, PRESETS } from '../src/catalog.js';
 
-test('defaults: all builtins on, balanced models, fallback one step down', () => {
+test('defaults: all builtins on, balanced models, one model per kind of work', () => {
   const s = S.defaultState();
   expect(Object.values(s.ui.builtins).every(Boolean)).toBe(true);
-  expect(s.models.implementerComplex).toEqual({ primary: 'fable', fallback: 'opus' });
-  expect(s.models.gitChores).toEqual({ primary: 'haiku', fallback: null });
+  expect(s.models.implementerComplex).toBe('opus');
+  expect(s.models.gitChores).toBe('haiku');
   expect(Object.keys(s.models)).toEqual(WORK_KINDS.map(k => k.id));
 });
 
@@ -36,11 +36,22 @@ test('custom rules: add, update, move, remove', () => {
   expect(s.ui.custom.map(r => r.id)).toEqual(['r1', 'r2']);
 });
 
-test('setModel resets fallback and clears preset; applyPreset sets all', () => {
+test('setModel clears preset; applyPreset sets all', () => {
   let s = S.setModel(S.defaultState(), 'main', 'sonnet');
-  expect(s.models.main).toEqual({ primary: 'sonnet', fallback: 'haiku' });
+  expect(s.models.main).toBe('sonnet');
   expect(s.preset).toBeNull();
   s = S.applyPreset(s, 'cheaper');
   expect(s.preset).toBe('cheaper');
-  for (const k of WORK_KINDS) expect(s.models[k.id].primary).toBe(PRESETS.cheaper[k.id]);
+  for (const k of WORK_KINDS) expect(s.models[k.id]).toBe(PRESETS.cheaper[k.id]);
+});
+
+test('presets: three different tiers, none uses Fable, and a model can still be picked by hand', () => {
+  const rows = Object.values(PRESETS).map(p => WORK_KINDS.map(k => p[k.id]));
+  expect(rows.flat()).not.toContain('fable');
+  expect(rows.flat()).not.toContain(undefined);
+  expect(new Set(rows.map(r => r.join())).size).toBe(3);
+  expect(PRESETS.cheaper.implementerComplex).toBe('sonnet');
+  expect(PRESETS.balanced.implementerComplex).toBe('opus');
+  expect(PRESETS.quality.implementerComplex).toBe('opus');
+  expect(S.setModel(S.defaultState(), 'implementerComplex', 'fable').models.implementerComplex).toBe('fable');
 });

@@ -31,7 +31,7 @@ test('existing project: answered questions still appear', () => {
 test('only UI rules: no models, agents routing or workflow', () => {
   const p = buildPrompt(only('ui'));
   expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'UI rules', 'Enforcement', 'Do not build features']);
-  expect(p).toContain('docs/ui/ui-rules.md');
+  expect(p).toContain('`DESIGN.md`');
   expect(p).not.toContain('"model"');
   expect(p).not.toContain('implementer-complex');
   expect(p).not.toMatch(/caveman|ponytail|superpowers/i);
@@ -48,12 +48,12 @@ test('only UI rules, reviewer off: no agents at all', () => {
   expect(p).not.toContain('ui-consistency-reviewer');
 });
 
-test('only models: no UI rules file, UI reviewer or workflow', () => {
+test('only models: no DESIGN.md, UI reviewer or workflow', () => {
   const p = buildPrompt(only('models'));
   expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Models and agents', 'Enforcement', 'Do not build features']);
   expect(p).toContain('"model": "claude-opus-5-5"');
   expect(p).toContain('`implementer-complex`');
-  expect(p).not.toContain('ui-rules.md');
+  expect(p).not.toContain('Create `DESIGN.md`');
   expect(p).not.toContain('ui-consistency-reviewer');
   expect(p).not.toContain('UI kit');
   expect(p).not.toContain('Workflow: brainstorm');
@@ -72,7 +72,7 @@ test('only Project: CLAUDE.md with the process, nothing else', () => {
   expect(p).toContain('Ponytail integration: if the ponytail plugin is installed');
   expect(p).not.toContain('.claude/settings.json');
   expect(p).not.toContain('.claude/agents');
-  expect(p).not.toContain('ui-rules.md');
+  expect(p).not.toContain('DESIGN.md');
 });
 
 test('Project without Models: no named-agent integration', () => {

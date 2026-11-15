@@ -119,7 +119,7 @@ function whatToDo(state) {
       '`CLAUDE.md`',
       (has(state, 'models') || has(state, 'ui')) && '`.claude/settings.json`',
       agentKinds(state).length && (has(state, 'models') ? 'one `.claude/agents/<name>.md` per agent' : 'the agent file'),
-      has(state, 'ui') && 'the UI rules file',
+      has(state, 'ui') && `\`${UI_RULES_FILE}\``,
     ].filter(Boolean);
     const list = files.length > 1 ? `${files.slice(0, -1).join(', ')} and ${files.at(-1)}` : files[0];
     const answered = aboutProject(state).length || whereItRuns(state).length;
@@ -139,13 +139,14 @@ function whatToDo(state) {
     '## What to do',
     '',
     '1. Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.',
-    '2. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent and the UI rules file.',
+    '2. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent and `DESIGN.md`.',
     '3. Show me a short summary of what you created.',
     '4. Stop.',
   ];
 }
 
-const UI_RULES_FILE = 'docs/ui/ui-rules.md';
+// Root DESIGN.md in the DESIGN.md format, so tools like Impeccable read and update the same file.
+const UI_RULES_FILE = 'DESIGN.md';
 const uiReviewOn = state => has(state, 'ui') && state.ui.builtins.uiReview;
 // Agents to create: all of them with the models part; otherwise only the UI reviewer, if UI rules want one.
 const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview'
@@ -168,7 +169,7 @@ function claudeMd(state) {
     ...(workflow ? [
       '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved. If the superpowers plugin is installed, use its skills for each of these steps.',
     ] : []),
-    ...(ui ? [`- UI rules: the rules listed under "UI rules" below, with a pointer to the UI rules file (\`${UI_RULES_FILE}\`).`] : []),
+    ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\` at the project root, not here. Read it before any work that touches the UI and follow its rules.`] : []),
     ...(models ? ['- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.'] : []),
     ...(workflow && models ? [
       '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
@@ -183,7 +184,6 @@ function claudeMd(state) {
     ] : []),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
     ...(models ? [
-      '- Fallback: the fallback rule from "Models and agents" below.',
       '- Session model: the main conversation model is set in `.claude/settings.json`; `/model` overrides it for one session.',
     ] : []),
   ];
@@ -198,7 +198,7 @@ function lookAndFeel(state) {
     ...bullet('Interface languages', u.languages),
     ...bullet('Accessibility', u.accessibility && labelOf('accessibility', u.accessibility)),
   ];
-  return lines.length ? ['Look and feel — the UI rules file and the first mockup start from these:', '', ...lines, ''] : [];
+  return lines.length ? [`Look and feel — \`${UI_RULES_FILE}\` and the first mockup start from these:`, '', ...lines, ''] : [];
 }
 
 function uiRules(state) {
@@ -211,17 +211,23 @@ function uiRules(state) {
     ...state.ui.custom.filter(r => r.enabled).flatMap(r => bullet('', r.text)),
     ...derived.ui.flatMap(r => bullet('', r)),
   ];
-  const file = existing
-    ? `Create the UI rules file at \`${UI_RULES_FILE}\` as an inventory of the existing UI, in three sections — Visual tokens, Components, Flows — ` +
-      'filled in from the code. The existing UI is the baseline; later features add to it instead of inventing their own.'
-    : `Create the UI rules file at \`${UI_RULES_FILE}\` as a skeleton with three sections — Visual tokens, Components, Flows — ` +
-      'and a note that the first approved mockup fills them in. Later features add to it instead of inventing their own.';
+  const format = 'in the DESIGN.md format: YAML frontmatter holding the design tokens (colors, typography, rounded, spacing, components), ' +
+    "then these sections in this order — Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts — " +
+    'and a last `## Flows` section for how common tasks work.';
+  const file = [
+    existing
+      ? `Create \`${UI_RULES_FILE}\` at the project root as an inventory of the existing UI, ${format} Fill it in from the code and leave out a section that does not apply. ` +
+        `The existing UI is the baseline; later features add to it instead of inventing their own. If a \`${UI_RULES_FILE}\` already exists, merge into it instead of overwriting it.`
+      : `Create \`${UI_RULES_FILE}\` at the project root as a skeleton, ${format} Note in it that the first approved mockup fills it in. Later features add to it instead of inventing their own.`,
+    ...(rules.length ? ['Write the rules above under "Do\'s and Don\'ts".'] : []),
+    `This is the one design document: if the impeccable plugin is installed, it reads and updates this same \`${UI_RULES_FILE}\`.`,
+  ].join(' ');
   return [
     '## UI rules',
     '',
     ...lookAndFeel(state),
     ...(derived.cliOnly ? [DERIVED_RULES.cliOnly, ''] : []),
-    ...(rules.length ? ['Every feature must follow these rules.', '', ...rules] : ['No UI rules were chosen; still create the UI rules file.']),
+    ...(rules.length ? ['Every feature must follow these rules.', '', ...rules] : [`No UI rules were chosen; still create \`${UI_RULES_FILE}\`.`]),
     '',
     file,
     ...(uiReviewOn(state) && !has(state, 'models')
@@ -232,25 +238,17 @@ function uiRules(state) {
 
 function modelsAndAgents(state) {
   if (!has(state, 'models')) return [];
-  const main = state.models.main;
   const agents = agentKinds(state).map(k => {
-    const m = state.models[k.id];
-    const fb = m.fallback ? `\`${modelIdOf(m.fallback)}\`` : 'none';
-    return `- \`${k.agentName}\` — model \`${modelIdOf(m.primary)}\`, fallback ${fb} — ${agentPurpose(state, k)}`;
+    return `- \`${k.agentName}\` — model \`${modelIdOf(state.models[k.id])}\` — ${agentPurpose(state, k)}`;
   });
   return [
     '## Models and agents',
     '',
-    `Main conversation (brainstorming, planning, debugging): write \`{ "model": "${modelIdOf(main.primary)}" }\` into \`.claude/settings.json\`` +
-      (main.fallback ? `; its fallback is \`${modelIdOf(main.fallback)}\`.` : '.'),
+    `Main conversation (brainstorming, planning, debugging): write \`{ "model": "${modelIdOf(state.models.main)}" }\` into \`.claude/settings.json\`.`,
     '',
     'Create one agent file per line below at `.claude/agents/<name>.md`, with frontmatter `name`, `description` (from the purpose given, written so Claude Code knows when to delegate to it) and `model`, and instructions limited to that kind of work.',
     '',
     ...agents,
-    '',
-    'Fallback rule: if an agent\'s model is unavailable (for example, out of quota), use the fallback listed for it; if none is listed, or that one is unavailable too, continue down the chain Fable → Opus → Sonnet → Haiku. Keep working and tell me in one line that it happened. Never downgrade silently; stop and ask only when no model below is available.',
-    '',
-    'Record each agent\'s model and fallback in the routing table in `CLAUDE.md`, since agent files only hold the model.',
   ];
 }
 
@@ -265,7 +263,7 @@ function enforcement(state) {
       : []),
     ...(models ? ['Routing is a rule, not a suggestion: each kind of work goes to its agent and model.', ''] : []),
     ...(ui
-      ? [`${models ? 'Then add' : 'Add'} one light hook in \`.claude/settings.json\`${models ? ' (next to the `model` key)' : ''} that reminds when UI files change without a UI rules update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`]
+      ? [`${models ? 'Then add' : 'Add'} one light hook in \`.claude/settings.json\`${models ? ' (next to the `model` key)' : ''} that reminds when UI files change without a \`${UI_RULES_FILE}\` update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`]
       : []),
   ].filter((l, i, a) => !(l === '' && i === a.length - 1));
 }

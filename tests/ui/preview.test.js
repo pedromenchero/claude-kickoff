@@ -3,7 +3,6 @@ import { createStore } from '../../src/store.js';
 import { mountWizard } from '../../src/ui/wizard.js';
 import { defaultState } from '../../src/state.js';
 import { buildPrompt } from '../../src/prompt.js';
-import { render as models } from '../../src/ui/step-models.js';
 
 const mount = () => { const root = document.createElement('div'); const store = createStore(defaultState()); mountWizard(root, store); return { root, store }; };
 const live = root => root.querySelector('.preview .prompt');
@@ -38,11 +37,4 @@ test('earlier steps show as visited, not done', () => {
   root.querySelector('[data-nav=next]').click(); root.querySelector('[data-nav=next]').click();
   expect([...root.querySelectorAll('.rail li')].map(li => li.className)).toEqual(['past', 'past', 'on', '', '', '', '']);
   expect(root.querySelector('.rail li.done')).toBeNull();
-});
-
-test('every fallback carries a label for narrow screens', () => {
-  const root = models(createStore(defaultState()));
-  const cells = root.querySelectorAll('td.fb-cell');
-  expect(cells.length).toBeGreaterThan(0);
-  for (const c of cells) expect(c.querySelector('.fb-label').textContent).toBe('Fallback');
 });

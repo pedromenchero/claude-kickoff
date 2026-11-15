@@ -4,13 +4,13 @@ A single static page that turns a few plain-language answers into **one prompt**
 
 - `CLAUDE.md`: the test-first workflow, your UI rules, which agent does which kind of work, and how to use the Superpowers, Caveman and Ponytail plugins if they're installed
 - `.claude/settings.json`: the model for the main conversation
-- `.claude/agents/*.md`: one agent per kind of work, each with its own model and fallback
-- `docs/ui/ui-rules.md`: the shared UI rules file. The first approved mockup fills it in, and later features add to it.
+- `.claude/agents/*.md`: one agent per kind of work, each with its own model
+- `DESIGN.md`: the design rules, in the DESIGN.md format that tools like Impeccable read. The first approved mockup fills it in, and later features add to it.
 - a **UI kit** page: the first approved mockup also produces one page or screen that shows every token and base component, and features build from it.
 
 Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. A CLI-only project has its UI rules applied to terminal output.
 
-**Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills the UI rules file and UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the test-first workflow), *Where it runs*, *Look and rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
+**Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills `DESIGN.md` and the UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the test-first workflow), *Where it runs*, *Look and rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
 
 There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over. After the first visit, the page also works offline.
 

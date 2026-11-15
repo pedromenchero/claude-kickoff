@@ -8,12 +8,12 @@ test('sections in order', () => {
     ['About the project', 'Where it runs', 'What to do', 'CLAUDE.md', 'UI rules', 'Models and agents', 'Enforcement', 'Do not build features']);
 });
 
-test('agents and settings use model ids and fallbacks', () => {
+test('agents and settings use model ids, one model each', () => {
   const p = buildPrompt(S.defaultState());
-  expect(p).toContain('"model": "claude-opus-5-5"');
-  expect(p).toMatch(/- `implementer-complex` — model `claude-fable-5-2`, fallback `claude-opus-5-5` — /);
-  expect(p).toMatch(/- `git-chores` — model `claude-haiku-5-5`, fallback none — /);
-  expect(p).toContain('Fable → Opus → Sonnet → Haiku');
+  expect(p).toContain('Main conversation (brainstorming, planning, debugging): write `{ "model": "claude-opus-5-5" }` into `.claude/settings.json`.');
+  expect(p).toMatch(/- `implementer-complex` — model `claude-opus-5-5` — /);
+  expect(p).toMatch(/- `git-chores` — model `claude-haiku-5-5` — /);
+  expect(p).not.toMatch(/fallback|fable|Fable/);
   expect(p).toContain('never inline execution');
 });
 
@@ -29,11 +29,11 @@ test('ui rules: disabled omitted, custom multi-line indented, blanks skipped', (
   expect(p).not.toMatch(/^-\s*$/m);
 });
 
-test('no rules enabled still asks for the UI rules file', () => {
+test('no rules enabled still asks for DESIGN.md', () => {
   let s = S.defaultState();
   for (const id of Object.keys(s.ui.builtins)) s = S.setBuiltinRule(s, id, false);
   const p = buildPrompt(s);
-  expect(p).toContain('No UI rules were chosen');
+  expect(p).toContain('No UI rules were chosen; still create `DESIGN.md`.');
   expect(p).not.toContain('ui-consistency-reviewer');
 });
 
@@ -42,14 +42,25 @@ test('markup in custom rules is passed through literally', () => {
   expect(p).toContain('- <img src=x onerror=alert(1)>');
 });
 
-test('fallback rule: listed fallback first, then the chain, recorded in CLAUDE.md', () => {
-  let s = S.setModel(S.defaultState(), 'implementerComplex', 'fable');
-  s = S.setFallback(s, 'implementerComplex', 'sonnet');
-  const p = buildPrompt(s);
-  expect(p).toMatch(/- `implementer-complex` — model `claude-fable-5-2`, fallback `claude-sonnet-5-5` — /);
-  expect(p).toContain('use the fallback listed for it');
-  expect(p).toContain('if none is listed, or that one is unavailable too, continue down the chain');
-  expect(p).toContain("each agent's model and fallback");
+test('a model picked by hand reaches the prompt', () => {
+  const p = buildPrompt(S.setModel(S.defaultState(), 'main', 'fable'));
+  expect(p).toContain('"model": "claude-fable-5-2"');
+  expect(p).not.toContain('fallback');
+});
+
+test('design rules live in a root DESIGN.md in the DESIGN.md format', () => {
+  const p = buildPrompt(S.defaultState());
+  expect(p).not.toMatch(/ui-rules\.md|UI rules file/);
+  expect(p).toContain('`.claude/agents/<name>.md` per agent and `DESIGN.md`.');
+  expect(p).toContain('Create `DESIGN.md` at the project root');
+  expect(p).toContain('YAML frontmatter');
+  expect(p).toContain("Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts");
+  expect(p).toContain('`## Flows`');
+  expect(p).toContain("Write the rules above under \"Do's and Don'ts\"");
+  expect(p).toContain('impeccable');
+  const claudeMd = p.split('## CLAUDE.md')[1].split('\n## ')[0];
+  expect(claudeMd).toContain('- UI rules: they live in `DESIGN.md`');
+  expect(p).toContain('without a `DESIGN.md` update');
 });
 
 test('hook sentence names settings.json and only mentions UI review when it is on', () => {

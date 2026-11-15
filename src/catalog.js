@@ -1,4 +1,5 @@
 // Questions, built-in UI rules, kinds of work and presets.
+// Presets never use Fable; it can still be picked by hand for any row.
 
 const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 
@@ -29,9 +30,9 @@ export const BUILTIN_RULES = [
   {
     id: 'firstMockupSetsRules',
     title: 'First mockup sets the rules',
-    description: 'It becomes the shared UI rules file: colors, spacing, components, flows.',
-    promptText: 'The first approved mockup sets up the shared UI rules file: visual tokens, components, and flows.',
-    existingPromptText: 'The UI rules file records the existing UI; new mockups follow it, and real changes to it are written there.',
+    description: 'It fills in DESIGN.md: colors, type, spacing, components, flows.',
+    promptText: 'The first approved mockup fills in `DESIGN.md`: design tokens, components and flows.',
+    existingPromptText: '`DESIGN.md` records the existing UI; new mockups follow it, and real changes to it are written there.',
   },
   {
     id: 'uiKit',
@@ -45,7 +46,7 @@ export const BUILTIN_RULES = [
     id: 'reuseFirst',
     title: 'Reuse first',
     description: 'Check what exists and reuse or extend it. Never build a duplicate.',
-    promptText: 'Before building any component or flow, check the UI rules file and the codebase for an existing one, then reuse or extend it. Never create a duplicate.',
+    promptText: 'Before building any component or flow, check `DESIGN.md` and the codebase for an existing one, then reuse or extend it. Never create a duplicate.',
   },
   {
     id: 'sameFlow',
@@ -56,8 +57,8 @@ export const BUILTIN_RULES = [
   {
     id: 'rulesGrow',
     title: 'Rules grow',
-    description: 'Something truly new is added to the shared rules as part of its feature.',
-    promptText: 'When a feature truly needs a new component or flow, add it to the shared UI rules file as part of that feature.',
+    description: 'Something truly new is added to DESIGN.md as part of its feature.',
+    promptText: 'When a feature truly needs a new component or flow, add it to `DESIGN.md` as part of that feature.',
   },
   {
     id: 'uiReview',
@@ -75,7 +76,7 @@ export const DERIVED_RULES = {
     review: 'Also checks keyboard-only and screen-reader use on the changed screens.',
   },
   themes: {
-    rule: 'Colors come only from the theme tokens in the UI rules file; every screen is checked in both light and dark mode.',
+    rule: 'Colors come only from the theme tokens in `DESIGN.md`; every screen is checked in both light and dark mode.',
     review: 'Also checks the changed screens in both light and dark mode and flags colors not taken from the theme tokens.',
   },
   i18n: {
@@ -100,7 +101,7 @@ export const WORK_KINDS = [
     purpose: 'Brainstorming and design, planning, and debugging — the work that needs to talk with the user, done in the main session.',
   },
   {
-    id: 'implementerComplex', group: 'Building', label: 'Implementing, complex', agentName: 'implementer-complex', primary: 'fable',
+    id: 'implementerComplex', group: 'Building', label: 'Implementing, complex', agentName: 'implementer-complex', primary: 'opus',
     covers: 'Tasks the plan marks as hard. Writes its own tests first',
     purpose: 'Implements plan tasks labelled complex, test first: writes the failing test, then the minimal code to pass it.',
   },
@@ -122,7 +123,7 @@ export const WORK_KINDS = [
   {
     id: 'uiReview', group: 'Checking', label: 'UI consistency review', agentName: 'ui-consistency-reviewer', primary: 'sonnet',
     covers: 'Current feature only',
-    purpose: 'Reviews only the feature currently being built — changed files plus the shared components and flows they touch — for duplicated components, diverging flows, departures from the approved mockup, and a missing UI rules update.',
+    purpose: 'Reviews only the feature currently being built — changed files plus the shared components and flows they touch — for duplicated components, diverging flows, departures from the approved mockup, and a missing `DESIGN.md` update.',
   },
   {
     id: 'verification', group: 'Checking', label: 'Verification', agentName: 'verifier', primary: 'haiku',
@@ -136,20 +137,20 @@ export const WORK_KINDS = [
   },
   {
     id: 'docs', group: 'Chores', label: 'Docs & rule updates', agentName: 'docs-updater', primary: 'haiku',
-    covers: 'README, UI rules file, changelog',
-    purpose: 'Updates the README, the UI rules file and the changelog after a change lands.',
+    covers: 'README, DESIGN.md, changelog',
+    purpose: 'Updates the README, `DESIGN.md` (if the project has one) and the changelog after a change lands.',
   },
 ];
 
 export const PRESETS = {
   balanced: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),
   cheaper: {
-    main: 'sonnet', implementerComplex: 'opus', implementerRoutine: 'haiku', specCheck: 'haiku',
+    main: 'sonnet', implementerComplex: 'sonnet', implementerRoutine: 'haiku', specCheck: 'haiku',
     codeQuality: 'sonnet', uiReview: 'haiku', verification: 'haiku', gitChores: 'haiku', docs: 'haiku',
   },
   quality: {
-    main: 'opus', implementerComplex: 'fable', implementerRoutine: 'opus', specCheck: 'sonnet',
-    codeQuality: 'fable', uiReview: 'opus', verification: 'sonnet', gitChores: 'haiku', docs: 'sonnet',
+    main: 'opus', implementerComplex: 'opus', implementerRoutine: 'opus', specCheck: 'opus',
+    codeQuality: 'opus', uiReview: 'opus', verification: 'sonnet', gitChores: 'haiku', docs: 'sonnet',
   },
 };
 
