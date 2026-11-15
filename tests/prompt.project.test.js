@@ -38,3 +38,10 @@ test('deterministic', () => {
   expect(buildPrompt(s)).toBe(buildPrompt(structuredClone(s)));
   expect(buildPrompt(s)).toContain('- Day-one jobs: add items\n  tick items');
 });
+
+test('new project asks for a remote git repository, falling back to a local one', () => {
+  const p = buildPrompt(S.defaultState());
+  expect(p).toContain('Ask me for the URL of a remote git repository');
+  expect(p).toContain('run `git init` for a local repository');
+  expect(p.indexOf('remote git repository')).toBeLessThan(p.indexOf('Create the files described below'));
+});

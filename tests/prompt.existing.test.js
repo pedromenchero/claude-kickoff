@@ -39,3 +39,9 @@ test('existing project: given preferences still appear', () => {
   const p = buildPrompt(S.setAnswer(existing(), 'platform', 'preferences', 'TypeScript'));
   expect(p).toContain('- Preferred languages or tools: TypeScript');
 });
+
+test('existing project asks for a remote only if there is no git repository or remote yet', () => {
+  const p = buildPrompt(existing());
+  expect(p).toContain('If the project is not a git repository yet, or has no remote: ask me for the URL of a remote git repository');
+  expect(p).toContain('run `git init` for a local repository');
+});

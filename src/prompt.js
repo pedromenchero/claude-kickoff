@@ -113,6 +113,10 @@ function whereItRuns(state) {
   return ['## Where it runs', '', ...lines];
 }
 
+// Every project needs a git repository: a remote if I have one, a local one at least.
+const GIT_STEP = 'Ask me for the URL of a remote git repository (for example on GitHub). If I give one, connect it as `origin`. ' +
+  'If I have none, run `git init` for a local repository and tell me it is local only. Never create a remote repository yourself.';
+
 function whatToDo(state) {
   if (isExisting(state)) {
     const files = [
@@ -128,20 +132,22 @@ function whatToDo(state) {
       '',
       '1. Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use' +
         (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for my approval before creating or changing any files.',
-      `2. Create the files described below: ${list}. Where a file already exists, merge into it: keep the project-specific content of an existing \`CLAUDE.md\`` +
+      `2. If the project is not a git repository yet, or has no remote: ${GIT_STEP.replace(/^Ask/, 'ask')}`,
+      `3. Create the files described below: ${list}. Where a file already exists, merge into it: keep the project-specific content of an existing \`CLAUDE.md\`` +
         (files.includes('`.claude/settings.json`') ? ', and merge `.claude/settings.json` keys instead of overwriting them' : '') + '.' +
         (agentKinds(state).length ? ' Never delete existing agents; if a name clashes, show me both versions and ask.' : ''),
-      '3. Show me a short summary of what you created or changed.',
-      '4. Stop.',
+      '4. Show me a short summary of what you created or changed.',
+      '5. Stop.',
     ];
   }
   return [
     '## What to do',
     '',
     '1. Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.',
-    '2. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent and `DESIGN.md`.',
-    '3. Show me a short summary of what you created.',
-    '4. Stop.',
+    `2. ${GIT_STEP}`,
+    '3. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent and `DESIGN.md`.',
+    '4. Show me a short summary of what you created.',
+    '5. Stop.',
   ];
 }
 
