@@ -1,5 +1,6 @@
 // Questions, built-in UI rules, kinds of work and presets.
-// Presets never use Fable; it can still be picked by hand for any row.
+// Presets use Fable only for the Quality main conversation; agents top out at Opus.
+// Fable can still be picked by hand for any row.
 
 const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 
@@ -149,7 +150,7 @@ export const PRESETS = {
     codeQuality: 'sonnet', uiReview: 'haiku', verification: 'haiku', gitChores: 'haiku', docs: 'haiku',
   },
   quality: {
-    main: 'opus', implementerComplex: 'opus', implementerRoutine: 'opus', specCheck: 'opus',
+    main: 'fable', implementerComplex: 'opus', implementerRoutine: 'opus', specCheck: 'opus',
     codeQuality: 'opus', uiReview: 'opus', verification: 'sonnet', gitChores: 'haiku', docs: 'sonnet',
   },
 };

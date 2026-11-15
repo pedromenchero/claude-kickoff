@@ -45,9 +45,10 @@ test('setModel clears preset; applyPreset sets all', () => {
   for (const k of WORK_KINDS) expect(s.models[k.id]).toBe(PRESETS.cheaper[k.id]);
 });
 
-test('presets: three different tiers, none uses Fable, and a model can still be picked by hand', () => {
+test('presets: three different tiers, Fable only for the Quality main conversation, any model pickable by hand', () => {
   const rows = Object.values(PRESETS).map(p => WORK_KINDS.map(k => p[k.id]));
-  expect(rows.flat()).not.toContain('fable');
+  const fable = Object.entries(PRESETS).flatMap(([name, p]) => WORK_KINDS.filter(k => p[k.id] === 'fable').map(k => `${name}.${k.id}`));
+  expect(fable).toEqual(['quality.main']);
   expect(rows.flat()).not.toContain(undefined);
   expect(new Set(rows.map(r => r.join())).size).toBe(3);
   expect(PRESETS.cheaper.implementerComplex).toBe('sonnet');
