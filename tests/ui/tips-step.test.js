@@ -42,13 +42,13 @@ test('Copy puts that plugin\'s commands on the clipboard', async () => {
   delete navigator.clipboard;
 });
 
-test('the prompt tells Claude how to use each plugin if it is installed', () => {
+test('the prompt says how to use each plugin, under one line that states whether it is required', () => {
   const p = buildPrompt(defaultState());
-  expect(p).toContain('If the superpowers plugin is installed, use its skills');
-  expect(p).toContain('- Superpowers integration: if the superpowers plugin is installed,');
-  expect(p).toContain('- Caveman integration: if the caveman plugin is installed,');
-  expect(p).toContain('- Ponytail integration: if the ponytail plugin is installed,');
-  expect(p).not.toContain('uses the superpowers plugin');
+  expect(p).toContain('  - Superpowers: use its skills for brainstorming, design, planning, test-first implementation and review. When executing a plan, always use its subagent-driven flow');
+  expect(p).toContain('  - Caveman: use it for chat replies');
+  expect(p).toContain('  - Ponytail: follow it when writing code');
+  // Required or optional is said once per plugin, never again in its usage line.
+  expect(p).not.toMatch(/(superpowers|caveman|ponytail) plugin is (installed|required)/);
 });
 
 test('each plugin has a Required switch, off by default, that marks it required', () => {
@@ -62,7 +62,7 @@ test('each plugin has a Required switch, off by default, that marks it required'
 
 test('with none required, the prompt says each plugin is optional and never installs one', () => {
   const p = buildPrompt(defaultState());
-  expect(p).toContain('- Plugins: Superpowers, Caveman and Ponytail are optional: use them only if already installed, and never install them yourself.');
+  expect(p).toContain('- Plugins: Superpowers, Caveman and Ponytail are optional: use them only when already installed, and never install them.');
   expect(p).not.toContain('claude plugin');
   expect(p).not.toContain('restart Claude Code');
 });
@@ -71,23 +71,23 @@ test('a required plugin is installed if missing and must be used', () => {
   let s = setPluginRequired(defaultState(), 'caveman', true);
   s = setPluginRequired(s, 'superpowers', true);
   const p = buildPrompt(s);
-  expect(p).toContain('- Plugins: Superpowers and Caveman are required: they must be installed and used as described here; if one is missing, install it before any other work. Ponytail is optional:');
+  expect(p).toContain('- Plugins: Superpowers and Caveman are required: they must be installed and used; if one is missing, install it before any other work. Ponytail is optional: use it only when already installed, and never install it.');
   expect(p).toContain('3. Make sure the required plugins are installed: Superpowers and Caveman. Check with `claude plugin list`');
   expect(p).toContain('   - Caveman: `claude plugin marketplace add JuliusBrussee/caveman`, then `claude plugin install caveman@caveman`');
   expect(p).toContain('   - Superpowers: `claude plugin install superpowers@claude-plugins-official`');
   expect(p).toContain('4. Create the files described below');
   expect(p).toContain('restart Claude Code (`claude --continue` keeps this conversation)');
-  expect(p).toContain('- Caveman integration: the caveman plugin is required: use it for chat replies');
-  expect(p).toContain('The superpowers plugin is required: use its skills for each of these steps.');
-  expect(p).toContain('- Superpowers integration: the superpowers plugin is required: when executing a plan');
-  expect(p).toContain('- Ponytail integration: if the ponytail plugin is installed,');
+  expect(p).toContain('  - Caveman: use it for chat replies');
+  expect(p).toContain('  - Superpowers: use its skills');
+  expect(p).toContain('  - Ponytail: follow it when writing code');
 });
 
 test('a required plugin stays in the prompt when the Project step is left out', () => {
   let s = { ...defaultState(), project: { ...defaultState().project, kind: 'existing', parts: ['models'] } };
   s = setPluginRequired(s, 'ponytail', true);
   const p = buildPrompt(s);
-  expect(p).toContain('- Ponytail integration: the ponytail plugin is required:');
+  expect(p).toContain('- Plugins: Ponytail is required: it must be installed and used; if it is missing, install it before any other work.\n  - Ponytail: follow it');
   expect(p).toContain('Make sure the required plugins are installed: Ponytail.');
-  expect(p).not.toContain('Caveman integration');
+  // Optional plugins come with the workflow, which is left out here.
+  expect(p).not.toMatch(/caveman|superpowers/i);
 });

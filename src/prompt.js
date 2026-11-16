@@ -82,14 +82,14 @@ function header(state) {
       '',
       'You are Claude Code, opening a project that already has code' +
         (has(state, 'project') ? ' and that follows a test-first workflow' : '') + '. ' +
-        `Your job right now is to add ${partsPhrase(state)} around the code that is already here, without changing product code. Set up only what this prompt describes and leave everything else as it is.`,
+        `Your job right now is to add ${partsPhrase(state)} around the code that is already here. Set up only what this prompt describes and leave everything else as it is.`,
     ];
   }
   return [
     '# New project setup',
     '',
     'You are Claude Code, opening a brand-new project that follows a test-first workflow. ' +
-      'Your job right now is to lay the project\'s foundations — the rules, agents and settings every later feature will follow — not to build features.',
+      'Your job right now is to lay the project\'s foundations: the rules, agents and settings every later feature will follow.',
   ];
 }
 
@@ -133,7 +133,6 @@ function whereItRuns(state) {
 // Plugins marked required are installed if missing and always used; the rest only if already installed.
 const isRequired = (state, id) => Boolean(state.plugins?.[id]);
 const requiredPlugins = state => PLUGINS.filter(p => isRequired(state, p.id));
-const ifInstalled = (state, id) => (isRequired(state, id) ? `the ${id} plugin is required: ` : `if the ${id} plugin is installed, `);
 const nameList = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 
 function installStep(state) {
@@ -202,7 +201,6 @@ function whatToDo(state) {
 
 // The project's own terms, kept at the root. No term goes in without the user's approval.
 const GLOSSARY_FILE = 'GLOSSARY.md';
-const GLOSSARY_ASK = 'Never add or change a term without asking me first: show me the term and its description, and write it only after I confirm it (I may reword it).';
 
 // Root DESIGN.md in the DESIGN.md format, so tools like Impeccable read and update the same file.
 const UI_RULES_FILE = 'DESIGN.md';
@@ -211,15 +209,45 @@ const uiReviewOn = state => has(state, 'ui') && state.ui.builtins.uiReview;
 const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview'
   ? uiReviewOn(state)
   : has(state, 'models')));
-const agentPurpose = (state, k) => [k.purpose, ...(derivedRules(state).review[k.id] ?? [])].join(' ');
+// Glossary changes need the user's approval, which an agent cannot ask for: it proposes them instead.
+const GLOSSARY_DOCS = `It never edits \`${GLOSSARY_FILE}\` itself: it lists new or changed terms, each with a proposed description, in its report, so the main conversation can ask the user before writing them.`;
+const agentPurpose = (state, k) => [
+  k.purpose,
+  ...(k.id === 'docs' && has(state, 'project') ? [GLOSSARY_DOCS] : []),
+  ...(derivedRules(state).review[k.id] ?? []),
+].join(' ');
 const modelIdOf = id => getModel(id)?.modelId;
+
+// One Plugins line states which plugins are required and which optional; under it, how to use each.
+// Optional plugins come with the workflow; a required one is listed even without it.
+function plugins(state) {
+  const workflow = has(state, 'project');
+  const listed = PLUGINS.filter(p => workflow || isRequired(state, p.id));
+  if (!listed.length) return [];
+  const req = listed.filter(p => isRequired(state, p.id)), opt = listed.filter(p => !isRequired(state, p.id));
+  const status = (list, many, one) => list.length && `${nameList(list.map(p => p.name))} ${list.length > 1 ? many : one}`;
+  const use = {
+    superpowers: 'use its skills for brainstorming, design, planning, test-first implementation and review.' +
+      (workflow && has(state, 'models')
+        ? ' When executing a plan, always use its subagent-driven flow, never inline execution, with the named agents in place of its default implementer and reviewer subagents (implementer, spec check, code quality review)' +
+          (uiReviewOn(state) ? ', plus `ui-consistency-reviewer` for UI-affecting tasks' : '') +
+          '. Verification goes to `verifier` and git chores to `git-chores`, so no check runs twice.'
+        : ''),
+    caveman: 'use it for chat replies to the user, for the prompt given to an agent when it starts, and for every message between agents, including their reports back. Code, comments, commits, docs, plans and agent definition files stay in normal prose.',
+    ponytail: 'follow it when writing code: no extra layers, helpers or options nobody asked for. It never overrides the workflow: tests, reviews and approved designs still come first.',
+  };
+  return [
+    '- Plugins: ' + [
+      status(req, 'are required: they must be installed and used; if one is missing, install it before any other work.', 'is required: it must be installed and used; if it is missing, install it before any other work.'),
+      status(opt, 'are optional: use them only when already installed, and never install them.', 'is optional: use it only when already installed, and never install it.'),
+    ].filter(Boolean).join(' '),
+    ...listed.map(p => `  - ${p.name}: ${use[p.id]}`),
+  ];
+}
 
 function claudeMd(state) {
   const workflow = has(state, 'project'), ui = has(state, 'ui'), models = has(state, 'models');
   const data = derivedRules(state).data;
-  const req = requiredPlugins(state), opt = PLUGINS.filter(p => !isRequired(state, p.id));
-  // Caveman and Ponytail lines belong to the workflow, or come along when the plugin is required.
-  const integration = id => workflow || isRequired(state, id);
   return [
     '## CLAUDE.md',
     '',
@@ -229,31 +257,15 @@ function claudeMd(state) {
       ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
       : []),
     ...(workflow ? [
-      '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved. ' +
-        (isRequired(state, 'superpowers') ? 'The superpowers plugin is required: use its skills for each of these steps.' : 'If the superpowers plugin is installed, use its skills for each of these steps.'),
+      '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved.',
     ] : []),
-    ...(workflow || req.length ? [
-      '- Plugins: ' + [
-        req.length && `${nameList(req.map(p => p.name))} ${req.length > 1 ? 'are' : 'is'} required: ${req.length > 1 ? 'they' : 'it'} must be installed and used as described here; if ${req.length > 1 ? 'one' : 'it'} is missing, install it before any other work.`,
-        opt.length && `${nameList(opt.map(p => p.name))} ${opt.length > 1 ? 'are' : 'is'} optional: use ${opt.length > 1 ? 'them' : 'it'} only if already installed, and never install ${opt.length > 1 ? 'them' : 'it'} yourself.`,
-      ].filter(Boolean).join(' '),
-    ] : []),
-    ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\` at the project root, not here. Read it before any work that touches the UI and follow its rules.`] : []),
-    ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` at the project root holds the terms that name parts or aspects of this project. Use them consistently in code, docs and conversation. When a new term comes up or a term's meaning changes, keep the glossary up to date. ${GLOSSARY_ASK}`] : []),
-    ...(models ? ['- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.'] : []),
+    ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`] : []),
+    ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. Never add or change a term without the user's approval: show the term and its description first, and write it only once they confirm it (they may reword it).`] : []),
+    ...(models ? ['- Model routing: each kind of work goes to its agent and model from the table in "Models and agents" below, instead of being done in the main conversation. This is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need to talk with the user.'] : []),
     ...(workflow && models ? [
       '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
-      `- Superpowers integration: ${ifInstalled(state, 'superpowers')}when executing a plan, always use superpowers' subagent-driven flow, never inline execution. ` +
-        'Use the named agents instead of superpowers\' default implementer and reviewer subagents (implementer, spec check, code quality review)' +
-        (uiReviewOn(state) ? ', and add `ui-consistency-reviewer` for UI-affecting tasks' : '') +
-        '. Verification goes to `verifier` and git chores to `git-chores` rather than being repeated by implementers. The named agents replace the superpowers defaults; no review runs twice.',
     ] : []),
-    ...(integration('caveman') ? [
-      `- Caveman integration: ${ifInstalled(state, 'caveman')}use it for chat replies to me, for the prompt you give an agent when you start it, and for every message between agents, including their reports back. Code, comments, commits, docs, plans and agent definition files stay in normal prose.`,
-    ] : []),
-    ...(integration('ponytail') ? [
-      `- Ponytail integration: ${ifInstalled(state, 'ponytail')}follow it when writing code: no extra layers, helpers or options nobody asked for. It never overrides the workflow: tests, reviews and approved designs still come first.`,
-    ] : []),
+    ...plugins(state),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
     ...(models ? [
       '- Session model: the main conversation model is set in `.claude/settings.json`; `/model` overrides it for one session.',
@@ -266,12 +278,10 @@ function glossary(state) {
   return [
     `## ${GLOSSARY_FILE}`,
     '',
-    `Create \`${GLOSSARY_FILE}\` at the project root: the terms that name parts or aspects of this project (its features, concepts, roles and the like), each with a one- or two-sentence description, in alphabetical order.` +
+    `Create \`${GLOSSARY_FILE}\` at the project root: the terms that name parts or aspects of this project (its features, concepts, roles and the like), each with a one- or two-sentence description, in alphabetical order. ` +
       (isExisting(state)
-        ? ' Fill it from the terms the code and docs already use. If it already exists, keep its terms and only add to it.'
-        : ' Start it with the terms the answers above already establish; if there are none yet, create it with a short intro and no terms.'),
-    '',
-    GLOSSARY_ASK,
+        ? 'Propose the terms the code and docs already use, and add the ones I confirm. If the file already exists, keep its terms and only add to it.'
+        : 'Propose the terms the answers above already establish, and add the ones I confirm; with none yet, create it with a short intro and no terms.'),
   ];
 }
 
@@ -304,8 +314,8 @@ function uiRules(state) {
   const file = [
     existing
       ? `Create \`${UI_RULES_FILE}\` at the project root as an inventory of the existing UI, ${format} Fill it in from the code and leave out a section that does not apply. ` +
-        `The existing UI is the baseline; later features add to it instead of inventing their own. If a \`${UI_RULES_FILE}\` already exists, merge into it instead of overwriting it.`
-      : `Create \`${UI_RULES_FILE}\` at the project root as a skeleton, ${format} Note in it that the first approved mockup fills it in. Later features add to it instead of inventing their own.`,
+        `If a \`${UI_RULES_FILE}\` already exists, merge into it instead of overwriting it.`
+      : `Create \`${UI_RULES_FILE}\` at the project root as a skeleton, ${format}`,
     ...(rules.length ? ['Write the rules above under "Do\'s and Don\'ts".'] : []),
     `This is the one design document: if the impeccable plugin is installed, it reads and updates this same \`${UI_RULES_FILE}\`.`,
   ].join(' ');
@@ -340,19 +350,12 @@ function modelsAndAgents(state) {
 }
 
 function enforcement(state) {
-  const ui = has(state, 'ui'), models = has(state, 'models');
-  if (!ui && !models) return [];
+  if (!has(state, 'ui')) return [];
   return [
     '## Enforcement',
     '',
-    ...(uiReviewOn(state)
-      ? ['`ui-consistency-reviewer` runs before any UI-affecting feature counts as done. Its scope is only the feature currently being built — the files it changed plus the shared components and flows those files touch — never the whole app.', '']
-      : []),
-    ...(models ? ['Routing is a rule, not a suggestion: each kind of work goes to its agent and model.', ''] : []),
-    ...(ui
-      ? [`${models ? 'Then add' : 'Add'} one light hook in \`.claude/settings.json\`${models ? ' (next to the `model` key)' : ''} that reminds when UI files change without a \`${UI_RULES_FILE}\` update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`]
-      : []),
-  ].filter((l, i, a) => !(l === '' && i === a.length - 1));
+    `Add one light hook in \`.claude/settings.json\`${has(state, 'models') ? ' (next to the `model` key)' : ''} that reminds when UI files change without a \`${UI_RULES_FILE}\` update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`,
+  ];
 }
 
 function doNotBuild(state) {

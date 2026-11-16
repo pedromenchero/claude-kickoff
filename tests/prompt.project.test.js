@@ -51,14 +51,18 @@ test('the prompt creates GLOSSARY.md and asks before any term is added', () => {
   const p = buildPrompt(S.defaultState());
   const g = section(p, 'GLOSSARY.md');
   expect(g).toContain('Create `GLOSSARY.md` at the project root');
-  expect(g).toContain('Never add or change a term without asking me first');
-  expect(section(p, 'CLAUDE.md')).toMatch(/- Glossary: `GLOSSARY.md`.*Never add or change a term without asking me first/);
+  expect(g).toContain('add the ones I confirm');
+  expect(section(p, 'CLAUDE.md')).toMatch(/- Glossary: `GLOSSARY.md`.*Never add or change a term without the user's approval/);
+  // The approval rule is stated once, in CLAUDE.md, where later sessions read it.
+  expect(p.match(/Never add or change a term/g)).toHaveLength(1);
+  // The docs agent cannot ask the user, so it proposes glossary changes instead of writing them.
+  expect(p).toMatch(/`docs-updater`[^\n]*never edits `GLOSSARY.md` itself: it lists new or changed terms/);
 });
 
 test('an existing project fills the glossary from the code, only when the project part is picked', () => {
   const existing = S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
   const p = buildPrompt(existing);
-  expect(p).toContain('Fill it from the terms the code and docs already use.');
+  expect(p).toContain('Propose the terms the code and docs already use, and add the ones I confirm.');
   expect(p).toMatch(/3\. Create the files described below: .*`GLOSSARY.md`/);
   const noProject = buildPrompt(S.setAnswer(existing, 'project', 'parts', ['models']));
   expect(noProject).not.toContain('GLOSSARY.md');

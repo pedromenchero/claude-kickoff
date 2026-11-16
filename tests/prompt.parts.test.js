@@ -50,7 +50,7 @@ test('only UI rules, reviewer off: no agents at all', () => {
 
 test('only models: no DESIGN.md, UI reviewer or workflow', () => {
   const p = buildPrompt(only('models'));
-  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Models and agents', 'Enforcement', 'Do not build features']);
+  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Models and agents', 'Do not build features']);
   expect(p).toContain('"model": "claude-opus-5-5"');
   expect(p).toContain('`implementer-complex`');
   expect(p).not.toContain('Create `DESIGN.md`');
@@ -65,11 +65,11 @@ test('only Project: CLAUDE.md with the process and the glossary, nothing else', 
   const p = buildPrompt(only('project'));
   expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'GLOSSARY.md', 'Do not build features']);
   expect(p).toContain('Workflow: brainstorm');
-  expect(p).toContain('If the superpowers plugin is installed, use its skills');
-  expect(p).toContain('Caveman integration: if the caveman plugin is installed');
-  expect(p).toContain('for the prompt you give an agent when you start it, and for every message between agents');
+  expect(p).toContain('- Plugins: Superpowers, Caveman and Ponytail are optional: use them only when already installed, and never install them.');
+  expect(p).toContain('  - Superpowers: use its skills for brainstorming');
+  expect(p).toContain('  - Caveman: use it for chat replies to the user, for the prompt given to an agent when it starts, and for every message between agents');
   expect(p).toContain('agent definition files stay in normal prose');
-  expect(p).toContain('Ponytail integration: if the ponytail plugin is installed');
+  expect(p).toContain('  - Ponytail: follow it when writing code');
   expect(p).not.toContain('.claude/settings.json');
   expect(p).not.toContain('.claude/agents');
   expect(p).not.toContain('DESIGN.md');
@@ -80,9 +80,10 @@ test('Project without Models: no named-agent integration', () => {
   expect(p).toContain('Workflow: brainstorm');
   expect(p).not.toContain('implementer-complex');
   expect(p).not.toContain('Planning: the planner labels');
-  expect(p).not.toContain('Superpowers integration');
-  expect(p).toContain('Caveman integration');
-  expect(p).toContain('Ponytail integration');
+  expect(p).toContain('  - Superpowers: use its skills');
+  expect(p).not.toContain('subagent-driven flow');
+  expect(p).toContain('  - Caveman:');
+  expect(p).toContain('  - Ponytail:');
 });
 
 test('answer-based review checks reach the UI reviewer even without the models part', () => {

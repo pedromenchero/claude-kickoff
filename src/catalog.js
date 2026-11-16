@@ -91,7 +91,7 @@ export const BUILTIN_RULES = [
     id: 'uiReview',
     title: 'UI review per feature',
     description: 'A reviewer checks only the feature being built — never the whole app.',
-    promptText: 'Every UI-affecting feature passes the `ui-consistency-reviewer` agent before it counts as done. It reviews only that feature, never the whole app.',
+    promptText: 'Every UI-affecting feature passes the `ui-consistency-reviewer` agent before it counts as done.',
   },
 ];
 

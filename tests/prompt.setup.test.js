@@ -65,7 +65,7 @@ test('design rules live in a root DESIGN.md in the DESIGN.md format', () => {
 
 test('hook sentence names settings.json and only mentions UI review when it is on', () => {
   const on = buildPrompt(S.defaultState());
-  expect(on).toContain('add one light hook in `.claude/settings.json`');
+  expect(on).toContain('Add one light hook in `.claude/settings.json`');
   expect(on).toContain('or a UI review');
   const off = buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiReview', false));
   expect(off).not.toContain('UI review');
