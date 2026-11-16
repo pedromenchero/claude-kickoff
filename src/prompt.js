@@ -1,5 +1,5 @@
 // buildPrompt(state) — a pure, deterministic function of the answers.
-import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, isTerminalOnly, ruleApplies } from './catalog.js';
+import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, PLUGINS, shellCommands, isTerminalOnly, ruleApplies } from './catalog.js';
 import { getModel } from './models.js';
 import { defaultState } from './state.js';
 
@@ -130,6 +130,31 @@ function whereItRuns(state) {
   return ['## Where it runs', '', ...lines];
 }
 
+// Plugins marked required are installed if missing and always used; the rest only if already installed.
+const isRequired = (state, id) => Boolean(state.plugins?.[id]);
+const requiredPlugins = state => PLUGINS.filter(p => isRequired(state, p.id));
+const ifInstalled = (state, id) => (isRequired(state, id) ? `the ${id} plugin is required: ` : `if the ${id} plugin is installed, `);
+const nameList = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
+
+function installStep(state) {
+  const req = requiredPlugins(state);
+  if (!req.length) return [];
+  return [
+    `Make sure the required plugins are installed: ${nameList(req.map(p => p.name))}. Check with \`claude plugin list\`, and install each missing one by running its commands in the shell:`,
+    ...req.map(p => `   - ${p.name}: ${shellCommands(p).map(c => `\`${c}\``).join(', then ')}`),
+    '   If a command fails, give me the `/plugin` commands to run instead.',
+  ];
+}
+
+// Numbers the steps; a step may be several lines, whose first line gets the number.
+const numbered = steps => steps.filter(s => s.length).map((s, i) => [`${i + 1}. ${s[0]}`, ...s.slice(1)]).flat();
+
+function summaryStep(state, text) {
+  return requiredPlugins(state).length
+    ? `${text} If you installed a plugin, tell me to restart Claude Code (\`claude --continue\` keeps this conversation) so it loads.`
+    : text;
+}
+
 // Every project needs a git repository: a remote if I have one, a local one at least.
 const GIT_STEP = 'Ask me for the URL of a remote git repository (for example on GitHub). If I give one, connect it as `origin`. ' +
   'If I have none, run `git init` for a local repository and tell me it is local only. Never create a remote repository yourself.';
@@ -148,24 +173,30 @@ function whatToDo(state) {
     return [
       '## What to do',
       '',
-      '1. Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use' +
-        (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for my approval before creating or changing any files.',
-      `2. If the project is not a git repository yet, or has no remote: ${GIT_STEP.replace(/^Ask/, 'ask')}`,
-      `3. Create the files described below: ${list}. Where a file already exists, merge into it: keep the project-specific content of an existing \`CLAUDE.md\`` +
-        (files.includes('`.claude/settings.json`') ? ', and merge `.claude/settings.json` keys instead of overwriting them' : '') + '.' +
-        (agentKinds(state).length ? ' Never delete existing agents; if a name clashes, show me both versions and ask.' : ''),
-      '4. Show me a short summary of what you created or changed.',
-      '5. Stop.',
+      ...numbered([
+        ['Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use' +
+          (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for my approval before creating or changing any files.'],
+        [`If the project is not a git repository yet, or has no remote: ${GIT_STEP.replace(/^Ask/, 'ask')}`],
+        installStep(state),
+        [`Create the files described below: ${list}. Where a file already exists, merge into it: keep the project-specific content of an existing \`CLAUDE.md\`` +
+          (files.includes('`.claude/settings.json`') ? ', and merge `.claude/settings.json` keys instead of overwriting them' : '') + '.' +
+          (agentKinds(state).length ? ' Never delete existing agents; if a name clashes, show me both versions and ask.' : '')],
+        [summaryStep(state, 'Show me a short summary of what you created or changed.')],
+        ['Stop.'],
+      ]),
     ];
   }
   return [
     '## What to do',
     '',
-    '1. Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.',
-    `2. ${GIT_STEP}`,
-    `3. Create the files described below: \`CLAUDE.md\`, \`.claude/settings.json\`, one \`.claude/agents/<name>.md\` per agent, \`DESIGN.md\` and \`${GLOSSARY_FILE}\`.`,
-    '4. Show me a short summary of what you created.',
-    '5. Stop.',
+    ...numbered([
+      ['Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.'],
+      [GIT_STEP],
+      installStep(state),
+      [`Create the files described below: \`CLAUDE.md\`, \`.claude/settings.json\`, one \`.claude/agents/<name>.md\` per agent, \`DESIGN.md\` and \`${GLOSSARY_FILE}\`.`],
+      [summaryStep(state, 'Show me a short summary of what you created.')],
+      ['Stop.'],
+    ]),
   ];
 }
 
@@ -186,6 +217,9 @@ const modelIdOf = id => getModel(id)?.modelId;
 function claudeMd(state) {
   const workflow = has(state, 'project'), ui = has(state, 'ui'), models = has(state, 'models');
   const data = derivedRules(state).data;
+  const req = requiredPlugins(state), opt = PLUGINS.filter(p => !isRequired(state, p.id));
+  // Caveman and Ponytail lines belong to the workflow, or come along when the plugin is required.
+  const integration = id => workflow || isRequired(state, id);
   return [
     '## CLAUDE.md',
     '',
@@ -195,21 +229,30 @@ function claudeMd(state) {
       ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
       : []),
     ...(workflow ? [
-      '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved. If the superpowers plugin is installed, use its skills for each of these steps.',
+      '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved. ' +
+        (isRequired(state, 'superpowers') ? 'The superpowers plugin is required: use its skills for each of these steps.' : 'If the superpowers plugin is installed, use its skills for each of these steps.'),
+    ] : []),
+    ...(workflow || req.length ? [
+      '- Plugins: ' + [
+        req.length && `${nameList(req.map(p => p.name))} ${req.length > 1 ? 'are' : 'is'} required: ${req.length > 1 ? 'they' : 'it'} must be installed and used as described here; if ${req.length > 1 ? 'one' : 'it'} is missing, install it before any other work.`,
+        opt.length && `${nameList(opt.map(p => p.name))} ${opt.length > 1 ? 'are' : 'is'} optional: use ${opt.length > 1 ? 'them' : 'it'} only if already installed, and never install ${opt.length > 1 ? 'them' : 'it'} yourself.`,
+      ].filter(Boolean).join(' '),
     ] : []),
     ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\` at the project root, not here. Read it before any work that touches the UI and follow its rules.`] : []),
     ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` at the project root holds the terms that name parts or aspects of this project. Use them consistently in code, docs and conversation. When a new term comes up or a term's meaning changes, keep the glossary up to date. ${GLOSSARY_ASK}`] : []),
     ...(models ? ['- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.'] : []),
     ...(workflow && models ? [
       '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
-      '- Superpowers integration: if the superpowers plugin is installed, then when executing a plan, always use superpowers\' subagent-driven flow, never inline execution. ' +
+      `- Superpowers integration: ${ifInstalled(state, 'superpowers')}when executing a plan, always use superpowers' subagent-driven flow, never inline execution. ` +
         'Use the named agents instead of superpowers\' default implementer and reviewer subagents (implementer, spec check, code quality review)' +
         (uiReviewOn(state) ? ', and add `ui-consistency-reviewer` for UI-affecting tasks' : '') +
         '. Verification goes to `verifier` and git chores to `git-chores` rather than being repeated by implementers. The named agents replace the superpowers defaults; no review runs twice.',
     ] : []),
-    ...(workflow ? [
-      '- Caveman integration: if the caveman plugin is installed, use it for chat replies to me, for the prompt you give an agent when you start it, and for every message between agents, including their reports back. Code, comments, commits, docs, plans and agent definition files stay in normal prose.',
-      '- Ponytail integration: if the ponytail plugin is installed, follow it when writing code: no extra layers, helpers or options nobody asked for. It never overrides the workflow: tests, reviews and approved designs still come first.',
+    ...(integration('caveman') ? [
+      `- Caveman integration: ${ifInstalled(state, 'caveman')}use it for chat replies to me, for the prompt you give an agent when you start it, and for every message between agents, including their reports back. Code, comments, commits, docs, plans and agent definition files stay in normal prose.`,
+    ] : []),
+    ...(integration('ponytail') ? [
+      `- Ponytail integration: ${ifInstalled(state, 'ponytail')}follow it when writing code: no extra layers, helpers or options nobody asked for. It never overrides the workflow: tests, reviews and approved designs still come first.`,
     ] : []),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
     ...(models ? [

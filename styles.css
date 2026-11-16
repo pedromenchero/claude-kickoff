@@ -207,6 +207,9 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 .tip-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
 .tip-head .q { margin: 0; }
 .tip-head .btn { padding: 7px 14px; font-size: 13px; }
+.tip-tools { display: flex; align-items: center; gap: 10px; }
+.tip-tools .switch { margin-top: 0; }
+.tip-req { font-size: 13px; color: var(--muted); }
 .tip .prompt { max-height: none; }
 
 @media (prefers-reduced-motion: reduce) {

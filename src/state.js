@@ -1,5 +1,5 @@
 // Pure state operations. Each returns a new state and never mutates its input.
-import { BUILTIN_RULES, WORK_KINDS, PRESETS } from './catalog.js';
+import { BUILTIN_RULES, WORK_KINDS, PRESETS, PLUGINS } from './catalog.js';
 
 const clone = s => structuredClone(s);
 
@@ -12,6 +12,8 @@ export function defaultState() {
     ui: { feel: null, feelOther: '', theme: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),
     preset: 'balanced',
+    // Plugins marked required: Claude installs them if missing and always uses them.
+    plugins: Object.fromEntries(PLUGINS.map(p => [p.id, false])),
   };
 }
 
@@ -65,6 +67,12 @@ export function moveCustomRule(state, id, delta) {
   const j = i + delta;
   if (i < 0 || j < 0 || j >= s.ui.custom.length) return s;
   [s.ui.custom[i], s.ui.custom[j]] = [s.ui.custom[j], s.ui.custom[i]];
+  return s;
+}
+
+export function setPluginRequired(state, id, required) {
+  const s = clone(state);
+  s.plugins[id] = required;
   return s;
 }
 

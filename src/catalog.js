@@ -21,6 +21,30 @@ export const OPTIONS = {
   scale: opts([['handful', 'A handful'], ['hundreds', 'Hundreds'], ['thousands', 'Thousands or more']]),
 };
 
+// Recommended Claude Code plugins. Each can be marked required: the prompt then has Claude install it if
+// missing and always use it; otherwise Claude uses it only if it is already installed.
+// Commands come from each project's README; Ponytail's repo is the author's (copies exist).
+export const PLUGINS = [
+  {
+    id: 'superpowers', group: 'workflow', name: 'Superpowers', repo: 'https://github.com/obra/superpowers',
+    what: 'Gives Claude the brainstorm → plan → test-first workflow this prompt is built around.',
+    commands: ['/plugin install superpowers@claude-plugins-official'],
+  },
+  {
+    id: 'caveman', group: 'tokens', name: 'Caveman', repo: 'https://github.com/JuliusBrussee/caveman',
+    what: 'Makes Claude answer in short, blunt sentences. Code, commits and docs stay in plain prose.',
+    commands: ['/plugin marketplace add JuliusBrussee/caveman', '/plugin install caveman@caveman'],
+  },
+  {
+    id: 'ponytail', group: 'tokens', name: 'Ponytail', repo: 'https://github.com/DietrichGebert/ponytail',
+    what: 'Makes Claude write less code: no extra layers, helpers or options nobody asked for.',
+    commands: ['/plugin marketplace add DietrichGebert/ponytail', '/plugin install ponytail@ponytail'],
+  },
+];
+
+// The shell form of a plugin's `/plugin` commands, which Claude can run itself.
+export const shellCommands = plugin => plugin.commands.map(c => c.replace(/^\/plugin /, 'claude plugin '));
+
 export const BUILTIN_RULES = [
   {
     id: 'mockupFirst',

@@ -2,7 +2,7 @@
 
 A single static page that turns a few plain-language answers into **one prompt** you paste into Claude Code at the start of a new project. Claude then proposes a tech stack, waits for your approval, and creates:
 
-- `CLAUDE.md`: the test-first workflow, your UI rules, which agent does which kind of work, and how to use the Superpowers, Caveman and Ponytail plugins if they're installed
+- `CLAUDE.md`: the test-first workflow, your UI rules, which agent does which kind of work, and how to use the Superpowers, Caveman and Ponytail plugins: each is either required (Claude installs it if it's missing and always uses it) or optional (used only if already installed)
 - `.claude/settings.json`: the model for the main conversation
 - `.claude/agents/*.md`: one agent per kind of work, each with its own model
 - `DESIGN.md`: the design rules, in the DESIGN.md format that tools like Impeccable read. The first approved mockup fills it in, and later features add to it.
@@ -19,7 +19,7 @@ There's no server code, no login, and no tracking. Your answers are never saved:
 
 1. Open the page and go through the seven steps: Start, Project, Where it runs, Look and rules, Models, Recommendations, Your prompt. Every question is optional.
 2. On the last step, click **Copy prompt** or **Download .md**.
-3. In a new, empty project folder, start Claude Code and paste the prompt. Install the plugins from the Recommendations step first if you want them; Superpowers is the one the workflow is built around.
+3. In a new, empty project folder, start Claude Code and paste the prompt. Plugins switched to *Required* on the Recommendations step are installed by Claude during setup; install any others yourself first if you want them. Superpowers is the one the workflow is built around.
 
 ## Run it locally
 
