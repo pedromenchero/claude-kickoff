@@ -19,7 +19,8 @@ test('prompt headings are marked, and the text is unchanged', () => {
   [...root.querySelectorAll('.rail button')].at(-1).click();
   const heads = [...root.querySelectorAll('#prompt-text .h')].map(s => s.textContent.trim());
   expect(heads[0]).toBe('# New project setup');
-  expect(heads).toContain('## What to do');
+  expect(heads).toContain('## Step 1: Tech stack');
+  expect(heads).toContain('### CLAUDE.md');
 });
 
 test('earlier steps show as visited, not done', () => {

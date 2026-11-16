@@ -26,7 +26,7 @@ export function mountWizard(root, store, steps = STEPS) {
   const app = h('div', { class: 'app' },
     h('aside', { class: 'side' },
       h('div', { class: 'brand' }, 'kick', h('span', {}, 'off')),
-      h('p', { class: 'tag' }, 'Set the rules before the first line of code.'),
+      h('p', { class: 'tag' }, 'Your project, your rules.'),
       h('nav', { 'aria-label': 'Steps' }, rail)),
     content);
   root.replaceChildren(app, bar);

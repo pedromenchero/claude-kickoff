@@ -82,14 +82,14 @@ function header(state) {
       '',
       'You are Claude Code, opening a project that already has code' +
         (has(state, 'project') ? ' and that follows a test-first workflow' : '') + '. ' +
-        `Your job right now is to add ${partsPhrase(state)} around the code that is already here. Set up only what this prompt describes and leave everything else as it is.`,
+        `Your job right now is to add ${partsPhrase(state)} around the code that is already here. Set up only what this prompt describes and leave everything else as it is. Work through the steps below in order.`,
     ];
   }
   return [
     '# New project setup',
     '',
     'You are Claude Code, opening a brand-new project that follows a test-first workflow. ' +
-      'Your job right now is to lay the project\'s foundations: the rules, agents and settings every later feature will follow.',
+      'Your job right now is to lay the project\'s foundations: the rules, agents and settings every later feature will follow. Work through the steps below in order.',
   ];
 }
 
@@ -98,7 +98,7 @@ function aboutProject(state) {
   const p = state.project;
   const lines = [];
   if (!trim(p.description) && !isExisting(state)) {
-    lines.push('No description was given. Before anything else, ask me for a one-sentence description of the project.');
+    lines.push('No description was given. Before anything else, ask the user for a one-sentence description of the project.');
   }
   lines.push(
     ...bullet('Description', p.description),
@@ -134,74 +134,10 @@ function whereItRuns(state) {
 const isRequired = (state, id) => Boolean(state.plugins?.[id]);
 const requiredPlugins = state => PLUGINS.filter(p => isRequired(state, p.id));
 const nameList = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
-
-function installStep(state) {
-  const req = requiredPlugins(state);
-  if (!req.length) return [];
-  return [
-    `Make sure the required plugins are installed: ${nameList(req.map(p => p.name))}. Check with \`claude plugin list\`, and install each missing one by running its commands in the shell:`,
-    ...req.map(p => `   - ${p.name}: ${shellCommands(p).map(c => `\`${c}\``).join(', then ')}`),
-    '   If a command fails, give me the `/plugin` commands to run instead.',
-  ];
-}
-
-// Numbers the steps; a step may be several lines, whose first line gets the number.
-const numbered = steps => steps.filter(s => s.length).map((s, i) => [`${i + 1}. ${s[0]}`, ...s.slice(1)]).flat();
-
-function summaryStep(state, text) {
-  return requiredPlugins(state).length
-    ? `${text} If you installed a plugin, tell me to restart Claude Code (\`claude --continue\` keeps this conversation) so it loads.`
-    : text;
-}
-
-// Every project needs a git repository: a remote if I have one, a local one at least.
-const GIT_STEP = 'Ask me for the URL of a remote git repository (for example on GitHub). If I give one, connect it as `origin`. ' +
-  'If I have none, run `git init` for a local repository and tell me it is local only. Never create a remote repository yourself.';
-
-function whatToDo(state) {
-  if (isExisting(state)) {
-    const files = [
-      '`CLAUDE.md`',
-      (has(state, 'models') || has(state, 'ui')) && '`.claude/settings.json`',
-      agentKinds(state).length && (has(state, 'models') ? 'one `.claude/agents/<name>.md` per agent' : 'the agent file'),
-      has(state, 'ui') && `\`${UI_RULES_FILE}\``,
-      has(state, 'project') && `\`${GLOSSARY_FILE}\``,
-    ].filter(Boolean);
-    const list = files.length > 1 ? `${files.slice(0, -1).join(', ')} and ${files.at(-1)}` : files[0];
-    const answered = aboutProject(state).length || whereItRuns(state).length;
-    return [
-      '## What to do',
-      '',
-      ...numbered([
-        ['Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use' +
-          (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for my approval before creating or changing any files.'],
-        [`If the project is not a git repository yet, or has no remote: ${GIT_STEP.replace(/^Ask/, 'ask')}`],
-        installStep(state),
-        [`Create the files described below: ${list}. Where a file already exists, merge into it: keep the project-specific content of an existing \`CLAUDE.md\`` +
-          (files.includes('`.claude/settings.json`') ? ', and merge `.claude/settings.json` keys instead of overwriting them' : '') + '.' +
-          (agentKinds(state).length ? ' Never delete existing agents; if a name clashes, show me both versions and ask.' : '')],
-        [summaryStep(state, 'Show me a short summary of what you created or changed.')],
-        ['Stop.'],
-      ]),
-    ];
-  }
-  return [
-    '## What to do',
-    '',
-    ...numbered([
-      ['Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.'],
-      [GIT_STEP],
-      installStep(state),
-      [`Create the files described below: \`CLAUDE.md\`, \`.claude/settings.json\`, one \`.claude/agents/<name>.md\` per agent, \`DESIGN.md\` and \`${GLOSSARY_FILE}\`.`],
-      [summaryStep(state, 'Show me a short summary of what you created.')],
-      ['Stop.'],
-    ]),
-  ];
-}
+const code = s => `\`${s}\``;
 
 // The project's own terms, kept at the root. No term goes in without the user's approval.
 const GLOSSARY_FILE = 'GLOSSARY.md';
-
 // Root DESIGN.md in the DESIGN.md format, so tools like Impeccable read and update the same file.
 const UI_RULES_FILE = 'DESIGN.md';
 const uiReviewOn = state => has(state, 'ui') && state.ui.builtins.uiReview;
@@ -210,13 +146,51 @@ const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiR
   ? uiReviewOn(state)
   : has(state, 'models')));
 // Glossary changes need the user's approval, which an agent cannot ask for: it proposes them instead.
-const GLOSSARY_DOCS = `It never edits \`${GLOSSARY_FILE}\` itself: it lists new or changed terms, each with a proposed description, in its report, so the main conversation can ask the user before writing them.`;
-const agentPurpose = (state, k) => [
-  k.purpose,
-  ...(k.id === 'docs' && has(state, 'project') ? [GLOSSARY_DOCS] : []),
-  ...(derivedRules(state).review[k.id] ?? []),
-].join(' ');
+const GLOSSARY_DOCS = `Never edits \`${GLOSSARY_FILE}\`: lists new or changed terms, each with a proposed description, in its report, so the main conversation can ask the user.`;
+function agentPurpose(state, k) {
+  const checks = derivedRules(state).review[k.id] ?? [];
+  return [
+    k.purpose,
+    ...(k.id === 'docs' && has(state, 'project') ? [GLOSSARY_DOCS] : []),
+    ...(checks.length ? [`Also checks: ${checks.join('; ')}.`] : []),
+  ].join(' ');
+}
 const modelIdOf = id => getModel(id)?.modelId;
+
+// Steps, in the order Claude works through them. Each is a `## Step n: Title` section.
+
+function techStackStep(state) {
+  if (isExisting(state)) {
+    const answered = aboutProject(state).length || whereItRuns(state).length;
+    return ['Tech stack', [
+      'Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use' +
+        (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for the user\'s approval before creating or changing any files.',
+    ]];
+  }
+  return ['Tech stack', ['Propose a tech stack with one short reason per choice, tied to the answers above. Wait for the user\'s approval before going on.']];
+}
+
+// Every project needs a git repository: a remote if the user has one, a local one at least.
+function gitStep(state) {
+  return ['Git', [
+    (isExisting(state) ? 'If the project is already a git repository with a remote, skip this step. Otherwise, ask' : 'Ask') +
+      ' the user for the URL of a remote git repository (for example on GitHub).',
+    '- If the user provides a URL, connect it as `origin`.',
+    '- If the user declines or provides none, run `git init` and tell the user the repository is local only.',
+    '- Never create a remote repository.',
+  ]];
+}
+
+function pluginStep(state) {
+  const req = requiredPlugins(state);
+  if (!req.length) return null;
+  return ['Plugins', [
+    `Required: ${nameList(req.map(p => p.name))}. Run \`claude plugin list\`, then install each missing one with its commands:`,
+    ...req.map(p => `- ${p.name}: ${shellCommands(p).map(code).join(', then ')}`),
+    '',
+    'If a command fails, give the user the `/plugin` commands to run instead.',
+  ]];
+}
 
 // One Plugins line states which plugins are required and which optional; under it, how to use each.
 // Optional plugins come with the workflow; a required one is listed even without it.
@@ -225,33 +199,32 @@ function plugins(state) {
   const listed = PLUGINS.filter(p => workflow || isRequired(state, p.id));
   if (!listed.length) return [];
   const req = listed.filter(p => isRequired(state, p.id)), opt = listed.filter(p => !isRequired(state, p.id));
-  const status = (list, many, one) => list.length && `${nameList(list.map(p => p.name))} ${list.length > 1 ? many : one}`;
   const use = {
-    superpowers: 'use its skills for brainstorming, design, planning, test-first implementation and review.' +
+    superpowers: 'Use its skills for brainstorming, design, planning, test-first implementation and review.' +
       (workflow && has(state, 'models')
-        ? ' When executing a plan, always use its subagent-driven flow, never inline execution, with the named agents in place of its default implementer and reviewer subagents (implementer, spec check, code quality review)' +
-          (uiReviewOn(state) ? ', plus `ui-consistency-reviewer` for UI-affecting tasks' : '') +
-          '. Verification goes to `verifier` and git chores to `git-chores`, so no check runs twice.'
+        ? ' Execute plans with its subagent-driven flow, never inline. Use the named agents instead of its default implementer, spec and code quality reviewers' +
+          (uiReviewOn(state) ? ', plus `ui-consistency-reviewer` on UI tasks' : '') +
+          '. Verification goes to `verifier`, git chores to `git-chores`. No check runs twice.'
         : ''),
-    caveman: 'use it for chat replies to the user, for the prompt given to an agent when it starts, and for every message between agents, including their reports back. Code, comments, commits, docs, plans and agent definition files stay in normal prose.',
-    ponytail: 'follow it when writing code: no extra layers, helpers or options nobody asked for. It never overrides the workflow: tests, reviews and approved designs still come first.',
+    caveman: 'Use for replies to the user, agent start prompts and all agent-to-agent messages, reports included. Never for code, comments, commits, docs, plans or agent files.',
+    ponytail: 'Apply when writing code: no extra layers, helpers or options nobody asked for. Never overrides tests, reviews or approved designs.',
   };
   return [
     '- Plugins: ' + [
-      status(req, 'are required: they must be installed and used; if one is missing, install it before any other work.', 'is required: it must be installed and used; if it is missing, install it before any other work.'),
-      status(opt, 'are optional: use them only when already installed, and never install them.', 'is optional: use it only when already installed, and never install it.'),
+      req.length && `Required: ${nameList(req.map(p => p.name))} (install if missing, before any other work; always use).`,
+      opt.length && `Optional: ${nameList(opt.map(p => p.name))} (use only if already installed; never install).`,
     ].filter(Boolean).join(' '),
     ...listed.map(p => `  - ${p.name}: ${use[p.id]}`),
   ];
 }
 
+// The files, each a `### file` section within the Files step, in the order they are created.
+
 function claudeMd(state) {
   const workflow = has(state, 'project'), ui = has(state, 'ui'), models = has(state, 'models');
   const data = derivedRules(state).data;
-  return [
-    '## CLAUDE.md',
-    '',
-    'Write a `CLAUDE.md` at the project root that every later session follows. It must contain these parts.',
+  return ['CLAUDE.md', [
+    'At the project root. Every later session follows it. It contains:',
     '',
     ...(workflow || has(state, 'platform')
       ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
@@ -261,28 +234,24 @@ function claudeMd(state) {
     ] : []),
     ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`] : []),
     ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. Never add or change a term without the user's approval: show the term and its description first, and write it only once they confirm it (they may reword it).`] : []),
-    ...(models ? ['- Model routing: each kind of work goes to its agent and model from the table in "Models and agents" below, instead of being done in the main conversation. This is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need to talk with the user.'] : []),
+    ...(models ? ['- Model routing: a table of every agent in `.claude/agents/` with its model and the work it takes. Delegate each kind of work to its agent instead of doing it in the main conversation; this is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need the user.'] : []),
     ...(workflow && models ? [
       '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
     ] : []),
     ...plugins(state),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
-    ...(models ? [
-      '- Session model: the main conversation model is set in `.claude/settings.json`; `/model` overrides it for one session.',
-    ] : []),
-  ];
+    ...(models ? ['- Session model: set in `.claude/settings.json`; `/model` overrides it for one session.'] : []),
+  ]];
 }
 
 function glossary(state) {
-  if (!has(state, 'project')) return [];
-  return [
-    `## ${GLOSSARY_FILE}`,
-    '',
-    `Create \`${GLOSSARY_FILE}\` at the project root: the terms that name parts or aspects of this project (its features, concepts, roles and the like), each with a one- or two-sentence description, in alphabetical order. ` +
+  if (!has(state, 'project')) return null;
+  return [GLOSSARY_FILE, [
+    'At the project root: the terms that name parts or aspects of this project (its features, concepts, roles and the like), each with a one- or two-sentence description, in alphabetical order. ' +
       (isExisting(state)
-        ? 'Propose the terms the code and docs already use, and add the ones I confirm. If the file already exists, keep its terms and only add to it.'
-        : 'Propose the terms the answers above already establish, and add the ones I confirm; with none yet, create it with a short intro and no terms.'),
-  ];
+        ? 'Propose the terms the code and docs already use, and add the ones the user confirms. If the file already exists, keep its terms and only add to it.'
+        : 'Propose the terms the answers above already establish, and add the ones the user confirms; with none yet, create it with a short intro and no terms.'),
+  ]];
 }
 
 function lookAndFeel(state) {
@@ -297,8 +266,8 @@ function lookAndFeel(state) {
   return lines.length ? [`Look and feel — \`${UI_RULES_FILE}\` and the first mockup start from these:`, '', ...lines, ''] : [];
 }
 
-function uiRules(state) {
-  if (!has(state, 'ui')) return [];
+function designMd(state) {
+  if (!has(state, 'ui')) return null;
   const existing = isExisting(state);
   const derived = derivedRules(state);
   const rules = [
@@ -307,72 +276,77 @@ function uiRules(state) {
     ...state.ui.custom.filter(r => r.enabled).flatMap(r => bullet('', r.text)),
     ...derived.ui.flatMap(r => bullet('', r)),
   ];
-  const format = 'in the DESIGN.md format: YAML frontmatter holding the design tokens (colors, typography, rounded, spacing, components), ' +
+  const format = 'Use the DESIGN.md format: YAML frontmatter holding the design tokens (colors, typography, rounded, spacing, components), ' +
     "then these sections in this order — Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts — " +
     'and a last `## Flows` section for how common tasks work.' +
     (derived.terminal ? ' For this terminal app, leave out what a terminal cannot show (typography, rounded corners, elevation, shapes) and describe output formats, key bindings and messages under Components and Flows.' : '');
-  const file = [
-    existing
-      ? `Create \`${UI_RULES_FILE}\` at the project root as an inventory of the existing UI, ${format} Fill it in from the code and leave out a section that does not apply. ` +
-        `If a \`${UI_RULES_FILE}\` already exists, merge into it instead of overwriting it.`
-      : `Create \`${UI_RULES_FILE}\` at the project root as a skeleton, ${format}`,
-    ...(rules.length ? ['Write the rules above under "Do\'s and Don\'ts".'] : []),
-    `This is the one design document: if the impeccable plugin is installed, it reads and updates this same \`${UI_RULES_FILE}\`.`,
-  ].join(' ');
-  return [
-    '## UI rules',
+  return [UI_RULES_FILE, [
+    (existing
+      ? 'At the project root: an inventory of the existing UI. Fill it in from the code and leave out a section that does not apply.'
+      : 'At the project root: a skeleton.') + ' ' + format +
+      (rules.length ? ' Write the rules below under "Do\'s and Don\'ts".' : '') +
+      ` This is the one design document: if the impeccable plugin is installed, it reads and updates this same \`${UI_RULES_FILE}\`.`,
     '',
     ...lookAndFeel(state),
     ...(derived.terminal ? [derived.terminal, ''] : []),
-    ...(rules.length ? ['Every feature must follow these rules.', '', ...rules] : [`No UI rules were chosen; still create \`${UI_RULES_FILE}\`.`]),
-    '',
-    file,
-    ...(uiReviewOn(state) && !has(state, 'models')
-      ? ['', `Create one agent, \`ui-consistency-reviewer\`, at \`.claude/agents/ui-consistency-reviewer.md\`, with frontmatter \`name\` and \`description\`, and no \`model\`, so it uses the session model. Its purpose: ${agentPurpose(state, WORK_KINDS.find(k => k.id === 'uiReview'))}`]
-      : []),
-  ];
+    ...(rules.length ? ['Every feature must follow these rules:', '', ...rules] : ['No UI rules were chosen; still create the file.']),
+  ]];
 }
 
-function modelsAndAgents(state) {
-  if (!has(state, 'models')) return [];
-  const agents = agentKinds(state).map(k => {
-    return `- \`${k.agentName}\` — model \`${modelIdOf(state.models[k.id])}\` — ${agentPurpose(state, k)}`;
-  });
-  return [
-    '## Models and agents',
-    '',
-    `Main conversation (brainstorming, planning, debugging): write \`{ "model": "${modelIdOf(state.models.main)}" }\` into \`.claude/settings.json\`.`,
-    '',
-    'Create one agent file per line below at `.claude/agents/<name>.md`, with frontmatter `name`, `description` (from the purpose given, written so Claude Code knows when to delegate to it) and `model`, and instructions limited to that kind of work.',
-    '',
-    ...agents,
-  ];
+function settingsJson(state) {
+  const models = has(state, 'models'), ui = has(state, 'ui');
+  if (!models && !ui) return null;
+  return ['.claude/settings.json', [
+    ...(models ? [`- \`"model": "${modelIdOf(state.models.main)}"\` — the main conversation (brainstorming, planning, debugging).`] : []),
+    ...(ui ? [`- One light hook that reminds when UI files change without a \`${UI_RULES_FILE}\` update${uiReviewOn(state) ? ' or a UI review' : ''}. If it can't be done reliably, skip it and say so.`] : []),
+  ]];
 }
 
-function enforcement(state) {
-  if (!has(state, 'ui')) return [];
-  return [
-    '## Enforcement',
+function agentsDir(state) {
+  const kinds = agentKinds(state);
+  if (!kinds.length) return null;
+  const models = has(state, 'models');
+  return ['.claude/agents/', [
+    `One file per agent: \`.claude/agents/<name>.md\`. Frontmatter: \`name\`, \`description\` (written from the purpose, so Claude Code knows when to delegate)` +
+      (models ? ', `model`.' : '; no `model`, so it uses the session model.') + ' Body: instructions for that kind of work only.',
     '',
-    `Add one light hook in \`.claude/settings.json\`${has(state, 'models') ? ' (next to the `model` key)' : ''} that reminds when UI files change without a \`${UI_RULES_FILE}\` update${uiReviewOn(state) ? ' or a UI review' : ''}; if it can't be done reliably, skip it and say so.`,
-  ];
+    models ? '| Agent | Model | Purpose |' : '| Agent | Purpose |',
+    models ? '|---|---|---|' : '|---|---|',
+    ...kinds.map(k => models
+      ? `| \`${k.agentName}\` | \`${modelIdOf(state.models[k.id])}\` | ${agentPurpose(state, k)} |`
+      : `| \`${k.agentName}\` | ${agentPurpose(state, k)} |`),
+  ]];
 }
 
-function doNotBuild(state) {
-  return [
-    '## Do not build features',
-    '',
-    'Do not implement any product feature. The setup ends here' +
-      (has(state, 'project') ? '; the first feature starts with brainstorming.' : '.') +
-      (isExisting(state) ? ' Do not change product code.' : ''),
-  ];
+function filesStep(state) {
+  const files = [claudeMd(state), glossary(state), designMd(state), settingsJson(state), agentsDir(state)].filter(Boolean);
+  const existing = isExisting(state);
+  return ['Files', [
+    `Create these files, in this order: ${nameList(files.map(([name]) => code(name)))}.`,
+    ...(existing ? [
+      '',
+      '- Where a file already exists, merge into it instead of overwriting it: keep the project-specific content of `CLAUDE.md`' +
+        (settingsJson(state) ? ', and merge `.claude/settings.json` keys.' : '.'),
+      ...(agentsDir(state) ? ['- Never delete existing agents. If a name clashes, show the user both versions and ask.'] : []),
+    ] : []),
+    ...files.flatMap(([name, body]) => ['', `### ${name}`, '', ...body]),
+  ]];
+}
+
+function finishStep(state) {
+  return ['Finish', [
+    `- Show the user a short summary of what you ${isExisting(state) ? 'created or changed' : 'created'}.`,
+    ...(requiredPlugins(state).length ? ['- If you installed a plugin, tell the user to restart Claude Code (`claude --continue` keeps this conversation) so it loads.'] : []),
+    '- Stop. Do not implement any product feature' + (isExisting(state) ? ' or change product code' : '') + '.' +
+      (has(state, 'project') ? ' The first feature starts with brainstorming.' : ''),
+  ]];
 }
 
 export function buildPrompt(state) {
   if (!ALL_PARTS.some(part => has(state, part))) return '';
-  const sections = [
-    header(state), aboutProject(state), whereItRuns(state), whatToDo(state),
-    claudeMd(state), glossary(state), uiRules(state), modelsAndAgents(state), enforcement(state), doNotBuild(state),
-  ];
+  const steps = [techStackStep(state), gitStep(state), pluginStep(state), filesStep(state), finishStep(state)]
+    .filter(Boolean)
+    .map(([title, body], i) => [`## Step ${i + 1}: ${title}`, '', ...body]);
+  const sections = [header(state), aboutProject(state), whereItRuns(state), ...steps];
   return sections.filter(lines => lines.length).map(lines => lines.join('\n')).join('\n\n') + '\n';
 }

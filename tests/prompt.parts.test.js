@@ -1,7 +1,8 @@
 import { buildPrompt } from '../src/prompt.js';
 import * as S from '../src/state.js';
 
-const sections = p => [...p.matchAll(/^## (.+)$/gm)].map(m => m[1]);
+// Step titles (without "Step n: ") and the file sections within the Files step, in order.
+const sections = p => [...p.matchAll(/^##+ (?:Step \d+: )?(.+)$/gm)].map(m => m[1]);
 const existing = () => S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
 // An existing project that sets up only the given parts.
 const only = (...parts) => S.setAnswer(existing(), 'project', 'parts', parts);
@@ -14,7 +15,7 @@ test('existing project: unanswered questions leave nothing behind', () => {
   const p = buildPrompt(existing());
   expect(sections(p)).not.toContain('About the project');
   expect(sections(p)).not.toContain('Where it runs');
-  expect(p).not.toContain('ask me for a one-sentence description');
+  expect(p).not.toContain('one-sentence description');
   expect(p).not.toContain('Preferred languages or tools');
   expect(p).not.toMatch(/undefined|null|\[object/);
 });
@@ -30,7 +31,7 @@ test('existing project: answered questions still appear', () => {
 
 test('only UI rules: no models, agents routing or workflow', () => {
   const p = buildPrompt(only('ui'));
-  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'UI rules', 'Enforcement', 'Do not build features']);
+  expect(sections(p)).toEqual(['Tech stack', 'Git', 'Files', 'CLAUDE.md', 'DESIGN.md', '.claude/settings.json', '.claude/agents/', 'Finish']);
   expect(p).toContain('`DESIGN.md`');
   expect(p).not.toContain('"model"');
   expect(p).not.toContain('implementer-complex');
@@ -38,8 +39,9 @@ test('only UI rules: no models, agents routing or workflow', () => {
   expect(p).not.toContain('Fable → Opus');
   expect(p).not.toContain('brainstorming');
   // The UI reviewer is still created, on the session model.
-  expect(p).toContain('`ui-consistency-reviewer`');
-  expect(p).toMatch(/ui-consistency-reviewer[^\n]*no `model`/);
+  expect(p).toContain('| Agent | Purpose |');
+  expect(p).toMatch(/^\| `ui-consistency-reviewer` \| /m);
+  expect(p).toContain('; no `model`, so it uses the session model.');
 });
 
 test('only UI rules, reviewer off: no agents at all', () => {
@@ -50,10 +52,10 @@ test('only UI rules, reviewer off: no agents at all', () => {
 
 test('only models: no DESIGN.md, UI reviewer or workflow', () => {
   const p = buildPrompt(only('models'));
-  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Models and agents', 'Do not build features']);
+  expect(sections(p)).toEqual(['Tech stack', 'Git', 'Files', 'CLAUDE.md', '.claude/settings.json', '.claude/agents/', 'Finish']);
   expect(p).toContain('"model": "claude-opus-5-5"');
   expect(p).toContain('`implementer-complex`');
-  expect(p).not.toContain('Create `DESIGN.md`');
+  expect(p).not.toContain('### DESIGN.md');
   expect(p).not.toContain('ui-consistency-reviewer');
   expect(p).not.toContain('UI kit');
   expect(p).not.toContain('Workflow: brainstorm');
@@ -63,13 +65,13 @@ test('only models: no DESIGN.md, UI reviewer or workflow', () => {
 
 test('only Project: CLAUDE.md with the process and the glossary, nothing else', () => {
   const p = buildPrompt(only('project'));
-  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'GLOSSARY.md', 'Do not build features']);
+  expect(sections(p)).toEqual(['Tech stack', 'Git', 'Files', 'CLAUDE.md', 'GLOSSARY.md', 'Finish']);
   expect(p).toContain('Workflow: brainstorm');
-  expect(p).toContain('- Plugins: Superpowers, Caveman and Ponytail are optional: use them only when already installed, and never install them.');
-  expect(p).toContain('  - Superpowers: use its skills for brainstorming');
-  expect(p).toContain('  - Caveman: use it for chat replies to the user, for the prompt given to an agent when it starts, and for every message between agents');
-  expect(p).toContain('agent definition files stay in normal prose');
-  expect(p).toContain('  - Ponytail: follow it when writing code');
+  expect(p).toContain('- Plugins: Optional: Superpowers, Caveman and Ponytail (use only if already installed; never install).');
+  expect(p).toContain('  - Superpowers: Use its skills for brainstorming');
+  expect(p).toContain('  - Caveman: Use for replies to the user, agent start prompts and all agent-to-agent messages, reports included.');
+  expect(p).toContain('Never for code, comments, commits, docs, plans or agent files.');
+  expect(p).toContain('  - Ponytail: Apply when writing code');
   expect(p).not.toContain('.claude/settings.json');
   expect(p).not.toContain('.claude/agents');
   expect(p).not.toContain('DESIGN.md');
@@ -80,7 +82,7 @@ test('Project without Models: no named-agent integration', () => {
   expect(p).toContain('Workflow: brainstorm');
   expect(p).not.toContain('implementer-complex');
   expect(p).not.toContain('Planning: the planner labels');
-  expect(p).toContain('  - Superpowers: use its skills');
+  expect(p).toContain('  - Superpowers: Use its skills');
   expect(p).not.toContain('subagent-driven flow');
   expect(p).toContain('  - Caveman:');
   expect(p).toContain('  - Ponytail:');
@@ -135,7 +137,7 @@ test('Where it runs left out: its answers and the rules they imply stay out', ()
 
 test('only Where it runs: its answers and a CLAUDE.md summary, no workflow', () => {
   const p = buildPrompt(S.toggleMulti(only('platform'), 'platform', 'appTypes', 'web'));
-  expect(sections(p)).toEqual(['Where it runs', 'What to do', 'CLAUDE.md', 'Do not build features']);
+  expect(sections(p)).toEqual(['Where it runs', 'Tech stack', 'Git', 'Files', 'CLAUDE.md', 'Finish']);
   expect(p).toContain('- Project summary and the stack in use.');
   expect(p).not.toMatch(/caveman|ponytail|superpowers/i);
 });

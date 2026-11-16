@@ -16,8 +16,8 @@ test('existing project: header, stack line, read-first and merge steps', () => {
   expect(p).not.toContain('brand-new project');
   expect(p).not.toContain('Preferred languages or tools');
   expect(p).toContain('summarize the stack actually in use');
-  expect(p).toContain('Wait for my approval before creating or changing any files');
-  expect(p).toContain('merge');
+  expect(p).toContain("Wait for the user's approval before creating or changing any files");
+  expect(p).toContain('- Where a file already exists, merge into it instead of overwriting it: keep the project-specific content of `CLAUDE.md`, and merge `.claude/settings.json` keys.');
   expect(p).toContain('Never delete existing agents');
   expect(p).not.toContain('Propose a tech stack');
 });
@@ -28,11 +28,11 @@ test('existing project: DESIGN.md is an inventory of the existing UI', () => {
   expect(p).toContain(rule.existingPromptText);
   expect(p).not.toContain(rule.promptText);
   expect(p).not.toContain('the first approved mockup fills it in');
-  expect(p).toContain('If a `DESIGN.md` already exists, merge into it');
+  expect(p).toContain('At the project root: an inventory of the existing UI.');
 });
 
 test('existing project: never changes product code', () => {
-  expect(buildPrompt(existing())).toContain('Do not change product code.');
+  expect(buildPrompt(existing())).toContain('- Stop. Do not implement any product feature or change product code.');
 });
 
 test('existing project: given preferences still appear', () => {
@@ -42,6 +42,6 @@ test('existing project: given preferences still appear', () => {
 
 test('existing project asks for a remote only if there is no git repository or remote yet', () => {
   const p = buildPrompt(existing());
-  expect(p).toContain('If the project is not a git repository yet, or has no remote: ask me for the URL of a remote git repository');
-  expect(p).toContain('run `git init` for a local repository');
+  expect(p).toContain('If the project is already a git repository with a remote, skip this step. Otherwise, ask the user for the URL of a remote git repository');
+  expect(p).toContain('- If the user declines or provides none, run `git init`');
 });

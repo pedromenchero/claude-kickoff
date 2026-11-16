@@ -65,7 +65,7 @@ export const BUILTIN_RULES = [
     description: 'One page that shows every color, font and base component. Features build from it.',
     promptText: 'The first approved mockup also produces a UI kit: one page or screen in the app that shows every visual token and base component (buttons, inputs, cards, dialogs and the like) in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
     existingPromptText: 'Build a UI kit from the existing UI: one page or screen in the app that shows every visual token and base component in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
-    review: 'Also checks that the feature uses the UI kit components and that any new component was added to the UI kit.',
+    review: 'the feature uses the UI kit components, and any new component was added to the UI kit',
     // A CLI has no components to show on one screen, so the rule is left out for CLI-only apps.
     notFor: ['cli'],
   },
@@ -96,41 +96,41 @@ export const BUILTIN_RULES = [
 ];
 
 // Rules that follow from the answers themselves, so they outlive the stack proposal.
-// `rule` goes into the prompt's rules; `review` is appended to the matching reviewer agent's purpose.
+// `rule` goes into the prompt's rules; `review` joins the matching reviewer agent's "Also checks:" list.
 export const DERIVED_RULES = {
   a11y: {
     rule: 'Every screen is fully usable keyboard-only and with a screen reader: labelled controls, logical focus order, visible focus, WCAG AA contrast.',
-    review: 'Also checks keyboard-only and screen-reader use on the changed screens.',
+    review: 'keyboard-only and screen-reader use on the changed screens',
   },
   themes: {
     rule: 'Colors come only from the theme tokens in `DESIGN.md`; every screen is checked in both light and dark mode.',
-    review: 'Also checks the changed screens in both light and dark mode and flags colors not taken from the theme tokens.',
+    review: 'the changed screens in light and dark mode, and colors not taken from the theme tokens',
   },
   i18n: {
     rule: 'No hard-coded user-facing text: every string goes through the translation layer.',
-    review: 'Also flags hard-coded user-facing text that bypasses the translation layer.',
+    review: 'hard-coded user-facing text that bypasses the translation layer',
   },
   personal: {
     rule: 'Personal data: collect only what a feature needs, and never write it to logs.',
-    review: 'Also checks that personal data is collected only when needed and never logged.',
+    review: 'personal data is collected only when needed and never logged',
   },
   payments: {
     rule: 'Payments go through a payment provider; never store or log card details.',
-    review: 'Also checks that payments go through the provider and card details are never stored or logged.',
+    review: 'payments go through the provider, and card details are never stored or logged',
   },
   // Terminal apps have no light or dark choice: they follow the terminal's own colors.
   termColors: {
     rule: "Colors follow the terminal's own palette and stay readable on light and dark backgrounds; color is never the only signal, and setting `NO_COLOR` turns it off.",
-    review: 'Also checks the changed output on light and dark terminal backgrounds and with `NO_COLOR` set.',
+    review: 'the changed output on light and dark terminal backgrounds and with `NO_COLOR` set',
   },
   // Strict accessibility for a terminal app: keyboard-only is a given, screen readers are not.
   a11yTerminal: {
     rule: 'Works with a screen reader: meaning never depends on color or screen position alone, and status and progress are also written as plain text.',
-    review: 'Also checks the changed commands or screens for meaning carried only by color or position.',
+    review: 'meaning carried only by color or position in the changed commands or screens',
   },
   tui: {
     rule: 'Every full-screen view works in an 80×24 terminal, redraws when the terminal is resized, and shows its key bindings.',
-    review: 'Also checks the changed screens at 80×24, after a resize, and that their key bindings are shown.',
+    review: 'the changed screens at 80×24 and after a resize, with their key bindings shown',
   },
   // What "UI" means for a terminal-only app, by the terminal app types chosen.
   terminal: {
@@ -155,17 +155,17 @@ export const WORK_KINDS = [
   {
     id: 'implementerComplex', group: 'Building', label: 'Implementing, complex', agentName: 'implementer-complex', primary: 'opus',
     covers: 'Tasks the plan marks as hard. Writes its own tests first',
-    purpose: 'Implements plan tasks labelled complex, test first: writes the failing test, then the minimal code to pass it.',
+    purpose: 'Implements `complex` plan tasks test first: the failing test, then the minimal code to pass it.',
   },
   {
     id: 'implementerRoutine', group: 'Building', label: 'Implementing, routine', agentName: 'implementer-routine', primary: 'sonnet',
     covers: 'Small, well-specified tasks. Writes its own tests first',
-    purpose: 'Implements plan tasks labelled routine, test first: writes the failing test, then the minimal code to pass it.',
+    purpose: 'Implements `routine` plan tasks test first: the failing test, then the minimal code to pass it.',
   },
   {
     id: 'specCheck', group: 'Checking', label: 'Spec check', agentName: 'spec-checker', primary: 'sonnet',
     covers: 'Did the task build what the plan said?',
-    purpose: 'Checks that a finished task built exactly what its plan task and the design asked for — nothing missing, nothing extra.',
+    purpose: 'Checks a finished task against its plan task and the design: nothing missing, nothing extra.',
   },
   {
     id: 'codeQuality', group: 'Checking', label: 'Code quality review', agentName: 'code-quality-reviewer', primary: 'opus',
@@ -175,22 +175,22 @@ export const WORK_KINDS = [
   {
     id: 'uiReview', group: 'Checking', label: 'UI consistency review', agentName: 'ui-consistency-reviewer', primary: 'sonnet',
     covers: 'Current feature only',
-    purpose: 'Reviews only the feature currently being built — changed files plus the shared components and flows they touch — for duplicated components, diverging flows, departures from the approved mockup, and a missing `DESIGN.md` update.',
+    purpose: 'Reviews only the current feature (changed files plus the shared components and flows they touch) for duplicated components, diverging flows, departures from the approved mockup and a missing `DESIGN.md` update.',
   },
   {
     id: 'verification', group: 'Checking', label: 'Verification', agentName: 'verifier', primary: 'haiku',
     covers: 'Running tests, confirming they pass',
-    purpose: 'Runs the test suite and other checks and reports the real output before any work is called done.',
+    purpose: 'Runs the tests and other checks and reports the real output before any work counts as done.',
   },
   {
     id: 'gitChores', group: 'Chores', label: 'Git chores', agentName: 'git-chores', primary: 'haiku',
     covers: 'Diffs, commit messages, branches',
-    purpose: 'Handles git chores: reading diffs, writing commit messages, creating and cleaning up branches.',
+    purpose: 'Reads diffs, writes commit messages, creates and cleans up branches.',
   },
   {
     id: 'docs', group: 'Chores', label: 'Docs & rule updates', agentName: 'docs-updater', primary: 'haiku',
     covers: 'README, DESIGN.md, changelog',
-    purpose: 'Updates the README, `DESIGN.md` (if the project has one) and the changelog after a change lands.',
+    purpose: 'Updates the README, `DESIGN.md` (if any) and the changelog after a change lands.',
   },
 ];
 

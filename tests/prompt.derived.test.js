@@ -3,18 +3,18 @@ import { BUILTIN_RULES } from '../src/catalog.js';
 import { DERIVED_RULES } from '../src/catalog.js';
 import * as S from '../src/state.js';
 
-const section = (p, title) => p.split(/\n(?=## )/).find(s => s.startsWith(`## ${title}`)) ?? '';
-const agentLine = (p, name) => p.split('\n').find(l => l.startsWith(`- \`${name}\``)) ?? '';
+const section = (p, title) => p.split(/\n(?=##+ )/).find(s => s.replace(/^##+ (Step \d+: )?/, '').startsWith(title)) ?? '';
+const agentLine = (p, name) => p.split('\n').find(l => l.startsWith(`| \`${name}\``)) ?? '';
 
 test('strict accessibility becomes a UI rule and a ui reviewer check', () => {
   const p = buildPrompt(S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'strict'));
-  expect(section(p, 'UI rules')).toContain(DERIVED_RULES.a11y.rule);
+  expect(section(p, 'DESIGN.md')).toContain(DERIVED_RULES.a11y.rule);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.a11y.review);
 });
 
 test('both themes becomes a token rule and a ui reviewer check', () => {
   const p = buildPrompt(S.setAnswer(S.defaultState(), 'ui', 'theme', 'both'));
-  expect(section(p, 'UI rules')).toContain(DERIVED_RULES.themes.rule);
+  expect(section(p, 'DESIGN.md')).toContain(DERIVED_RULES.themes.rule);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.themes.review);
 });
 
@@ -28,7 +28,7 @@ test('languageCount splits on commas, semicolons, slashes, newlines and "and"', 
 
 test('two or more languages becomes a translation rule', () => {
   const p = buildPrompt(S.setAnswer(S.defaultState(), 'ui', 'languages', 'English and Spanish'));
-  expect(section(p, 'UI rules')).toContain(DERIVED_RULES.i18n.rule);
+  expect(section(p, 'DESIGN.md')).toContain(DERIVED_RULES.i18n.rule);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.i18n.review);
 });
 
@@ -48,9 +48,9 @@ test('personal data and payments become CLAUDE.md rules and code quality checks'
 const withTypes = (types, s = S.defaultState()) => types.reduce((st, t) => S.toggleMulti(st, 'platform', 'appTypes', t), s);
 
 test('terminal-only projects get the terminal preface for their kind; with web they do not', () => {
-  expect(section(buildPrompt(withTypes(['cli'])), 'UI rules')).toContain(DERIVED_RULES.terminal.cli);
-  expect(section(buildPrompt(withTypes(['tui'])), 'UI rules')).toContain(DERIVED_RULES.terminal.tui);
-  expect(section(buildPrompt(withTypes(['cli', 'tui'])), 'UI rules')).toContain(DERIVED_RULES.terminal.both);
+  expect(section(buildPrompt(withTypes(['cli'])), 'DESIGN.md')).toContain(DERIVED_RULES.terminal.cli);
+  expect(section(buildPrompt(withTypes(['tui'])), 'DESIGN.md')).toContain(DERIVED_RULES.terminal.tui);
+  expect(section(buildPrompt(withTypes(['cli', 'tui'])), 'DESIGN.md')).toContain(DERIVED_RULES.terminal.both);
   const p = buildPrompt(withTypes(['cli', 'web']));
   for (const t of Object.values(DERIVED_RULES.terminal)) expect(p).not.toContain(t);
 });
@@ -59,12 +59,12 @@ test('terminal-only apps follow the terminal colors and drop theme and reach ans
   let s = S.setAnswer(S.defaultState(), 'ui', 'theme', 'both');
   s = S.setAnswer(s, 'platform', 'reach', 'internet');
   const p = buildPrompt(withTypes(['cli'], s));
-  expect(section(p, 'UI rules')).toContain(DERIVED_RULES.termColors.rule);
+  expect(section(p, 'DESIGN.md')).toContain(DERIVED_RULES.termColors.rule);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.termColors.review);
   expect(p).not.toContain(DERIVED_RULES.themes.rule);
   expect(p).not.toContain('- Light or dark');
   expect(p).not.toContain('- Who can reach it');
-  expect(section(p, 'UI rules')).toContain('leave out what a terminal cannot show');
+  expect(section(p, 'DESIGN.md')).toContain('leave out what a terminal cannot show');
   // With a web app in the mix, both answers count again.
   const web = buildPrompt(withTypes(['cli', 'web'], s));
   expect(web).toContain(DERIVED_RULES.themes.rule);
@@ -82,7 +82,7 @@ test('strict accessibility has a terminal version for terminal-only apps', () =>
 test('a terminal UI gets the screen-size rule, even next to a web app', () => {
   for (const types of [['tui'], ['tui', 'web']]) {
     const p = buildPrompt(withTypes(types));
-    expect(section(p, 'UI rules')).toContain(DERIVED_RULES.tui.rule);
+    expect(section(p, 'DESIGN.md')).toContain(DERIVED_RULES.tui.rule);
     expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.tui.review);
   }
   expect(buildPrompt(withTypes(['cli']))).not.toContain(DERIVED_RULES.tui.rule);
@@ -120,8 +120,8 @@ test('neutral answers add nothing', () => {
 test('derived UI rules count even when every built-in rule is off', () => {
   let s = S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'strict');
   for (const id of Object.keys(s.ui.builtins)) s = S.setBuiltinRule(s, id, false);
-  const ui = section(buildPrompt(s), 'UI rules');
-  expect(ui).toContain('Every feature must follow these rules.');
+  const ui = section(buildPrompt(s), 'DESIGN.md');
+  expect(ui).toContain('Every feature must follow these rules:');
   expect(ui).toContain(DERIVED_RULES.a11y.rule);
   expect(ui).not.toContain('No UI rules were chosen');
 });
@@ -137,7 +137,7 @@ test('reviewer checks are dropped when the ui reviewer is off, but the UI rule s
 test('UI kit rule is on by default and the ui reviewer checks against it', () => {
   const kit = BUILTIN_RULES.find(r => r.id === 'uiKit');
   const p = buildPrompt(S.defaultState());
-  expect(section(p, 'UI rules')).toContain(kit.promptText);
+  expect(section(p, 'DESIGN.md')).toContain(kit.promptText);
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(kit.review);
   const off = buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiKit', false));
   expect(off).not.toContain(kit.promptText);
