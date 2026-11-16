@@ -220,17 +220,38 @@ function plugins(state) {
 
 // The files, each a `### file` section within the Files step, in the order they are created.
 
+// Test first, but cheap: one red-green cycle per plan task, narrow quiet runs, and no test logs in the main conversation.
+function testingRules(state) {
+  const models = has(state, 'models');
+  return [
+    '- Testing: test first, in one cycle per plan task.',
+    "  - Batch: write all of a task's tests in one pass (happy path, edge cases, error states), run them once to see them fail, then write the code until they all pass. Never cycle one test at a time; this overrides any skill or plugin that says to.",
+    '  - Interfaces: the plan gives each task its exact function signatures, input and output types, and the cases to test. Tests and code are written against them, never against guesses.',
+    "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite then.",
+    '  - Full suite: once per feature, when all its tasks are done' + (models ? ', by `verifier`.' : '.') + ' Never once per task.',
+    models
+      ? '  - Output: tests run in the agents, never in the main conversation. An agent reports pass, or only the failing tests with their errors; never a full log.'
+      : '  - Output: run tests in a subagent, or filter the output, so that only pass, or the failing tests with their errors, reaches the main conversation; never a full log.',
+    '  - Commands: record here the exact command for one test file with minimal output, and the one for the full suite.',
+    '  - Test pattern: ' + (isExisting(state)
+      ? 'name here one existing test file that shows the setup, mocks and fixtures as the canonical one.'
+      : 'once the first test file exists, name it here as the canonical one.') +
+      ' New tests copy its setup, mocks and fixtures; do not read other test files for reference.',
+  ];
+}
+
 function claudeMd(state) {
   const workflow = has(state, 'project'), ui = has(state, 'ui'), models = has(state, 'models');
   const data = derivedRules(state).data;
   return ['CLAUDE.md', [
-    'At the project root. Every later session follows it. It contains:',
+    'At the project root. Every later session follows it. Keep it concise and under 200 lines: short rules, no long explanations. Detail that outgrows it goes into its own file, linked from here. It contains:',
     '',
     ...(workflow || has(state, 'platform')
       ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
       : []),
     ...(workflow ? [
-      '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved.',
+      '- Workflow: brainstorm, design, plan, test-first implementation, review. Nothing is implemented before its design and plan are approved.',
+      ...testingRules(state),
     ] : []),
     ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`] : []),
     ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. Never add or change a term without the user's approval: show the term and its description first, and write it only once they confirm it (they may reword it).`] : []),
