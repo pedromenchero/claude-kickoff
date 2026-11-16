@@ -8,7 +8,7 @@ A single static page that turns a few plain-language answers into **one prompt**
 - `DESIGN.md`: the design rules, in the DESIGN.md format that tools like Impeccable read. The first approved mockup fills it in, and later features add to it.
 - a **UI kit** page: the first approved mockup also produces one page or screen that shows every token and base component, and features build from it.
 
-Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. A CLI-only project has its UI rules applied to terminal output.
+Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. Terminal apps (CLI, Terminal UI) skip the questions that don't fit them (who can reach it, light or dark) and get terminal versions of the rules instead; a Terminal UI also gets a screen-size rule, and a CLI-only app has no UI kit page.
 
 **Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills `DESIGN.md` and the UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the test-first workflow), *Where it runs*, *Look and rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
 

@@ -89,11 +89,31 @@ test('app types and reach carry an icon next to each label', () => {
     const buttons = [...byLabel(root, label).querySelectorAll('button')];
     expect(buttons.every(b => b.querySelector('svg.icon[aria-hidden=true]'))).toBe(true);
   }
-  expect([...byLabel(root, 'What kind of app?').querySelectorAll('button')].map(b => b.textContent)).toEqual(['Web', 'Desktop', 'CLI', 'Mobile']);
+  expect([...byLabel(root, 'What kind of app?').querySelectorAll('button')].map(b => b.textContent)).toEqual(['Web', 'Desktop', 'CLI', 'Terminal UI', 'Mobile']);
 });
 
 test('the tiny pictures never reuse page class names like bar or btn', () => {
   const root = rules(createStore(defaultState()));
   const used = [...root.querySelectorAll('.mini *')].flatMap(e => [...e.classList]);
   for (const page of ['bar', 'btn', 'card', 'chip', 'tile', 'step']) expect(used).not.toContain(page);
+});
+
+test('terminal-only apps skip "who can reach it?" and the light or dark choice', () => {
+  const store = createStore(defaultState()); const root = live(platform, store);
+  const app = t => [...byLabel(root(), 'What kind of app?').querySelectorAll('button')].find(b => b.textContent === t).click();
+  app('Terminal UI');
+  expect(byLabel(root(), 'Who can reach it?')).toBeNull();
+  expect(byLabel(root(), 'Which systems should it run on?')).not.toBeNull();
+  expect(byLabel(rules(store), 'Light or dark?')).toBeNull();
+  app('Web');
+  expect(byLabel(root(), 'Who can reach it?')).not.toBeNull();
+  expect(byLabel(rules(store), 'Light or dark?')).not.toBeNull();
+});
+
+test('the UI kit rule is not offered for a CLI-only app, but is for a terminal UI', () => {
+  const titles = s => [...rules(createStore(s)).querySelectorAll('.rule .t')].map(t => t.textContent);
+  const withTypes = types => ({ ...defaultState(), platform: { ...defaultState().platform, appTypes: types } });
+  expect(titles(withTypes(['cli']))).not.toContain('UI kit page');
+  expect(titles(withTypes(['tui']))).toContain('UI kit page');
+  expect(titles(withTypes(['cli', 'web']))).toContain('UI kit page');
 });

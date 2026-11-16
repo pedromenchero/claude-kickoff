@@ -12,7 +12,7 @@ export const OPTIONS = {
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
   theme: opts([['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']]),
   accessibility: opts([['basic', 'Basic'], ['strict', 'Strict (screen readers, keyboard-only)']]),
-  appTypes: opts([['web', 'Web'], ['desktop', 'Desktop'], ['cli', 'CLI'], ['mobile', 'Mobile']]),
+  appTypes: opts([['web', 'Web'], ['desktop', 'Desktop'], ['cli', 'CLI'], ['tui', 'Terminal UI'], ['mobile', 'Mobile']]),
   os: opts([['linux', 'Linux'], ['macos', 'macOS'], ['windows', 'Windows'], ['ios', 'iOS'], ['android', 'Android']]),
   reach: opts([['local', 'Only this computer'], ['lan', 'My local network'], ['internet', 'Public internet']]),
   offline: opts([['no', 'No'], ['sometimes', 'Sometimes'], ['must', 'Must']]),
@@ -42,6 +42,8 @@ export const BUILTIN_RULES = [
     promptText: 'The first approved mockup also produces a UI kit: one page or screen in the app that shows every visual token and base component (buttons, inputs, cards, dialogs and the like) in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
     existingPromptText: 'Build a UI kit from the existing UI: one page or screen in the app that shows every visual token and base component in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
     review: 'Also checks that the feature uses the UI kit components and that any new component was added to the UI kit.',
+    // A CLI has no components to show on one screen, so the rule is left out for CLI-only apps.
+    notFor: ['cli'],
   },
   {
     id: 'reuseFirst',
@@ -92,8 +94,33 @@ export const DERIVED_RULES = {
     rule: 'Payments go through a payment provider; never store or log card details.',
     review: 'Also checks that payments go through the provider and card details are never stored or logged.',
   },
-  cliOnly: "This is a terminal app: \"UI\" means its commands, flags, output and messages, and a mockup is a sample terminal session.",
+  // Terminal apps have no light or dark choice: they follow the terminal's own colors.
+  termColors: {
+    rule: "Colors follow the terminal's own palette and stay readable on light and dark backgrounds; color is never the only signal, and setting `NO_COLOR` turns it off.",
+    review: 'Also checks the changed output on light and dark terminal backgrounds and with `NO_COLOR` set.',
+  },
+  // Strict accessibility for a terminal app: keyboard-only is a given, screen readers are not.
+  a11yTerminal: {
+    rule: 'Works with a screen reader: meaning never depends on color or screen position alone, and status and progress are also written as plain text.',
+    review: 'Also checks the changed commands or screens for meaning carried only by color or position.',
+  },
+  tui: {
+    rule: 'Every full-screen view works in an 80×24 terminal, redraws when the terminal is resized, and shows its key bindings.',
+    review: 'Also checks the changed screens at 80×24, after a resize, and that their key bindings are shown.',
+  },
+  // What "UI" means for a terminal-only app, by the terminal app types chosen.
+  terminal: {
+    cli: 'This is a terminal app: "UI" means its commands, flags, output and messages, and a mockup is a sample terminal session.',
+    tui: 'This is a full-screen terminal app: "UI" means its screens, panes, key bindings and messages, and a mockup is a text drawing of a screen at a set terminal size.',
+    both: 'This is a terminal app with commands and a full-screen mode: "UI" means its commands, flags, output, screens, key bindings and messages, and a mockup is a sample terminal session or a text drawing of a screen.',
+  },
 };
+
+// Terminal app types: a CLI (commands and printed output) and a terminal UI (a full-screen app inside the terminal).
+export const TERMINAL_TYPES = ['cli', 'tui'];
+export const isTerminalOnly = appTypes => appTypes.length > 0 && appTypes.every(t => TERMINAL_TYPES.includes(t));
+// A built-in rule with `notFor` is left out when every chosen app type is in that list.
+export const ruleApplies = (rule, appTypes) => !(rule.notFor && appTypes.length && appTypes.every(t => rule.notFor.includes(t)));
 
 export const WORK_KINDS = [
   {
@@ -155,12 +182,12 @@ export const PRESETS = {
   },
 };
 
-// Systems that make sense for the chosen app types: desktop and CLI apps run on desktop
+// Systems that make sense for the chosen app types: desktop and terminal apps run on desktop
 // systems, mobile apps on phones, and a web app alone needs none. No app type yet → all.
 export function osFor(appTypes) {
   if (!appTypes.length) return OPTIONS.os;
   const wanted = [
-    ...(appTypes.includes('desktop') || appTypes.includes('cli') ? ['linux', 'macos', 'windows'] : []),
+    ...(['desktop', ...TERMINAL_TYPES].some(t => appTypes.includes(t)) ? ['linux', 'macos', 'windows'] : []),
     ...(appTypes.includes('mobile') ? ['ios', 'android'] : []),
   ];
   return OPTIONS.os.filter(o => wanted.includes(o.value));

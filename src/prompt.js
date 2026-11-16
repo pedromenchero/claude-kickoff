@@ -1,5 +1,5 @@
 // buildPrompt(state) — a pure, deterministic function of the answers.
-import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES } from './catalog.js';
+import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, isTerminalOnly, ruleApplies } from './catalog.js';
 import { getModel } from './models.js';
 import { defaultState } from './state.js';
 
@@ -24,6 +24,21 @@ const ALL_PARTS = ['project', 'platform', 'ui', 'models'];
 export const includesPart = (state, part) => (isExisting(state) ? state.project.parts : ALL_PARTS).includes(part);
 const has = includesPart;
 
+// The chosen app types; none when the "Where it runs" step is left out.
+const appTypesOf = state => (has(state, 'platform') ? state.platform.appTypes : []);
+// Only terminal apps (CLI and/or terminal UI): no light or dark choice and no "who can reach it".
+export const terminalOnly = state => isTerminalOnly(appTypesOf(state));
+// Built-in UI rules that fit the chosen app types.
+export const applicableRules = state => BUILTIN_RULES.filter(r => ruleApplies(r, appTypesOf(state)));
+const ruleOn = (state, id) => state.ui.builtins[id] && applicableRules(state).some(r => r.id === id);
+
+// What "UI" means for a terminal-only app, or null.
+function terminalNote(state) {
+  if (!terminalOnly(state)) return null;
+  const types = appTypesOf(state);
+  return DERIVED_RULES.terminal[types.length > 1 ? 'both' : types[0]];
+}
+
 // How many languages a free-text answer names ("English, Spanish and French" → 3).
 export function languageCount(text) {
   return (text ?? '').split(/[,;/\n]|\band\b/i).map(t => t.trim()).filter(Boolean).length;
@@ -37,15 +52,17 @@ export function derivedRules(state) {
   const f = has(state, 'platform') ? state.platform : defaultState().platform;
   const ui = [], data = [], review = { uiReview: [], codeQuality: [] };
   const add = (r, list, agent) => { list.push(r.rule); review[agent].push(r.review); };
-  if (p.accessibility === 'strict') add(DERIVED_RULES.a11y, ui, 'uiReview');
-  if (p.theme === 'both') add(DERIVED_RULES.themes, ui, 'uiReview');
+  const terminal = terminalOnly(state);
+  if (p.accessibility === 'strict') add(terminal ? DERIVED_RULES.a11yTerminal : DERIVED_RULES.a11y, ui, 'uiReview');
+  if (terminal) add(DERIVED_RULES.termColors, ui, 'uiReview');
+  else if (p.theme === 'both') add(DERIVED_RULES.themes, ui, 'uiReview');
+  if (f.appTypes.includes('tui')) add(DERIVED_RULES.tui, ui, 'uiReview');
   if (languageCount(p.languages) >= 2) add(DERIVED_RULES.i18n, ui, 'uiReview');
   if (f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'codeQuality');
   if (f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'codeQuality');
   const kit = BUILTIN_RULES.find(r => r.id === 'uiKit');
-  if (state.ui.builtins.uiKit) review.uiReview.unshift(kit.review);
-  const cliOnly = f.appTypes.length === 1 && f.appTypes[0] === 'cli';
-  return { ui, data, review, cliOnly };
+  if (ruleOn(state, 'uiKit')) review.uiReview.unshift(kit.review);
+  return { ui, data, review, terminal: terminalNote(state) };
 }
 
 function partsPhrase(state) {
@@ -99,7 +116,7 @@ function whereItRuns(state) {
   const lines = [
     ...bullet('App type', labelsOf('appTypes', p.appTypes)),
     ...bullet('Operating systems', labelsOf('os', p.os)),
-    ...bullet('Who can reach it', one('reach')),
+    ...bullet('Who can reach it', !terminalOnly(state) && one('reach')),
     ...bullet('User accounts', one('accounts')),
     ...bullet('Expected size', one('scale')),
     ...bullet('Works offline', one('offline')),
@@ -200,7 +217,7 @@ function lookAndFeel(state) {
   const feel = u.feel === 'other' ? u.feelOther : u.feel && labelOf('feel', u.feel);
   const lines = [
     ...bullet('How it should feel', feel),
-    ...bullet('Light or dark', u.theme && labelOf('theme', u.theme)),
+    ...bullet('Light or dark', !terminalOnly(state) && u.theme && labelOf('theme', u.theme)),
     ...bullet('Interface languages', u.languages),
     ...bullet('Accessibility', u.accessibility && labelOf('accessibility', u.accessibility)),
   ];
@@ -212,14 +229,15 @@ function uiRules(state) {
   const existing = isExisting(state);
   const derived = derivedRules(state);
   const rules = [
-    ...BUILTIN_RULES.filter(r => state.ui.builtins[r.id])
+    ...applicableRules(state).filter(r => state.ui.builtins[r.id])
       .flatMap(r => bullet('', existing && r.existingPromptText ? r.existingPromptText : r.promptText)),
     ...state.ui.custom.filter(r => r.enabled).flatMap(r => bullet('', r.text)),
     ...derived.ui.flatMap(r => bullet('', r)),
   ];
   const format = 'in the DESIGN.md format: YAML frontmatter holding the design tokens (colors, typography, rounded, spacing, components), ' +
     "then these sections in this order — Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts — " +
-    'and a last `## Flows` section for how common tasks work.';
+    'and a last `## Flows` section for how common tasks work.' +
+    (derived.terminal ? ' For this terminal app, leave out what a terminal cannot show (typography, rounded corners, elevation, shapes) and describe output formats, key bindings and messages under Components and Flows.' : '');
   const file = [
     existing
       ? `Create \`${UI_RULES_FILE}\` at the project root as an inventory of the existing UI, ${format} Fill it in from the code and leave out a section that does not apply. ` +
@@ -232,7 +250,7 @@ function uiRules(state) {
     '## UI rules',
     '',
     ...lookAndFeel(state),
-    ...(derived.cliOnly ? [DERIVED_RULES.cliOnly, ''] : []),
+    ...(derived.terminal ? [derived.terminal, ''] : []),
     ...(rules.length ? ['Every feature must follow these rules.', '', ...rules] : [`No UI rules were chosen; still create \`${UI_RULES_FILE}\`.`]),
     '',
     file,

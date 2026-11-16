@@ -45,11 +45,63 @@ test('personal data and payments become CLAUDE.md rules and code quality checks'
   expect(cq).toContain(DERIVED_RULES.payments.review);
 });
 
-test('CLI-only projects get the terminal preface; CLI plus web does not', () => {
-  const cli = S.toggleMulti(S.defaultState(), 'platform', 'appTypes', 'cli');
-  expect(section(buildPrompt(cli), 'UI rules')).toContain(DERIVED_RULES.cliOnly);
-  const both = S.toggleMulti(cli, 'platform', 'appTypes', 'web');
-  expect(buildPrompt(both)).not.toContain(DERIVED_RULES.cliOnly);
+const withTypes = (types, s = S.defaultState()) => types.reduce((st, t) => S.toggleMulti(st, 'platform', 'appTypes', t), s);
+
+test('terminal-only projects get the terminal preface for their kind; with web they do not', () => {
+  expect(section(buildPrompt(withTypes(['cli'])), 'UI rules')).toContain(DERIVED_RULES.terminal.cli);
+  expect(section(buildPrompt(withTypes(['tui'])), 'UI rules')).toContain(DERIVED_RULES.terminal.tui);
+  expect(section(buildPrompt(withTypes(['cli', 'tui'])), 'UI rules')).toContain(DERIVED_RULES.terminal.both);
+  const p = buildPrompt(withTypes(['cli', 'web']));
+  for (const t of Object.values(DERIVED_RULES.terminal)) expect(p).not.toContain(t);
+});
+
+test('terminal-only apps follow the terminal colors and drop theme and reach answers', () => {
+  let s = S.setAnswer(S.defaultState(), 'ui', 'theme', 'both');
+  s = S.setAnswer(s, 'platform', 'reach', 'internet');
+  const p = buildPrompt(withTypes(['cli'], s));
+  expect(section(p, 'UI rules')).toContain(DERIVED_RULES.termColors.rule);
+  expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.termColors.review);
+  expect(p).not.toContain(DERIVED_RULES.themes.rule);
+  expect(p).not.toContain('- Light or dark');
+  expect(p).not.toContain('- Who can reach it');
+  expect(section(p, 'UI rules')).toContain('leave out what a terminal cannot show');
+  // With a web app in the mix, both answers count again.
+  const web = buildPrompt(withTypes(['cli', 'web'], s));
+  expect(web).toContain(DERIVED_RULES.themes.rule);
+  expect(web).toContain('- Who can reach it: Public internet');
+  expect(web).not.toContain(DERIVED_RULES.termColors.rule);
+});
+
+test('strict accessibility has a terminal version for terminal-only apps', () => {
+  const s = S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'strict');
+  const p = buildPrompt(withTypes(['tui'], s));
+  expect(p).toContain(DERIVED_RULES.a11yTerminal.rule);
+  expect(p).not.toContain(DERIVED_RULES.a11y.rule);
+});
+
+test('a terminal UI gets the screen-size rule, even next to a web app', () => {
+  for (const types of [['tui'], ['tui', 'web']]) {
+    const p = buildPrompt(withTypes(types));
+    expect(section(p, 'UI rules')).toContain(DERIVED_RULES.tui.rule);
+    expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.tui.review);
+  }
+  expect(buildPrompt(withTypes(['cli']))).not.toContain(DERIVED_RULES.tui.rule);
+});
+
+test('a CLI-only app leaves out the UI kit rule and its review check', () => {
+  const kit = BUILTIN_RULES.find(r => r.id === 'uiKit');
+  const p = buildPrompt(withTypes(['cli']));
+  expect(p).not.toContain(kit.promptText);
+  expect(p).not.toContain(kit.review);
+  expect(buildPrompt(withTypes(['tui']))).toContain(kit.promptText);
+});
+
+test('app type answers are ignored when the "Where it runs" step is left out', () => {
+  let s = withTypes(['cli'], S.setAnswer(S.defaultState(), 'project', 'kind', 'existing'));
+  s = S.setAnswer(s, 'project', 'parts', ['ui']);
+  const p = buildPrompt(s);
+  expect(p).not.toContain(DERIVED_RULES.terminal.cli);
+  expect(p).toContain(BUILTIN_RULES.find(r => r.id === 'uiKit').existingPromptText);
 });
 
 test('neutral answers add nothing', () => {

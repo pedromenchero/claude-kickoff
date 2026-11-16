@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { stepHeader, binders, groupCard, radioGroup } from './fields.js';
-import { BUILTIN_RULES, OPTIONS } from '../catalog.js';
+import { OPTIONS } from '../catalog.js';
+import { terminalOnly, applicableRules } from '../prompt.js';
 import { setBuiltinRule, addCustomRule, updateCustomRule, removeCustomRule, moveCustomRule } from '../state.js';
 
 const toggle = (label, on, onClick) =>
@@ -28,7 +29,7 @@ export function render(store, pos) {
   const redraw = fn => store.update(fn, { rerender: true });
 
   const builtinCard = h('div', { class: 'card' },
-    ...BUILTIN_RULES.map(r => h('div', { class: 'rule' },
+    ...applicableRules(store.get()).map(r => h('div', { class: 'rule' },
       h('div', { class: 'body' }, h('div', { class: 't' }, r.title), h('div', { class: 'd' }, r.description)),
       toggle(r.title, builtins[r.id], () => redraw(s => setBuiltinRule(s, r.id, !s.ui.builtins[r.id]))))));
 
@@ -56,9 +57,11 @@ export function render(store, pos) {
 
   const { single, text, pick } = binders(store, 'ui');
   const { feel } = store.get().ui;
+  const terminal = terminalOnly(store.get());
 
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into CLAUDE.md; add your own rules at the end.'),
+    ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into CLAUDE.md; add your own rules at the end.' +
+      (terminal ? " A terminal app follows the terminal's own colors, so there is no light or dark choice." : '')),
     groupCard(
       h('div', { class: 'card' },
         h('p', { class: 'q' }, 'How should it feel?'),
@@ -67,7 +70,7 @@ export function render(store, pos) {
           content: o => [mini(o.value), h('span', { class: 't' }, o.label)],
         })),
       feel === 'other' && text('feelOther', 'Describe the feel', { placeholder: 'e.g. retro terminal, warm and bookish' }),
-      h('div', { class: 'card' },
+      !terminal && h('div', { class: 'card' },
         h('p', { class: 'q' }, 'Light or dark?'),
         radioGroup({
           label: 'Light or dark?', className: 'feel-tiles theme-tiles', options: OPTIONS.theme, selected: store.get().ui.theme, onPick: pick('theme'),
