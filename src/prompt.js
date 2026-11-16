@@ -221,8 +221,8 @@ function testingRules(state) {
     '- Testing: test first, in one cycle per plan task.',
     "  - Batch: write all of a task's tests in one pass (happy path, edge cases, error states), run them once to see them fail, then write the code until they all pass. Never cycle one test at a time; this overrides any skill or plugin that says to.",
     '  - Interfaces: the plan gives each task its exact function signatures, input and output types, and the cases to test. Tests and code are written against them, never against guesses.',
-    "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite then.",
-    '  - Full suite: once per feature, when all its tasks are done' + (models ? ', by `verifier`.' : '.') + ' Never once per task.',
+    "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.",
+    '  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done' + (models ? ', by `verifier`.' : '.') + ' Never once per task.',
     models
       ? '  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.'
       : '  - Output: run tests in a subagent, or filter the output, so that only pass, or the failing tests with their errors, reaches the main conversation; never a full log.',

@@ -15,8 +15,8 @@ test('testing rules keep test-first but batch each task into one red-green cycle
 
 test('testing rules: one test file with quiet output during a task, the full suite once per feature', () => {
   const t = testing(buildPrompt(S.defaultState()));
-  expect(t).toContain("  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite then.");
-  expect(t).toContain('  - Full suite: once per feature, when all its tasks are done, by `verifier`. Never once per task.');
+  expect(t).toContain("  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.");
+  expect(t).toContain('  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done, by `verifier`. Never once per task.');
   expect(t).toContain('  - Commands: record here the exact command for one test file with minimal output, and the one for the full suite.');
 });
 
@@ -40,7 +40,7 @@ test('existing project: the canonical test file is picked from the tests already
 
 test('without Models: no named agents in the testing rules; output is filtered instead', () => {
   const t = testing(buildPrompt(only('project')));
-  expect(t).toContain('  - Full suite: once per feature, when all its tasks are done. Never once per task.');
+  expect(t).toContain('  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done. Never once per task.');
   expect(t).not.toContain('verifier');
   expect(t).toContain('  - Output: run tests in a subagent, or filter the output, so that only pass, or the failing tests with their errors, reaches the main conversation; never a full log.');
 });
@@ -51,8 +51,8 @@ test('without the workflow there are no testing rules', () => {
 
 test('agents: implementers batch their tests and report briefly; the verifier runs the full suite once', () => {
   const p = buildPrompt(S.defaultState());
-  expect(p).toMatch(/^\| `implementer-complex` \| .* \| Implements `complex` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them\. Runs only the task's test files and reports a short summary, never test output\. \|$/m);
-  expect(p).toMatch(/^\| `implementer-routine` \| .* \| Implements `routine` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them\. Runs only the task's test files and reports a short summary, never test output\. \|$/m);
+  expect(p).toMatch(/^\| `implementer-complex` \| .* \| Implements `complex` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them\. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output\. \|$/m);
+  expect(p).toMatch(/^\| `implementer-routine` \| .* \| Implements `routine` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them\. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output\. \|$/m);
   expect(p).toMatch(/^\| `verifier` \| .* \| Runs the full test suite and the project's other checks \(lint, types, build\) once per feature, before it counts as done, and reports pass, or only the failures with their errors\. \|$/m);
 });
 

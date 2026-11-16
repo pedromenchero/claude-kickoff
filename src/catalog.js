@@ -153,12 +153,12 @@ export const WORK_KINDS = [
   {
     id: 'implementerComplex', group: 'Building', label: 'Implementing, complex', agentName: 'implementer-complex', primary: 'opus',
     covers: 'Tasks the plan marks as hard. Writes its own tests first',
-    purpose: "Implements `complex` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them. Runs only the task's test files and reports a short summary, never test output.",
+    purpose: "Implements `complex` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output.",
   },
   {
     id: 'implementerRoutine', group: 'Building', label: 'Implementing, routine', agentName: 'implementer-routine', primary: 'sonnet',
     covers: 'Small, well-specified tasks. Writes its own tests first',
-    purpose: "Implements `routine` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them. Runs only the task's test files and reports a short summary, never test output.",
+    purpose: "Implements `routine` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output.",
   },
   {
     id: 'specCheck', group: 'Checking', label: 'Spec check', agentName: 'spec-checker', primary: 'sonnet',
