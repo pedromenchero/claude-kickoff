@@ -55,7 +55,6 @@ test('Recommendations come just before the prompt, which is the last step', () =
   const { root } = mount(existingWith(['project']));
   next(root); next(root);
   expect(root.querySelector('h1').textContent).toBe('Recommended plugins (optional)');
-  expect(root.querySelector('.app').classList.contains('with-preview')).toBe(false);
   next(root);
   expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
   expect(eyebrow(root)).toBe('Step 7 of 7');

@@ -37,7 +37,7 @@ function tipCard(tip) {
       h('p', { class: 'q' }, tip.name),
       copyButton({ label: 'Copy', text: () => tip.commands.join('\n'), target: () => pre })),
     h('p', { class: 'hint' }, tip.what, ' ', h('a', { href: tip.repo, target: '_blank', rel: 'noopener' }, 'Project page')),
-    consoleWindow(pre, null, 'claude code'));
+    consoleWindow(pre, 'claude code'));
 }
 
 const tipGroup = g => h('div', { class: 'tip-group', 'data-tip-group': g.id },

@@ -6,8 +6,7 @@ import { render as rulesStep } from './step-rules.js';
 import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
 import { render as tipsStep } from './step-tips.js';
-import { includesPart, buildPrompt } from '../prompt.js';
-import { fillPrompt, consoleWindow } from './prompt-view.js';
+import { includesPart } from '../prompt.js';
 
 // A step with a `part` is greyed out and skipped when an existing project leaves that part out.
 export const STEPS = [
@@ -16,35 +15,21 @@ export const STEPS = [
   { id: 'platform', title: 'Where it runs', render: platformStep, part: 'platform' },
   { id: 'rules', title: 'Look and rules', render: rulesStep, part: 'ui' },
   { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
-  { id: 'tips', title: 'Recommendations', render: tipsStep, preview: false },
-  { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions, preview: false },
+  { id: 'tips', title: 'Recommendations', render: tipsStep },
+  { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions },
 ];
 
 export function mountWizard(root, store, steps = STEPS) {
   const rail = h('ol', { class: 'rail' });
   const content = h('main', { class: 'content', id: 'content' });
   const bar = h('div', { class: 'bar' });
-  // The prompt as it stands, beside the questions; each answer shows up in it as it is given.
-  const live = h('pre', { class: 'prompt', 'aria-label': 'Prompt so far' });
-  const preview = h('aside', { class: 'preview', 'aria-label': 'Prompt so far: each answer shows up here as you give it' },
-    consoleWindow(live, 'live'));
   const app = h('div', { class: 'app' },
     h('aside', { class: 'side' },
       h('div', { class: 'brand' }, 'kick', h('span', {}, 'off')),
       h('p', { class: 'tag' }, 'Set the rules before the first line of code.'),
       h('nav', { 'aria-label': 'Steps' }, rail)),
-    content,
-    preview);
+    content);
   root.replaceChildren(app, bar);
-
-  let shown = null;
-  function updatePreview() {
-    const text = buildPrompt(store.get()) || 'Nothing to set up yet. Pick at least one part on the Start step.';
-    if (text === shown) return;
-    const first = fillPrompt(live, text, shown);
-    shown = text;
-    if (first) live.scrollTop = Math.max(0, first.offsetTop - live.clientHeight / 3);
-  }
 
   const skipped = s => s.part && !includesPart(store.get(), s.part);
   const inFlow = () => steps.filter(s => !skipped(s));
@@ -61,7 +46,6 @@ export function mountWizard(root, store, steps = STEPS) {
   function draw() {
     const step = current();
     const at = steps.indexOf(step);
-    app.classList.toggle('with-preview', step.preview !== false);
     rail.replaceChildren(...steps.map((s, i) => h('li', { class: skipped(s) ? 'skipped' : i < at ? 'past' : i === at ? 'on' : '' },
       h('button', {
         type: 'button', 'aria-current': s === step ? 'step' : null, disabled: skipped(s),
@@ -89,7 +73,6 @@ export function mountWizard(root, store, steps = STEPS) {
       right);
   }
 
-  store.subscribe((_, { rerender }) => { if (rerender) draw(); updatePreview(); });
+  store.subscribe((_, { rerender }) => { if (rerender) draw(); });
   draw();
-  updatePreview();
 }
