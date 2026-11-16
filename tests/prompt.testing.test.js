@@ -29,12 +29,12 @@ test('testing rules: plans fix the interfaces, and one canonical test file sets 
 
 test('test output stays out of the main conversation', () => {
   const t = testing(buildPrompt(S.defaultState()));
-  expect(t).toContain('  - Output: tests run in the agents, never in the main conversation. An agent reports pass, or only the failing tests with their errors; never a full log.');
+  expect(t).toContain('  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.');
 });
 
 test('existing project: the canonical test file is picked from the tests already there', () => {
   const t = testing(buildPrompt(existing()));
-  expect(t).toContain('  - Test pattern: name here one existing test file that shows the setup, mocks and fixtures as the canonical one.');
+  expect(t).toContain('  - Test pattern: name here one existing test file that shows the setup, mocks and fixtures as the canonical one; with no tests yet, the first one written.');
   expect(t).not.toContain('once the first test file exists');
 });
 
@@ -53,7 +53,7 @@ test('agents: implementers batch their tests and report briefly; the verifier ru
   const p = buildPrompt(S.defaultState());
   expect(p).toMatch(/^\| `implementer-complex` \| .* \| Implements `complex` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them\. Runs only the task's test files and reports a short summary, never test output\. \|$/m);
   expect(p).toMatch(/^\| `implementer-routine` \| .* \| Implements `routine` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them\. Runs only the task's test files and reports a short summary, never test output\. \|$/m);
-  expect(p).toMatch(/^\| `verifier` \| .* \| Runs the full test suite and the other checks once per feature, before it counts as done, and reports pass, or only the failures with their errors\. \|$/m);
+  expect(p).toMatch(/^\| `verifier` \| .* \| Runs the full test suite and the project's other checks \(lint, types, build\) once per feature, before it counts as done, and reports pass, or only the failures with their errors\. \|$/m);
 });
 
 test('the old one-test-at-a-time wording is gone', () => {
@@ -66,4 +66,12 @@ test('CLAUDE.md is kept concise, under 200 lines', () => {
   for (const state of [S.defaultState(), existing(), only('models')]) {
     expect(buildPrompt(state)).toContain('Keep it concise and under 200 lines: short rules, no long explanations. Detail that outgrows it goes into its own file, linked from here.');
   }
+});
+
+test('reviews run once per feature, like the full suite, and the plan (not a planner) labels tasks', () => {
+  const p = buildPrompt(S.defaultState());
+  expect(p).toContain('- Planning: the plan labels every task `complex` or `routine`;');
+  expect(p).toMatch(/^\| `spec-checker` \| .* \| Checks a finished feature against its plan and the design: nothing missing, nothing extra\. \|$/m);
+  expect(p).toMatch(/^\| `code-quality-reviewer` \| .* \| Reviews a finished feature's whole diff for correctness, clarity, test quality and maintainability\. \|$/m);
+  expect(p).not.toMatch(/finished task|No check runs twice|planner/);
 });

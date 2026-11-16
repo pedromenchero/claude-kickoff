@@ -81,7 +81,7 @@ test('Project without Models: no named-agent integration', () => {
   const p = buildPrompt(only('project', 'ui'));
   expect(p).toContain('Workflow: brainstorm');
   expect(p).not.toContain('implementer-complex');
-  expect(p).not.toContain('Planning: the planner labels');
+  expect(p).not.toContain('Planning: the plan labels');
   expect(p).not.toContain('- Execution:');
   expect(p).toContain('  - Caveman:');
   expect(p).toContain('  - Ponytail:');

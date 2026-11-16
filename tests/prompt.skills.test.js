@@ -5,7 +5,7 @@ import * as S from '../src/state.js';
 const existing = () => S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
 const only = (...parts) => S.setAnswer(existing(), 'project', 'parts', parts);
 const require_ = (state, ...ids) => ids.reduce((s, id) => S.setPluginRequired(s, id, true), state);
-const INTRO = "Skills: an agent does not inherit skills from the main conversation, so preload each required plugin's skills with the `skills` frontmatter field. Find the exact names of the installed skills (`<plugin>:<skill>`) and list them in these agents:";
+const INTRO = "Skills: an agent does not inherit skills from the main conversation, so preload each required plugin's skills with the `skills` frontmatter field. Find the exact skill names (`<plugin>:<skill>`) in each plugin's installed files, since a plugin installed in this session is not loaded yet, and list them in these agents:";
 
 test('Superpowers is gone from the plugins and from every prompt', () => {
   expect(PLUGINS.map(p => p.id)).toEqual(['caveman', 'ponytail']);
@@ -20,12 +20,12 @@ test('Superpowers is gone from the plugins and from every prompt', () => {
 test('the workflow stands on its own: plans are saved and run through the agents', () => {
   const p = buildPrompt(S.defaultState());
   expect(p).toContain('- Workflow: brainstorm, design, plan, test-first implementation, review. Nothing is implemented before its design and plan are approved. The approved design and plan are saved under `docs/`, where the agents read them.');
-  expect(p).toContain('- Execution: run an approved plan task by task through the agents, never inline: the implementer, then `spec-checker`, then `code-quality-reviewer`, then `ui-consistency-reviewer` on UI tasks. Verification goes to `verifier`, git chores to `git-chores`. No check runs twice.');
+  expect(p).toContain("- Execution: run an approved plan through the agents, never inline. Each task goes to its implementer only. When all the feature's tasks are done, each check runs once, on the whole feature: `spec-checker`, `code-quality-reviewer`, `ui-consistency-reviewer` if the feature touches the UI, then `verifier`. Never review per task. Fixes go back to an implementer, and only the checks that failed run again. When all pass, `docs-updater` updates the docs and `git-chores` commits.");
 });
 
 test('execution leaves out the UI reviewer when there is none, and needs the agents', () => {
   const s = S.setBuiltinRule(S.defaultState(), 'uiReview', false);
-  expect(buildPrompt(s)).toContain('then `code-quality-reviewer`. Verification goes to');
+  expect(buildPrompt(s)).toContain('`spec-checker`, `code-quality-reviewer`, then `verifier`.');
   expect(buildPrompt(only('project'))).not.toContain('- Execution:');
 });
 

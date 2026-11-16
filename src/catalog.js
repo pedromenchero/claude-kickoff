@@ -162,13 +162,13 @@ export const WORK_KINDS = [
   },
   {
     id: 'specCheck', group: 'Checking', label: 'Spec check', agentName: 'spec-checker', primary: 'sonnet',
-    covers: 'Did the task build what the plan said?',
-    purpose: 'Checks a finished task against its plan task and the design: nothing missing, nothing extra.',
+    covers: 'Did the feature build what the plan said? Once per feature',
+    purpose: 'Checks a finished feature against its plan and the design: nothing missing, nothing extra.',
   },
   {
     id: 'codeQuality', group: 'Checking', label: 'Code quality review', agentName: 'code-quality-reviewer', primary: 'opus',
-    covers: 'Is the code sound and clean?',
-    purpose: 'Reviews a finished task for correctness, clarity, test quality and maintainability.',
+    covers: 'Is the code sound and clean? Once per feature',
+    purpose: "Reviews a finished feature's whole diff for correctness, clarity, test quality and maintainability.",
   },
   {
     id: 'uiReview', group: 'Checking', label: 'UI consistency review', agentName: 'ui-consistency-reviewer', primary: 'sonnet',
@@ -178,7 +178,7 @@ export const WORK_KINDS = [
   {
     id: 'verification', group: 'Checking', label: 'Verification', agentName: 'verifier', primary: 'haiku',
     covers: 'Running the full test suite once per feature',
-    purpose: 'Runs the full test suite and the other checks once per feature, before it counts as done, and reports pass, or only the failures with their errors.',
+    purpose: "Runs the full test suite and the project's other checks (lint, types, build) once per feature, before it counts as done, and reports pass, or only the failures with their errors.",
   },
   {
     id: 'gitChores', group: 'Chores', label: 'Git chores', agentName: 'git-chores', primary: 'haiku',

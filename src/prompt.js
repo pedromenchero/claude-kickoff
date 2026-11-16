@@ -175,7 +175,7 @@ function gitStep(state) {
   return ['Git', [
     (isExisting(state) ? 'If the project is already a git repository with a remote, skip this step. Otherwise, ask' : 'Ask') +
       ' the user for the URL of a remote git repository (for example on GitHub).',
-    '- If the user provides a URL, connect it as `origin`.',
+    '- If the user provides a URL, run `git init` if the folder is not a repository yet, then connect the URL as `origin`.',
     '- If the user declines or provides none, run `git init` and tell the user the repository is local only.',
     '- Never create a remote repository.',
   ]];
@@ -224,11 +224,11 @@ function testingRules(state) {
     "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite then.",
     '  - Full suite: once per feature, when all its tasks are done' + (models ? ', by `verifier`.' : '.') + ' Never once per task.',
     models
-      ? '  - Output: tests run in the agents, never in the main conversation. An agent reports pass, or only the failing tests with their errors; never a full log.'
+      ? '  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.'
       : '  - Output: run tests in a subagent, or filter the output, so that only pass, or the failing tests with their errors, reaches the main conversation; never a full log.',
     '  - Commands: record here the exact command for one test file with minimal output, and the one for the full suite.',
     '  - Test pattern: ' + (isExisting(state)
-      ? 'name here one existing test file that shows the setup, mocks and fixtures as the canonical one.'
+      ? 'name here one existing test file that shows the setup, mocks and fixtures as the canonical one; with no tests yet, the first one written.'
       : 'once the first test file exists, name it here as the canonical one.') +
       ' New tests copy its setup, mocks and fixtures; do not read other test files for reference.',
   ];
@@ -251,10 +251,10 @@ function claudeMd(state) {
     ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. Never add or change a term without the user's approval: show the term and its description first, and write it only once they confirm it (they may reword it).`] : []),
     ...(models ? ['- Model routing: a table of every agent in `.claude/agents/` with its model and the work it takes. Delegate each kind of work to its agent instead of doing it in the main conversation; this is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need the user.'] : []),
     ...(workflow && models ? [
-      '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
-      '- Execution: run an approved plan task by task through the agents, never inline: the implementer, then `spec-checker`, then `code-quality-reviewer`' +
-        (uiReviewOn(state) ? ', then `ui-consistency-reviewer` on UI tasks' : '') +
-        '. Verification goes to `verifier`, git chores to `git-chores`. No check runs twice.',
+      '- Planning: the plan labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
+      "- Execution: run an approved plan through the agents, never inline. Each task goes to its implementer only. When all the feature's tasks are done, each check runs once, on the whole feature: `spec-checker`, `code-quality-reviewer`" +
+        (uiReviewOn(state) ? ', `ui-consistency-reviewer` if the feature touches the UI' : '') +
+        ', then `verifier`. Never review per task. Fixes go back to an implementer, and only the checks that failed run again. When all pass, `docs-updater` updates the docs and `git-chores` commits.',
     ] : []),
     ...plugins(state),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
@@ -336,7 +336,7 @@ function agentSkills(state, kinds) {
   if (!lines.length) return [];
   return [
     '',
-    "Skills: an agent does not inherit skills from the main conversation, so preload each required plugin's skills with the `skills` frontmatter field. Find the exact names of the installed skills (`<plugin>:<skill>`) and list them in these agents:",
+    "Skills: an agent does not inherit skills from the main conversation, so preload each required plugin's skills with the `skills` frontmatter field. Find the exact skill names (`<plugin>:<skill>`) in each plugin's installed files, since a plugin installed in this session is not loaded yet, and list them in these agents:",
     '',
     ...lines,
     '',

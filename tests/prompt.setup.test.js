@@ -23,7 +23,7 @@ test('a required plugin adds a Plugins step between Git and Files', () => {
 test('git is a command per case: URL given, or declined', () => {
   const git = buildPrompt(S.defaultState()).split('## Step 2: Git')[1].split('\n## ')[0];
   expect(git).toContain('Ask the user for the URL of a remote git repository');
-  expect(git).toContain('- If the user provides a URL, connect it as `origin`.');
+  expect(git).toContain('- If the user provides a URL, run `git init` if the folder is not a repository yet, then connect the URL as `origin`.');
   expect(git).toContain('- If the user declines or provides none, run `git init` and tell the user the repository is local only.');
   expect(git).toContain('- Never create a remote repository.');
 });
@@ -41,7 +41,7 @@ test('agents and settings use model ids, one model each', () => {
   expect(p).toMatch(/^\| `implementer-complex` \| `claude-opus-5-5` \| /m);
   expect(p).toMatch(/^\| `git-chores` \| `claude-haiku-5-5` \| /m);
   expect(p).not.toMatch(/fallback|fable|Fable/);
-  expect(p).toContain('task by task through the agents, never inline');
+  expect(p).toContain('run an approved plan through the agents, never inline');
 });
 
 test('ui rules: disabled omitted, custom multi-line indented, blanks skipped', () => {
