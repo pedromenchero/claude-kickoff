@@ -61,9 +61,9 @@ test('only models: no DESIGN.md, UI reviewer or workflow', () => {
   expect(p).not.toContain('reminds when UI files change');
 });
 
-test('only Project: CLAUDE.md with the process, nothing else', () => {
+test('only Project: CLAUDE.md with the process and the glossary, nothing else', () => {
   const p = buildPrompt(only('project'));
-  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'Do not build features']);
+  expect(sections(p)).toEqual(['What to do', 'CLAUDE.md', 'GLOSSARY.md', 'Do not build features']);
   expect(p).toContain('Workflow: brainstorm');
   expect(p).toContain('If the superpowers plugin is installed, use its skills');
   expect(p).toContain('Caveman integration: if the caveman plugin is installed');

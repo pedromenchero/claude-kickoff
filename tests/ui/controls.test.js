@@ -89,7 +89,7 @@ test('app types and reach carry an icon next to each label', () => {
     const buttons = [...byLabel(root, label).querySelectorAll('button')];
     expect(buttons.every(b => b.querySelector('svg.icon[aria-hidden=true]'))).toBe(true);
   }
-  expect([...byLabel(root, 'What kind of app?').querySelectorAll('button')].map(b => b.textContent)).toEqual(['Web', 'Desktop', 'CLI', 'Terminal UI', 'Mobile']);
+  expect([...byLabel(root, 'What kind of app?').querySelectorAll('button')].map(b => b.textContent)).toEqual(['Web', 'Mobile', 'Desktop', 'Terminal UI', 'CLI']);
 });
 
 test('the tiny pictures never reuse page class names like bar or btn', () => {

@@ -141,6 +141,7 @@ function whatToDo(state) {
       (has(state, 'models') || has(state, 'ui')) && '`.claude/settings.json`',
       agentKinds(state).length && (has(state, 'models') ? 'one `.claude/agents/<name>.md` per agent' : 'the agent file'),
       has(state, 'ui') && `\`${UI_RULES_FILE}\``,
+      has(state, 'project') && `\`${GLOSSARY_FILE}\``,
     ].filter(Boolean);
     const list = files.length > 1 ? `${files.slice(0, -1).join(', ')} and ${files.at(-1)}` : files[0];
     const answered = aboutProject(state).length || whereItRuns(state).length;
@@ -162,11 +163,15 @@ function whatToDo(state) {
     '',
     '1. Propose a tech stack with one short reason per choice, tied to the answers above. Wait for my approval before creating any files.',
     `2. ${GIT_STEP}`,
-    '3. Create the files described below: `CLAUDE.md`, `.claude/settings.json`, one `.claude/agents/<name>.md` per agent and `DESIGN.md`.',
+    `3. Create the files described below: \`CLAUDE.md\`, \`.claude/settings.json\`, one \`.claude/agents/<name>.md\` per agent, \`DESIGN.md\` and \`${GLOSSARY_FILE}\`.`,
     '4. Show me a short summary of what you created.',
     '5. Stop.',
   ];
 }
+
+// The project's own terms, kept at the root. No term goes in without the user's approval.
+const GLOSSARY_FILE = 'GLOSSARY.md';
+const GLOSSARY_ASK = 'Never add or change a term without asking me first: show me the term and its description, and write it only after I confirm it (I may reword it).';
 
 // Root DESIGN.md in the DESIGN.md format, so tools like Impeccable read and update the same file.
 const UI_RULES_FILE = 'DESIGN.md';
@@ -193,6 +198,7 @@ function claudeMd(state) {
       '- Workflow: brainstorm, design, plan, test-first implementation, review. Write the failing test before the code. Nothing is implemented before its design and plan are approved. If the superpowers plugin is installed, use its skills for each of these steps.',
     ] : []),
     ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\` at the project root, not here. Read it before any work that touches the UI and follow its rules.`] : []),
+    ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` at the project root holds the terms that name parts or aspects of this project. Use them consistently in code, docs and conversation. When a new term comes up or a term's meaning changes, keep the glossary up to date. ${GLOSSARY_ASK}`] : []),
     ...(models ? ['- Model routing: the table of agents and models from "Models and agents" below. Delegate each kind of work to its agent instead of doing it in the main conversation. Brainstorming, planning and debugging stay in the main conversation because they need to talk with me.'] : []),
     ...(workflow && models ? [
       '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
@@ -209,6 +215,20 @@ function claudeMd(state) {
     ...(models ? [
       '- Session model: the main conversation model is set in `.claude/settings.json`; `/model` overrides it for one session.',
     ] : []),
+  ];
+}
+
+function glossary(state) {
+  if (!has(state, 'project')) return [];
+  return [
+    `## ${GLOSSARY_FILE}`,
+    '',
+    `Create \`${GLOSSARY_FILE}\` at the project root: the terms that name parts or aspects of this project (its features, concepts, roles and the like), each with a one- or two-sentence description, in alphabetical order.` +
+      (isExisting(state)
+        ? ' Fill it from the terms the code and docs already use. If it already exists, keep its terms and only add to it.'
+        : ' Start it with the terms the answers above already establish; if there are none yet, create it with a short intro and no terms.'),
+    '',
+    GLOSSARY_ASK,
   ];
 }
 
@@ -306,7 +326,7 @@ export function buildPrompt(state) {
   if (!ALL_PARTS.some(part => has(state, part))) return '';
   const sections = [
     header(state), aboutProject(state), whereItRuns(state), whatToDo(state),
-    claudeMd(state), uiRules(state), modelsAndAgents(state), enforcement(state), doNotBuild(state),
+    claudeMd(state), glossary(state), uiRules(state), modelsAndAgents(state), enforcement(state), doNotBuild(state),
   ];
   return sections.filter(lines => lines.length).map(lines => lines.join('\n')).join('\n\n') + '\n';
 }

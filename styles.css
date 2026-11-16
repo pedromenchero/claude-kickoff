@@ -50,7 +50,8 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 4
 .brand { font: 700 22px "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.02em; }
 .brand span { background: var(--mark); color: var(--mark-ink); padding: 0 4px; margin-left: 1px; border-radius: 4px; }
 .tag { color: var(--muted); font-size: 13px; margin: 4px 0 36px; }
-.content { padding: 48px clamp(16px, 4vw, 56px) 128px; min-width: 0; }
+/* The questions sit in a box: a line on each side, the rail's on the left and this one on the right. */
+.content { padding: 48px clamp(16px, 4vw, 56px) 128px; min-width: 0; border-right: 1px solid var(--line); }
 
 /* Step rail */
 .rail { list-style: none; margin: 0; padding: 0; position: relative; }
@@ -195,7 +196,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 .prompt .h { color: var(--code-head); font-weight: 600; }
 
 /* Bottom bar */
-.bar { position: fixed; left: calc(var(--gutter) + var(--rail-w)); right: var(--gutter); bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px clamp(16px, 4vw, 56px); background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); }
+.bar { position: fixed; left: calc(var(--gutter) + var(--rail-w)); right: var(--gutter); bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px clamp(16px, 4vw, 56px); background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
 .bar-actions { display: flex; flex-direction: row-reverse; gap: 10px; }
 .btn { font-weight: 600; border-radius: 12px; padding: 11px 20px; cursor: pointer; border: 1.5px solid var(--line); background: var(--card); white-space: nowrap; }
 .btn:disabled { opacity: .4; cursor: default; }
@@ -220,7 +221,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   .rail { display: flex; gap: 8px; }
   .rail::before, .rail .lbl { display: none; }
   .rail button { padding: 0; width: auto; }
-  .content { padding: 24px 16px 120px; }
+  .content { padding: 24px 16px 120px; border-right: none; }
   .eyebrow { display: block; margin-bottom: 4px; }
   .card { padding: 18px 16px; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
@@ -229,7 +230,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   /* Options too long for one row on a phone: that switch stands upright. */
   .seg.q-seg.long { display: flex; flex-direction: column; border-radius: 14px; }
   .seg.q-seg.long button { border-radius: 10px; text-align: left; }
-  .bar { left: 0; padding: 12px 16px; }
+  .bar { left: 0; padding: 12px 16px; border-right: none; }
   .bar .btn { padding: 10px 12px; }
   .bar-actions { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
   .btn { padding: 10px 14px; }

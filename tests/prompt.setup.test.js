@@ -5,7 +5,7 @@ const sections = p => [...p.matchAll(/^## (.+)$/gm)].map(m => m[1]);
 
 test('sections in order', () => {
   expect(sections(buildPrompt(S.defaultState()))).toEqual(
-    ['About the project', 'Where it runs', 'What to do', 'CLAUDE.md', 'UI rules', 'Models and agents', 'Enforcement', 'Do not build features']);
+    ['About the project', 'Where it runs', 'What to do', 'CLAUDE.md', 'GLOSSARY.md', 'UI rules', 'Models and agents', 'Enforcement', 'Do not build features']);
 });
 
 test('agents and settings use model ids, one model each', () => {
@@ -51,7 +51,7 @@ test('a model picked by hand reaches the prompt', () => {
 test('design rules live in a root DESIGN.md in the DESIGN.md format', () => {
   const p = buildPrompt(S.defaultState());
   expect(p).not.toMatch(/ui-rules\.md|UI rules file/);
-  expect(p).toContain('`.claude/agents/<name>.md` per agent and `DESIGN.md`.');
+  expect(p).toContain('`.claude/agents/<name>.md` per agent, `DESIGN.md` and `GLOSSARY.md`.');
   expect(p).toContain('Create `DESIGN.md` at the project root');
   expect(p).toContain('YAML frontmatter');
   expect(p).toContain("Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts");

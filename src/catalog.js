@@ -12,7 +12,7 @@ export const OPTIONS = {
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
   theme: opts([['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']]),
   accessibility: opts([['basic', 'Basic'], ['strict', 'Strict (screen readers, keyboard-only)']]),
-  appTypes: opts([['web', 'Web'], ['desktop', 'Desktop'], ['cli', 'CLI'], ['tui', 'Terminal UI'], ['mobile', 'Mobile']]),
+  appTypes: opts([['web', 'Web'], ['mobile', 'Mobile'], ['desktop', 'Desktop'], ['tui', 'Terminal UI'], ['cli', 'CLI']]),
   os: opts([['linux', 'Linux'], ['macos', 'macOS'], ['windows', 'Windows'], ['ios', 'iOS'], ['android', 'Android']]),
   reach: opts([['local', 'Only this computer'], ['lan', 'My local network'], ['internet', 'Public internet']]),
   offline: opts([['no', 'No'], ['sometimes', 'Sometimes'], ['must', 'Must']]),

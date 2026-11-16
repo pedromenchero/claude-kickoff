@@ -45,3 +45,21 @@ test('new project asks for a remote git repository, falling back to a local one'
   expect(p).toContain('run `git init` for a local repository');
   expect(p.indexOf('remote git repository')).toBeLessThan(p.indexOf('Create the files described below'));
 });
+
+test('the prompt creates GLOSSARY.md and asks before any term is added', () => {
+  const section = (p, title) => p.split(/\n(?=## )/).find(x => x.startsWith(`## ${title}`)) ?? '';
+  const p = buildPrompt(S.defaultState());
+  const g = section(p, 'GLOSSARY.md');
+  expect(g).toContain('Create `GLOSSARY.md` at the project root');
+  expect(g).toContain('Never add or change a term without asking me first');
+  expect(section(p, 'CLAUDE.md')).toMatch(/- Glossary: `GLOSSARY.md`.*Never add or change a term without asking me first/);
+});
+
+test('an existing project fills the glossary from the code, only when the project part is picked', () => {
+  const existing = S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
+  const p = buildPrompt(existing);
+  expect(p).toContain('Fill it from the terms the code and docs already use.');
+  expect(p).toMatch(/3\. Create the files described below: .*`GLOSSARY.md`/);
+  const noProject = buildPrompt(S.setAnswer(existing, 'project', 'parts', ['models']));
+  expect(noProject).not.toContain('GLOSSARY.md');
+});
