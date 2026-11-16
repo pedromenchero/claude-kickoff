@@ -9,7 +9,6 @@ const GROUPS = [
     id: 'tokens', title: 'Save tokens',
     note: 'Expect modest savings: most tokens are the conversation Claude re-reads, not its replies. The two work together.',
   },
-  { id: 'workflow', title: 'Workflow' },
 ];
 
 function tipCard(store, tip) {

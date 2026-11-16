@@ -24,21 +24,19 @@ export const OPTIONS = {
 // Recommended Claude Code plugins. Each can be marked required: the prompt then has Claude install it if
 // missing and always use it; otherwise Claude uses it only if it is already installed.
 // Commands come from each project's README; Ponytail's repo is the author's (copies exist).
+// `skillsFor`: the agents that preload a required plugin's skills, since agents inherit none: 'all', or work kind ids.
 export const PLUGINS = [
-  {
-    id: 'superpowers', group: 'workflow', name: 'Superpowers', repo: 'https://github.com/obra/superpowers',
-    what: 'Gives Claude the brainstorm → plan → test-first workflow this prompt is built around.',
-    commands: ['/plugin install superpowers@claude-plugins-official'],
-  },
   {
     id: 'caveman', group: 'tokens', name: 'Caveman', repo: 'https://github.com/JuliusBrussee/caveman',
     what: 'Makes Claude answer in short, blunt sentences. Code, commits and docs stay in plain prose.',
     commands: ['/plugin marketplace add JuliusBrussee/caveman', '/plugin install caveman@caveman'],
+    skillsFor: 'all',
   },
   {
     id: 'ponytail', group: 'tokens', name: 'Ponytail', repo: 'https://github.com/DietrichGebert/ponytail',
     what: 'Makes Claude write less code: no extra layers, helpers or options nobody asked for.',
     commands: ['/plugin marketplace add DietrichGebert/ponytail', '/plugin install ponytail@ponytail'],
+    skillsFor: ['implementerComplex', 'implementerRoutine'],
   },
 ];
 

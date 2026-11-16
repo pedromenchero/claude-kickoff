@@ -2,8 +2,8 @@
 
 A single static page that turns a few plain-language answers into **one prompt** you paste into Claude Code at the start of a new project. Claude then proposes a tech stack, waits for your approval, and creates:
 
-- `CLAUDE.md`: the test-first workflow, your UI rules, which agent does which kind of work, and how to use the Superpowers, Caveman and Ponytail plugins: each is either required (Claude installs it if it's missing and always uses it) or optional (used only if already installed)
-- `.claude/settings.json`: the model for the main conversation
+- `CLAUDE.md`: the test-first workflow, your UI rules, which agent does which kind of work, and how to use the Caveman and Ponytail plugins: each is either required (Claude installs it if it's missing and always uses it) or optional (used only if already installed)
+- `.claude/settings.json`: the model for the main conversation, and rules that stop Claude reading generated and bulky files (dependency folders, build output, lock files) by accident
 - `.claude/agents/*.md`: one agent per kind of work, each with its own model
 - `DESIGN.md`: the design rules, in the DESIGN.md format that tools like Impeccable read. The first approved mockup fills it in, and later features add to it.
 - `GLOSSARY.md`: the project's own terms, each with a short description. Claude keeps it up to date but asks you to confirm every term and its description before adding it.
@@ -19,7 +19,7 @@ There's no server code, no login, and no tracking. Your answers are never saved:
 
 1. Open the page and go through the seven steps: Start, Project, Where it runs, Look and rules, Models, Recommendations, Your prompt. Every question is optional.
 2. On the last step, click **Copy prompt** or **Download .md**.
-3. In a new, empty project folder, start Claude Code and paste the prompt. Plugins switched to *Required* on the Recommendations step are installed by Claude during setup; install any others yourself first if you want them. Superpowers is the one the workflow is built around.
+3. In a new, empty project folder, start Claude Code and paste the prompt. Plugins switched to *Required* on the Recommendations step are installed by Claude during setup; install any others yourself first if you want them. A required plugin's skills are also preloaded into the agents it is for, because agents do not inherit skills from the main conversation.
 
 ## Run it locally
 

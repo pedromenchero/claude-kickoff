@@ -41,7 +41,7 @@ test('agents and settings use model ids, one model each', () => {
   expect(p).toMatch(/^\| `implementer-complex` \| `claude-opus-5-5` \| /m);
   expect(p).toMatch(/^\| `git-chores` \| `claude-haiku-5-5` \| /m);
   expect(p).not.toMatch(/fallback|fable|Fable/);
-  expect(p).toContain('subagent-driven flow, never inline');
+  expect(p).toContain('task by task through the agents, never inline');
 });
 
 test('ui rules: disabled omitted, custom multi-line indented, blanks skipped', () => {

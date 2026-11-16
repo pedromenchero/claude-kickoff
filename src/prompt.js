@@ -200,12 +200,6 @@ function plugins(state) {
   if (!listed.length) return [];
   const req = listed.filter(p => isRequired(state, p.id)), opt = listed.filter(p => !isRequired(state, p.id));
   const use = {
-    superpowers: 'Use its skills for brainstorming, design, planning, test-first implementation and review.' +
-      (workflow && has(state, 'models')
-        ? ' Execute plans with its subagent-driven flow, never inline. Use the named agents instead of its default implementer, spec and code quality reviewers' +
-          (uiReviewOn(state) ? ', plus `ui-consistency-reviewer` on UI tasks' : '') +
-          '. Verification goes to `verifier`, git chores to `git-chores`. No check runs twice.'
-        : ''),
     caveman: 'Use for replies to the user, agent start prompts and all agent-to-agent messages, reports included. Never for code, comments, commits, docs, plans or agent files.',
     ponytail: 'Apply when writing code: no extra layers, helpers or options nobody asked for. Never overrides tests, reviews or approved designs.',
   };
@@ -250,7 +244,7 @@ function claudeMd(state) {
       ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
       : []),
     ...(workflow ? [
-      '- Workflow: brainstorm, design, plan, test-first implementation, review. Nothing is implemented before its design and plan are approved.',
+      '- Workflow: brainstorm, design, plan, test-first implementation, review. Nothing is implemented before its design and plan are approved. The approved design and plan are saved under `docs/`, where the agents read them.',
       ...testingRules(state),
     ] : []),
     ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`] : []),
@@ -258,6 +252,9 @@ function claudeMd(state) {
     ...(models ? ['- Model routing: a table of every agent in `.claude/agents/` with its model and the work it takes. Delegate each kind of work to its agent instead of doing it in the main conversation; this is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need the user.'] : []),
     ...(workflow && models ? [
       '- Planning: the planner labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
+      '- Execution: run an approved plan task by task through the agents, never inline: the implementer, then `spec-checker`, then `code-quality-reviewer`' +
+        (uiReviewOn(state) ? ', then `ui-consistency-reviewer` on UI tasks' : '') +
+        '. Verification goes to `verifier`, git chores to `git-chores`. No check runs twice.',
     ] : []),
     ...plugins(state),
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
@@ -315,12 +312,36 @@ function designMd(state) {
 }
 
 function settingsJson(state) {
-  const models = has(state, 'models'), ui = has(state, 'ui');
-  if (!models && !ui) return null;
+  const models = has(state, 'models'), ui = has(state, 'ui'), workflow = has(state, 'project');
+  if (!models && !ui && !workflow) return null;
   return ['.claude/settings.json', [
     ...(models ? [`- \`"model": "${modelIdOf(state.models.main)}"\` — the main conversation (brainstorming, planning, debugging).`] : []),
     ...(ui ? [`- One light hook that reminds when UI files change without a \`${UI_RULES_FILE}\` update${uiReviewOn(state) ? ' or a UI review' : ''}. If it can't be done reliably, skip it and say so.`] : []),
+    // Read deny rules are what Claude Code honors for keeping files out of reach.
+    ...(workflow ? [
+      '- `permissions.deny`: `Read(...)` rules that keep generated and bulky files from being read by accident: dependency folders, build output, caches, coverage reports, lock files, minified bundles, and large data or media files. ' +
+        `Write the rules for the ${isExisting(state) ? 'stack in use' : 'approved stack'} (for example \`Read(node_modules/**)\`, \`Read(dist/**)\`, \`Read(package-lock.json)\`), and add one whenever a new generated folder appears.` +
+        (isExisting(state) ? ' Keep the deny rules already there.' : ''),
+    ] : []),
   ]];
+}
+
+// Agents inherit no skills, so a required plugin's skills are preloaded into the agents it is for.
+function agentSkills(state, kinds) {
+  const lines = requiredPlugins(state).flatMap(p => {
+    if (p.skillsFor === 'all') return [`- ${p.name}: every agent.`];
+    const names = kinds.filter(k => p.skillsFor.includes(k.id)).map(k => code(k.agentName));
+    return names.length ? [`- ${p.name}: ${nameList(names)}.`] : [];
+  });
+  if (!lines.length) return [];
+  return [
+    '',
+    "Skills: an agent does not inherit skills from the main conversation, so preload each required plugin's skills with the `skills` frontmatter field. Find the exact names of the installed skills (`<plugin>:<skill>`) and list them in these agents:",
+    '',
+    ...lines,
+    '',
+    'If a plugin has no skill to preload, write its rule from `CLAUDE.md` into the body of those agents instead.',
+  ];
 }
 
 function agentsDir(state) {
@@ -336,6 +357,7 @@ function agentsDir(state) {
     ...kinds.map(k => models
       ? `| \`${k.agentName}\` | \`${modelIdOf(state.models[k.id])}\` | ${agentPurpose(state, k)} |`
       : `| \`${k.agentName}\` | ${agentPurpose(state, k)} |`),
+    ...agentSkills(state, kinds),
   ]];
 }
 

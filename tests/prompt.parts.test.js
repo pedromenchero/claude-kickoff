@@ -63,16 +63,16 @@ test('only models: no DESIGN.md, UI reviewer or workflow', () => {
   expect(p).not.toContain('reminds when UI files change');
 });
 
-test('only Project: CLAUDE.md with the process and the glossary, nothing else', () => {
+test('only Project: CLAUDE.md with the process, the glossary and the read rules, nothing else', () => {
   const p = buildPrompt(only('project'));
-  expect(sections(p)).toEqual(['Tech stack', 'Git', 'Files', 'CLAUDE.md', 'GLOSSARY.md', 'Finish']);
+  expect(sections(p)).toEqual(['Tech stack', 'Git', 'Files', 'CLAUDE.md', 'GLOSSARY.md', '.claude/settings.json', 'Finish']);
   expect(p).toContain('Workflow: brainstorm');
-  expect(p).toContain('- Plugins: Optional: Superpowers, Caveman and Ponytail (use only if already installed; never install).');
-  expect(p).toContain('  - Superpowers: Use its skills for brainstorming');
+  expect(p).toContain('- Plugins: Optional: Caveman and Ponytail (use only if already installed; never install).');
   expect(p).toContain('  - Caveman: Use for replies to the user, agent start prompts and all agent-to-agent messages, reports included.');
   expect(p).toContain('Never for code, comments, commits, docs, plans or agent files.');
   expect(p).toContain('  - Ponytail: Apply when writing code');
-  expect(p).not.toContain('.claude/settings.json');
+  expect(p).not.toContain('"model"');
+  expect(p).not.toContain('One light hook');
   expect(p).not.toContain('.claude/agents');
   expect(p).not.toContain('DESIGN.md');
 });
@@ -82,8 +82,7 @@ test('Project without Models: no named-agent integration', () => {
   expect(p).toContain('Workflow: brainstorm');
   expect(p).not.toContain('implementer-complex');
   expect(p).not.toContain('Planning: the planner labels');
-  expect(p).toContain('  - Superpowers: Use its skills');
-  expect(p).not.toContain('subagent-driven flow');
+  expect(p).not.toContain('- Execution:');
   expect(p).toContain('  - Caveman:');
   expect(p).toContain('  - Ponytail:');
 });
