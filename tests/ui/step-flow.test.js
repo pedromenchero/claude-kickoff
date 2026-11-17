@@ -59,5 +59,5 @@ test('Recommendations come just before the prompt, which is the last step', () =
   expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
   expect(eyebrow(root)).toBe('Step 7 of 7');
   expect(root.querySelector('[data-nav=next]')).toBeNull();
-  expect([...root.querySelectorAll('.bar button')].map(b => b.textContent)).toEqual(['Back', 'Copy prompt', 'Download .md']);
+  expect([...root.querySelectorAll('.bar button')].map(b => b.textContent)).toEqual(['Back', 'Copy prompt', 'Download .md', 'Start over']);
 });

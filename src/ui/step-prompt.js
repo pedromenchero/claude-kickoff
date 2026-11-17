@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { stepHeader } from './fields.js';
 import { buildPrompt } from '../prompt.js';
+import { defaultState, hasAnswers } from '../state.js';
 import { downloadText } from './dom.js';
 import { fillPrompt, consoleWindow, copyButton } from './prompt-view.js';
 
@@ -30,5 +31,10 @@ export function actions(store, opts = {}) {
     type: 'button', class: 'btn', onClick: () => downloadText('kickoff-prompt.md', buildPrompt(store.get()), 'text/markdown'),
   }, 'Download .md');
   if (!buildPrompt(store.get())) { copy.disabled = true; download.disabled = true; }
-  return [copy, download];
+  // Clearing lands back on the first step, since the default state starts there.
+  const reset = h('button', {
+    type: 'button', class: 'btn', 'data-action': 'reset', disabled: !hasAnswers(store.get()),
+    onClick: () => { if (confirm('Clear every answer and start again?')) store.update(() => defaultState(), { rerender: true }); },
+  }, 'Start over');
+  return [copy, download, reset];
 }

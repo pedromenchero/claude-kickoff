@@ -24,7 +24,7 @@ export function question(label, help, forId) {
   return [h('div', { class: 'q-head' }, q, btn), block];
 }
 
-// A card with a group of toggle chips. `selected` is a value (single) or an array (multi).
+// A card with a group of toggle buttons. `selected` is a value (single) or an array (multi).
 // `icons` maps option values to icon names shown before the label.
 export function chipGroup({ label, hint, options, selected, multi = false, onPick, icons = {} }) {
   const isOn = v => (multi ? selected.includes(v) : selected === v);
@@ -64,11 +64,11 @@ export function radioGroup({ label, className, options, selected, onPick, conten
   return group;
 }
 
-// A card with an ordered single choice, shown as a segmented switch.
+// A card with an ordered single choice, shown as a row of big buttons.
 export function segmented({ label, hint, options, selected, onPick, icons = {} }) {
   return h('div', { class: 'card' },
     ...question(label, hint),
-    radioGroup({ label, className: `seg q-seg${options.map(o => o.label).join('').length > 26 ? ' long' : ''}`, options, selected, onPick,
+    radioGroup({ label, className: 'seg', options, selected, onPick,
       content: o => [icons[o.value] && icon(icons[o.value]), o.label].filter(Boolean) }));
 }
 

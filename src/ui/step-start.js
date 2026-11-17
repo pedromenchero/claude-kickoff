@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { stepHeader, chipGroup } from './fields.js';
 import { OPTIONS } from '../catalog.js';
-import { toggleMulti, setAnswer, defaultState, hasAnswers } from '../state.js';
+import { toggleMulti, setAnswer } from '../state.js';
 
 // What each starting point leads to, in one line.
 const KIND_WHAT = {
@@ -30,9 +30,5 @@ export function render(store, pos) {
       options: OPTIONS.parts, multi: true, selected: p.parts,
       onPick: v => store.update(s => toggleMulti(s, 'project', 'parts', v), { rerender: true }),
     }),
-    hasAnswers(store.get()) && h('button', {
-      type: 'button', class: 'btn', 'data-action': 'reset',
-      onClick: () => { if (confirm('Clear every answer and start again?')) store.update(() => defaultState(), { rerender: true }); },
-    }, 'Start over'),
   );
 }

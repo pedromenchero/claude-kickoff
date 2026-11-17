@@ -68,12 +68,6 @@ test('feel is picked from preview tiles; "Something else" asks for words', () =>
   expect(root().querySelector('[data-field=feelOther]')).not.toBeNull();
 });
 
-test('only switches with long options stand upright on phones', () => {
-  const root = platform(createStore(defaultState()));
-  expect(byLabel(root, 'Who can reach it?').classList.contains('long')).toBe(true);
-  expect(byLabel(root, 'Does it need to work offline?').classList.contains('long')).toBe(false);
-});
-
 test('light or dark is picked from three small pictures', () => {
   const store = createStore(defaultState()); const root = live(rules, store);
   const g = () => byLabel(root(), 'Light or dark?');

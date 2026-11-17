@@ -11,7 +11,7 @@ const mount = (store, opts = {}) => { const bar = document.createElement('div');
 test('shows the built prompt; copy and download live in the actions', () => {
   const s = setAnswer(defaultState(), 'project', 'description', 'Shopping list');
   expect(render(createStore(s)).querySelector('pre').textContent).toBe(buildPrompt(s));
-  expect(actions(createStore(s)).map(b => b.textContent)).toEqual(['Copy prompt', 'Download .md']);
+  expect(actions(createStore(s)).map(b => b.textContent)).toEqual(['Copy prompt', 'Download .md', 'Start over']);
   expect(btn(render(createStore(s)), 'Copy')).toBeUndefined();
 });
 
@@ -47,7 +47,17 @@ test('no parts picked: a notice instead of the prompt, and copy/download are dis
   const root = render(createStore(s));
   expect(root.querySelector('pre')).toBeNull();
   expect(root.textContent).toContain('Pick at least one part to set up on the Start step');
-  expect(actions(createStore(s)).every(b => b.disabled)).toBe(true);
+  expect(actions(createStore(s)).slice(0, 2).every(b => b.disabled)).toBe(true);
+});
+test('Start over sits with the last step\'s actions: off until something is answered, clears every answer after a confirm', () => {
+  const store = createStore(defaultState());
+  const reset = () => actions(store).find(b => b.dataset.action === 'reset');
+  expect(reset().disabled).toBe(true);
+  store.update(s => ({ ...setAnswer(s, 'project', 'kind', 'existing'), step: 'prompt' }));
+  window.confirm = () => false; reset().click();
+  expect(store.get().project.kind).toBe('existing');
+  window.confirm = () => true; reset().click();
+  expect(store.get()).toEqual(defaultState());
 });
 
 test('a new project with no description gets a notice that links back to the Project step', () => {

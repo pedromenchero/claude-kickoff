@@ -91,25 +91,20 @@ h1:focus, h1:focus-visible { outline: none; }
 .tile .d { color: var(--muted); font-size: .875rem; }
 .tile[aria-pressed="true"] { border-color: var(--ink); background: var(--mark-soft); }
 
-/* Chips */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1.5px solid var(--line); background: transparent; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: .15s; }
-.chip:hover { border-color: var(--muted); }
-.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-/* Pick-many chips show a check when on, so "pick several" needs no hint. */
+/* Answers: big buttons in a grid, styled like the start tiles. */
+.chips, .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 10px; }
+.chip, .seg button { text-align: center; font-weight: 500; color: var(--ink); background: transparent; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: border-color .15s, background .15s; }
+.chip:hover, .seg button:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"], .seg button[aria-pressed="true"], .seg button[aria-checked="true"] { border-color: var(--ink); background: var(--mark-soft); }
+/* Pick-many buttons show a check when on, so "pick several" needs no hint. */
 .chips.multi .chip[aria-pressed="true"]::before { content: "✓"; content: "✓" / ""; margin-right: 6px; font-weight: 700; }
-
-/* Ordered single choice: a segmented switch (the same one the presets use). */
-.seg.q-seg button { font-size: .9375rem; color: var(--ink); padding: 7px 16px; }
-.seg.q-seg button:hover { background: var(--paper); }
-.seg.q-seg button[aria-checked="true"], .seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
 
 /* Feel: four tiles, each a tiny wireframe of a screen in that feel. */
 .feel-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .feel-tiles button { display: grid; gap: 8px; padding: 8px 8px 10px; background: transparent; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
 .feel-tiles button:hover { border-color: var(--muted); }
 .feel-tiles button[aria-checked="true"] { border-color: var(--ink); background: var(--mark-soft); }
-.feel-tiles .t { font-size: .875rem; font-weight: 500; padding: 0 2px; }
+.feel-tiles .t { font-size: .875rem; font-weight: 500; padding: 0 2px; text-align: center; }
 .mini { display: flex; flex-direction: column; height: 72px; padding: 9px; background: var(--paper); border-radius: 7px; overflow: hidden; }
 .mini span { display: block; flex: none; border-radius: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
 .mini.calm { gap: 6px; }
@@ -137,8 +132,8 @@ h1:focus, h1:focus-visible { outline: none; }
 .mini.theme .pane.dark { background: #1b1e23; }
 .mini.theme .pane.dark .line { background: #464d58; } .mini.theme .pane.dark .mbar { background: #c3c9d2; }
 
-/* Icons in chips and switches sit before the label. */
-.chip.with-icon, .seg.q-seg button:has(.icon) { display: inline-flex; align-items: center; gap: 7px; }
+/* Icons sit before the label. */
+.chip.with-icon, .seg button:has(.icon) { display: flex; align-items: center; justify-content: center; gap: 7px; }
 .icon { flex: none; }
 
 .mini.other { align-items: center; justify-content: center; border: 1.5px dashed var(--line); background: transparent; }
@@ -172,18 +167,15 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 /* Models */
 .preset-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 10px; }
 .preset-bar .hint { margin: 0; }
-/* A three-way switch: one outline, the picked option filled. */
-.seg { display: inline-flex; padding: 3px; border: 1.5px solid var(--line); border-radius: 999px; }
-.seg button { border: none; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 999px; font-size: .875rem; cursor: pointer; transition: .15s; }
-.seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* Presets: three buttons in a row. */
+.preset-bar .seg { grid-template-columns: repeat(3, auto); }
 .models-table { width: 100%; border-collapse: collapse; }
 .models-table th { text-align: left; font-size: .8125rem; font-weight: 500; color: var(--muted); padding: 10px 6px 6px; }
 .models-table td { padding: 12px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
 .models-table tr.grp td { border: none; padding: 18px 6px 4px; font-size: .8125rem; font-weight: 600; color: var(--muted); }
 .work { font-weight: 600; }
 .work small { display: block; font-weight: 400; color: var(--muted); font-size: .8125rem; }
-.pill { appearance: none; padding: 5px 30px 5px 12px; border-radius: 999px; font: 500 .8125rem "IBM Plex Mono", ui-monospace, monospace; border: 1.5px solid currentColor; cursor: pointer; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center; }
+.pill { appearance: none; padding: 8px 30px 8px 12px; border-radius: 10px; font: 500 .8125rem "IBM Plex Mono", ui-monospace, monospace; border: 1.5px solid currentColor; cursor: pointer; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center; }
 .pill option { color: var(--ink); background: var(--card); }
 .pill.fable { color: var(--fable); } .pill.opus { color: var(--opus); } .pill.sonnet { color: var(--sonnet); } .pill.haiku { color: var(--haiku); }
 
@@ -238,9 +230,6 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .feel-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .feel-tiles.theme-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* Options too long for one row on a phone: that switch stands upright. */
-  .seg.q-seg.long { display: flex; flex-direction: column; border-radius: 14px; }
-  .seg.q-seg.long button { border-radius: 10px; text-align: left; }
   /* A scrolling box inside a scrolling page traps the finger: the prompt runs full length here. */
   .prompt { max-height: none; }
   .bar { position: static; padding: 12px 16px; border-right: none; }

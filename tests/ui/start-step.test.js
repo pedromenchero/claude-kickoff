@@ -44,13 +44,3 @@ test('the start step asks app or game, and a game changes the later questions', 
   for (const q of ['Terminal UI', 'Light or dark?', 'UI kit page', 'Does it have user accounts?']) expect(text).not.toContain(q);
 });
 
-test('Start over shows once something is answered and clears every answer after a confirm', () => {
-  const store = createStore(defaultState());
-  const reset = () => start(store).querySelector('[data-action=reset]');
-  expect(reset()).toBeNull();
-  chip(group(start(store), KIND_Q), 'Already has code').click();
-  window.confirm = () => false; reset().click();
-  expect(store.get().project.kind).toBe('existing');
-  window.confirm = () => true; reset().click();
-  expect(store.get()).toEqual(defaultState());
-});
