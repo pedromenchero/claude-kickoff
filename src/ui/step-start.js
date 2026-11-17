@@ -20,7 +20,7 @@ export function render(store, pos) {
       }, h('span', { class: 't' }, o.label), h('span', { class: 'd' }, KIND_WHAT[o.value])))),
     p.kind === 'existing' && chipGroup({
       label: 'What should Claude set up?',
-      hint: 'Only what you pick goes into the prompt. Steps for the rest are greyed out, and the project stays as it is.',
+      hint: 'Project: the test-first workflow and a glossary. Where it runs: what the app targets. Look and rules: the design rules in DESIGN.md. Models: the agents and the model each one uses. Anything you leave out stays out of the prompt, its step is greyed out, and Claude leaves that side of the project as it is.',
       options: OPTIONS.parts, multi: true, selected: p.parts,
       onPick: v => store.update(s => toggleMulti(s, 'project', 'parts', v), { rerender: true }),
     }),

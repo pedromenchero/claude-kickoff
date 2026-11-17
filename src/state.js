@@ -8,7 +8,7 @@ export function defaultState() {
     version: 1,
     step: 'start',
     project: { kind: null, parts: ['project', 'platform', 'ui', 'models'], description: '', audience: null, keyJobs: '' },
-    platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
+    platform: { appTypes: [], os: [], screens: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
     ui: { feel: null, feelOther: '', theme: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),
     preset: 'balanced',

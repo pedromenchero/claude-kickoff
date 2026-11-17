@@ -38,7 +38,7 @@ test('UI step asks about the look before the rules', () => {
 
 test('where-it-runs questions go from shape to people to behaviour to tools', () => {
   expect(questions(platform(createStore(defaultState())))).toEqual([
-    'What kind of app?', 'Which systems should it run on?',
+    'What kind of app?', 'Which systems should it run on?', 'Which screen sizes is it designed for?',
     'Who can reach it?', 'Does it have user accounts?', 'How many people will use it?',
     'Does it need to work offline?', 'What data does it keep?', 'Anything it must connect to?',
     'Preferred languages or tools']);

@@ -15,12 +15,14 @@ test('h never parses HTML', () => {
 
 test('navigation via Next, Back and rail', () => {
   const root = document.createElement('div'); const saved = [];
-  const store = createStore({ ...defaultState(), step: 's1' }, { save: s => saved.push(s.step) });
+  const store = createStore({ ...defaultState(), step: 's1' });
+  store.subscribe(s => saved.push(s.step));
   mountWizard(root, store, steps);
   const back = root.querySelector('[data-nav=back]'), next = root.querySelector('[data-nav=next]');
   expect(back.disabled).toBe(true);
   next.click();
   expect(root.querySelector('h1').textContent).toBe('S2');
+  expect(document.title).toBe('S2 | Kickoff');
   expect(root.querySelector('[aria-current=step]').textContent).toContain('S2');
   root.querySelectorAll('.rail button')[4].click();
   expect(root.querySelector('h1').textContent).toBe('S5');

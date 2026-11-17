@@ -10,7 +10,7 @@ export function render(store, pos) {
       ? 'Paste this into Claude Code in your project folder.'
       : 'Paste this into Claude Code in your new, empty project folder.'),
     buildPrompt(store.get())
-      ? consoleWindow(filled(h('pre', { id: 'prompt-text', class: 'prompt', tabindex: 0, 'aria-label': 'Generated prompt' }), buildPrompt(store.get())))
+      ? consoleWindow(filled(h('pre', { id: 'prompt-text', class: 'prompt', role: 'region', tabindex: 0, 'aria-label': 'Generated prompt' }), buildPrompt(store.get())))
       : h('p', { class: 'notice', role: 'note' }, 'Nothing to set up yet. Pick at least one part to set up on the Start step.'));
 }
 

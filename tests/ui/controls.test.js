@@ -117,3 +117,38 @@ test('the UI kit rule is not offered for a CLI-only app, but is for a terminal U
   expect(titles(withTypes(['tui']))).toContain('UI kit page');
   expect(titles(withTypes(['cli', 'web']))).toContain('UI kit page');
 });
+
+test('screen sizes follow the app type: all for web, phone and tablet for mobile, none for desktop or terminal', () => {
+  const store = createStore(defaultState()); const root = live(platform, store);
+  const sizes = () => { const g = byLabel(root(), 'Which screen sizes is it designed for?'); return g && [...g.querySelectorAll('button')].map(b => b.textContent); };
+  const pick = (label, t) => [...byLabel(root(), label).querySelectorAll('button')].find(b => b.textContent === t).click();
+  expect(sizes()).toEqual(['Phone', 'Tablet', 'Computer']);
+  pick('What kind of app?', 'Web');
+  expect(sizes()).toEqual(['Phone', 'Tablet', 'Computer']);
+  pick('Which screen sizes is it designed for?', 'Computer');
+  pick('Which screen sizes is it designed for?', 'Phone');
+  pick('What kind of app?', 'Mobile'); pick('What kind of app?', 'Web');
+  expect(sizes()).toEqual(['Phone', 'Tablet']);
+  // A size no longer offered is dropped from the answers.
+  expect(store.get().platform.screens).toEqual(['phone']);
+  pick('What kind of app?', 'Mobile'); pick('What kind of app?', 'Desktop');
+  expect(sizes()).toBeNull();
+  expect(store.get().platform.screens).toEqual([]);
+});
+
+test('every question has a (?) button that opens its help, and it stays open after an answer', () => {
+  for (const step of [project, platform, rules]) {
+    const root = step(createStore(defaultState()));
+    expect(root.querySelectorAll('.help').length).toBe(root.querySelectorAll('.q').length);
+  }
+  const store = createStore(defaultState()); const root = live(project, store);
+  const btn = () => byLabel(root(), 'About: Who uses it?');
+  const help = () => root().querySelector(`#${btn().getAttribute('aria-controls')}`);
+  expect(help().hidden).toBe(true);
+  btn().click();
+  expect(btn().getAttribute('aria-expanded')).toBe('true');
+  radio(byLabel(root(), 'Who uses it?'), 'Just me').click();
+  expect(help().hidden).toBe(false);
+  btn().click();
+  expect(help().hidden).toBe(true);
+});

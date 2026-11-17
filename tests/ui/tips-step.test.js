@@ -34,9 +34,13 @@ test('Copy puts that plugin\'s commands on the clipboard', async () => {
   const written = [];
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => written.push(t) }, configurable: true });
   const root = mount();
+  const status = document.createElement('p'); status.id = 'status'; root.append(status);
+  // Each Copy button names its plugin, and the result is also said through the live region.
+  expect(copy(root, 'ponytail').getAttribute('aria-label')).toBe('Copy Ponytail install commands');
   copy(root, 'ponytail').click(); await new Promise(r => setTimeout(r, 0));
   expect(written).toEqual(['/plugin marketplace add DietrichGebert/ponytail\n/plugin install ponytail@ponytail']);
   expect(copy(root, 'ponytail').textContent).toBe('Copied ✓');
+  expect(status.textContent).toBe('Copied ✓');
   delete navigator.clipboard;
 });
 

@@ -56,6 +56,7 @@ export function derivedRules(state) {
   if (p.accessibility === 'strict') add(terminal ? DERIVED_RULES.a11yTerminal : DERIVED_RULES.a11y, ui, 'uiReview');
   if (terminal) add(DERIVED_RULES.termColors, ui, 'uiReview');
   else if (p.theme === 'both') add(DERIVED_RULES.themes, ui, 'uiReview');
+  if (f.screens.length) add(DERIVED_RULES.screens(labelsOf('screens', f.screens)), ui, 'uiReview');
   if (f.appTypes.includes('tui')) add(DERIVED_RULES.tui, ui, 'uiReview');
   if (languageCount(p.languages) >= 2) add(DERIVED_RULES.i18n, ui, 'uiReview');
   if (f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'codeQuality');
@@ -116,6 +117,7 @@ function whereItRuns(state) {
   const lines = [
     ...bullet('App type', labelsOf('appTypes', p.appTypes)),
     ...bullet('Operating systems', labelsOf('os', p.os)),
+    ...bullet('Screen sizes', labelsOf('screens', p.screens)),
     ...bullet('Who can reach it', !terminalOnly(state) && one('reach')),
     ...bullet('User accounts', one('accounts')),
     ...bullet('Expected size', one('scale')),

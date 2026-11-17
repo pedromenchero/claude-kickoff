@@ -150,3 +150,13 @@ test('existing project builds the UI kit from the existing UI', () => {
   expect(p).toContain(kit.existingPromptText);
   expect(p).not.toContain(kit.promptText);
 });
+
+test('chosen screen sizes are listed, become a UI rule and a UI review check', () => {
+  let s = S.toggleMulti(withTypes(['web']), 'platform', 'screens', 'phone');
+  s = S.toggleMulti(s, 'platform', 'screens', 'tablet');
+  const p = buildPrompt(s);
+  expect(p).toContain('- Screen sizes: Phone, Tablet');
+  expect(section(p, 'DESIGN.md')).toContain(DERIVED_RULES.screens('Phone, Tablet').rule);
+  expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.screens('Phone, Tablet').review);
+  expect(buildPrompt(withTypes(['web']))).not.toContain('screen size');
+});

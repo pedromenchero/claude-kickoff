@@ -21,10 +21,20 @@ test('add, type, reorder and remove custom rules', () => {
   add();
   document.activeElement.value = 'Other'; document.activeElement.dispatchEvent(new Event('input'));
   expect(store.get().ui.custom.map(r => r.text)).toEqual(['First\nsecond line', 'Other']);
-  document.querySelectorAll('[aria-label="Move rule up"]')[1].click();
+  add();
+  document.activeElement.value = 'Third'; document.activeElement.dispatchEvent(new Event('input'));
+  // Focus follows the moved rule: pressing the focused button again moves it further.
+  document.querySelector('[aria-label="Move rule 3 up"]').click();
+  expect(document.activeElement.getAttribute('aria-label')).toBe('Move rule 2 up');
+  document.activeElement.click();
+  expect(store.get().ui.custom.map(r => r.text)).toEqual(['Third', 'First\nsecond line', 'Other']);
+  // At the top its Up button is disabled, so focus lands on Down.
+  expect(document.querySelector('[aria-label="Move rule 1 up"]').disabled).toBe(true);
+  expect(document.activeElement.getAttribute('aria-label')).toBe('Move rule 1 down');
+  document.querySelector('[aria-label="Remove rule 1"]').click();
+  document.querySelector('[aria-label="Move rule 2 up"]').click();
   expect(store.get().ui.custom.map(r => r.text)).toEqual(['Other', 'First\nsecond line']);
-  expect(document.querySelectorAll('[aria-label="Move rule up"]')[0].disabled).toBe(true);
-  document.querySelectorAll('[aria-label="Remove rule"]')[0].click();
+  document.querySelector('[aria-label="Remove rule 1"]').click();
   expect(store.get().ui.custom.map(r => r.text)).toEqual(['First\nsecond line']);
 });
 

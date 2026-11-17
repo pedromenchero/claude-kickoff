@@ -8,24 +8,38 @@ export function consoleWindow(pre, name = 'kickoff-prompt.md') {
     pre);
 }
 
+// Says `msg` through the page's live region (index.html). A button's own text change is not
+// reliably announced by screen readers.
+let lastSaid = '';
+function say(msg) {
+  const el = document.getElementById('status');
+  if (!el) return;
+  // VoiceOver skips a message identical to the last one; a no-break space makes it differ.
+  if (msg) lastSaid = msg === lastSaid ? msg + '\u00A0' : msg;
+  el.textContent = msg && lastSaid;
+}
+
 // A button that copies `text()` to the clipboard. Without a clipboard (or if it refuses), it
-// selects `target()` instead and tells the user which keys copy it.
-export function copyButton({ label, text, target, clipboard = globalThis.navigator?.clipboard, isMac, className = 'btn' }) {
+// selects `target()` instead and tells the user which keys copy it. `name` is its accessible
+// name, for pages with several copy buttons.
+export function copyButton({ label, name, text, target, clipboard = globalThis.navigator?.clipboard, isMac, className = 'btn' }) {
   const mac = isMac ?? /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '');
   let timer;
   const btn = h('button', {
-    type: 'button', class: className,
+    type: 'button', class: className, 'aria-label': name,
     onClick: async () => {
-      clearTimeout(timer);
+      let msg = 'Copied ✓';
       try {
         if (!clipboard?.writeText) throw new Error('no clipboard');
         await clipboard.writeText(text());
-        btn.textContent = 'Copied ✓';
-        timer = setTimeout(() => { btn.textContent = label; }, 2000);
       } catch {
         selectAll(target());
-        btn.textContent = mac ? 'Press ⌘C to copy' : 'Press Ctrl+C to copy';
+        msg = mac ? 'Press ⌘C to copy' : 'Press Ctrl+C to copy';
       }
+      clearTimeout(timer);
+      btn.textContent = msg;
+      say(msg);
+      timer = setTimeout(() => { btn.textContent = label; say(''); }, 4000);
     },
   }, label);
   return btn;

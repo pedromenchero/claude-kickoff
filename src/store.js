@@ -1,12 +1,11 @@
 // A tiny store: get(), update(fn, { rerender }), subscribe(fn).
-export function createStore(initial, { save } = {}) {
+export function createStore(initial) {
   let state = initial;
   const subs = new Set();
   return {
     get: () => state,
     update(fn, { rerender = false } = {}) {
       state = fn(state);
-      save?.(state);
       for (const sub of subs) sub(state, { rerender });
     },
     subscribe(fn) {

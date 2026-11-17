@@ -12,7 +12,7 @@ const GROUPS = [
 ];
 
 function tipCard(store, tip) {
-  const pre = h('pre', { class: 'prompt', tabindex: 0, 'aria-label': `${tip.name} install commands` }, tip.commands.join('\n'));
+  const pre = h('pre', { class: 'prompt' }, tip.commands.join('\n'));
   const required = store.get().plugins[tip.id];
   return h('div', { class: 'card tip', 'data-tip': tip.id },
     h('div', { class: 'tip-head' },
@@ -23,7 +23,7 @@ function tipCard(store, tip) {
           type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(required), 'aria-label': `Require ${tip.name}`,
           onClick: () => store.update(s => setPluginRequired(s, tip.id, !s.plugins[tip.id]), { rerender: true }),
         }),
-        copyButton({ label: 'Copy', text: () => tip.commands.join('\n'), target: () => pre }))),
+        copyButton({ label: 'Copy', name: `Copy ${tip.name} install commands`, text: () => tip.commands.join('\n'), target: () => pre }))),
     h('p', { class: 'hint' }, tip.what, ' ', h('a', { href: tip.repo, target: '_blank', rel: 'noopener' }, 'Project page')),
     consoleWindow(pre, 'claude code'));
 }

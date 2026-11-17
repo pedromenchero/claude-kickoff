@@ -14,6 +14,7 @@ export const OPTIONS = {
   accessibility: opts([['basic', 'Basic'], ['strict', 'Strict (screen readers, keyboard-only)']]),
   appTypes: opts([['web', 'Web'], ['mobile', 'Mobile'], ['desktop', 'Desktop'], ['tui', 'Terminal UI'], ['cli', 'CLI']]),
   os: opts([['linux', 'Linux'], ['macos', 'macOS'], ['windows', 'Windows'], ['ios', 'iOS'], ['android', 'Android']]),
+  screens: opts([['phone', 'Phone'], ['tablet', 'Tablet'], ['computer', 'Computer']]),
   reach: opts([['local', 'Only this computer'], ['lan', 'My local network'], ['internet', 'Public internet']]),
   offline: opts([['no', 'No'], ['sometimes', 'Sometimes'], ['must', 'Must']]),
   accounts: opts([['none', 'None'], ['me', 'Just me'], ['many', 'Many users']]),
@@ -130,6 +131,11 @@ export const DERIVED_RULES = {
     rule: 'Every full-screen view works in an 80×24 terminal, redraws when the terminal is resized, and shows its key bindings.',
     review: 'the changed screens at 80×24 and after a resize, with their key bindings shown',
   },
+  // The screen sizes picked, as their labels joined ("Phone, Tablet").
+  screens: sizes => ({
+    rule: `The interface is designed for these screen sizes: ${sizes}. Every screen is laid out for each of them, and no other size needs support.`,
+    review: `the changed screens at each supported screen size (${sizes})`,
+  }),
   // What "UI" means for a terminal-only app, by the terminal app types chosen.
   terminal: {
     cli: 'This is a terminal app: "UI" means its commands, flags, output and messages, and a mockup is a sample terminal session.',
@@ -213,4 +219,11 @@ export function osFor(appTypes) {
     ...(appTypes.includes('mobile') ? ['ios', 'android'] : []),
   ];
   return OPTIONS.os.filter(o => wanted.includes(o.value));
+}
+
+// Screen sizes worth asking about: a web app can target any, a mobile app phones and tablets;
+// desktop and terminal apps run on a computer, so there is nothing to ask. No app type yet → all.
+export function screensFor(appTypes) {
+  if (!appTypes.length || appTypes.includes('web')) return OPTIONS.screens;
+  return appTypes.includes('mobile') ? OPTIONS.screens.filter(o => o.value !== 'computer') : [];
 }

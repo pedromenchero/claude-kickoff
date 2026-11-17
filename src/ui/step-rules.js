@@ -1,13 +1,11 @@
 import { h } from './dom.js';
-import { stepHeader, binders, groupCard, radioGroup } from './fields.js';
+import { stepHeader, binders, groupCard, radioGroup, question } from './fields.js';
 import { OPTIONS } from '../catalog.js';
 import { terminalOnly, applicableRules } from '../prompt.js';
 import { setBuiltinRule, addCustomRule, updateCustomRule, removeCustomRule, moveCustomRule } from '../state.js';
 
 const toggle = (label, on, onClick) =>
   h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': label, onClick });
-
-const grow = el => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
 
 // A tiny wireframe of a screen in each feel: plenty of space, tight rows, or round and colourful.
 const MINI = {
@@ -33,20 +31,28 @@ export function render(store, pos) {
       h('div', { class: 'body' }, h('div', { class: 't' }, r.title), h('div', { class: 'd' }, r.description)),
       toggle(r.title, builtins[r.id], () => redraw(s => setBuiltinRule(s, r.id, !s.ui.builtins[r.id]))))));
 
+  // Focus follows the moved rule, so pressing again moves it further. At either end that
+  // button is disabled, so focus goes to the opposite one.
+  const move = (id, dir) => {
+    redraw(s => moveCustomRule(s, id, dir));
+    const [up, down] = document.querySelectorAll(`[data-rule-id="${id}"] .rule-tools button`);
+    const [same, other] = dir < 0 ? [up, down] : [down, up];
+    (same?.disabled ? other : same)?.focus();
+  };
+
   const customRow = (r, i) => {
     const area = h('textarea', {
       'aria-label': `Rule ${i + 1}`, rows: 2, placeholder: 'Describe a rule every feature must follow…',
-      onInput: e => { grow(e.target); store.update(s => updateCustomRule(s, r.id, { text: e.target.value })); },
+      onInput: e => store.update(s => updateCustomRule(s, r.id, { text: e.target.value })),
     });
     area.value = r.text;
-    queueMicrotask(() => area.isConnected && grow(area));
     return h('div', { class: 'rule', 'data-rule-id': r.id },
       h('div', { class: 'body' }, area),
       toggle(`Rule ${i + 1} on`, r.enabled, () => redraw(s => updateCustomRule(s, r.id, { enabled: !r.enabled }))),
       h('div', { class: 'rule-tools' },
-        h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Move rule up', title: 'Move up', disabled: i === 0, onClick: () => redraw(s => moveCustomRule(s, r.id, -1)) }, '↑'),
-        h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Move rule down', title: 'Move down', disabled: i === custom.length - 1, onClick: () => redraw(s => moveCustomRule(s, r.id, 1)) }, '↓'),
-        h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Remove rule', title: 'Remove', onClick: () => redraw(s => removeCustomRule(s, r.id)) }, '✕')));
+        h('button', { type: 'button', class: 'iconbtn', 'aria-label': `Move rule ${i + 1} up`, title: 'Move up', disabled: i === 0, onClick: () => move(r.id, -1) }, '↑'),
+        h('button', { type: 'button', class: 'iconbtn', 'aria-label': `Move rule ${i + 1} down`, title: 'Move down', disabled: i === custom.length - 1, onClick: () => move(r.id, 1) }, '↓'),
+        h('button', { type: 'button', class: 'iconbtn', 'aria-label': `Remove rule ${i + 1}`, title: 'Remove', onClick: () => redraw(s => removeCustomRule(s, r.id)) }, '✕')));
   };
 
   const add = () => {
@@ -64,20 +70,20 @@ export function render(store, pos) {
       (terminal ? " A terminal app follows the terminal's own colors, so there is no light or dark choice." : '')),
     groupCard(
       h('div', { class: 'card' },
-        h('p', { class: 'q' }, 'How should it feel?'),
+        ...question('How should it feel?', 'The starting point for DESIGN.md and the first mockup. Calm: plenty of space, few things per screen. Dense: more on screen, for tools used all day. Playful: round shapes and color.'),
         radioGroup({
           label: 'How should it feel?', className: 'feel-tiles', options: OPTIONS.feel, selected: feel, onPick: pick('feel'),
           content: o => [mini(o.value), h('span', { class: 't' }, o.label)],
         })),
-      feel === 'other' && text('feelOther', 'Describe the feel', { placeholder: 'e.g. retro terminal, warm and bookish' }),
+      feel === 'other' && text('feelOther', 'Describe the feel', 'A few words are enough. Naming an app or site whose look you like helps too.', { placeholder: 'e.g. retro terminal, warm and bookish' }),
       !terminal && h('div', { class: 'card' },
-        h('p', { class: 'q' }, 'Light or dark?'),
+        ...question('Light or dark?', 'Light or Dark: one theme only. Both: a light and a dark theme, and every screen is checked in each.'),
         radioGroup({
           label: 'Light or dark?', className: 'feel-tiles theme-tiles', options: OPTIONS.theme, selected: store.get().ui.theme, onPick: pick('theme'),
           content: o => [themeMini(o.value), h('span', { class: 't' }, o.label)],
         })),
-      text('languages', 'Which languages does the interface need?', { placeholder: 'English, Spanish…' }),
-      single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibility)),
+      text('languages', 'Which languages does the interface need?', 'The languages the app shows its own text in. With two or more, Claude adds a rule that all text goes through translations and is never typed straight into the code.', { placeholder: 'English, Spanish…' }),
+      single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibility, 'Basic: sensible defaults, such as readable contrast and labelled controls. Strict: everything must also work with a screen reader and without a mouse, and a reviewer checks it on every feature.')),
     h('p', { class: 'section-label' }, 'Rules every feature follows'),
     builtinCard,
     h('p', { class: 'section-label' }, 'Your own rules'),

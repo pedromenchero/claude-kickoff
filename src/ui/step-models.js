@@ -48,6 +48,6 @@ export function render(store, pos) {
     h('div', { class: 'card' },
       presets,
       h('table', { class: 'models-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Kind of work'), h('th', {}, 'Model'))),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kind of work'), h('th', { scope: 'col' }, 'Model'))),
         h('tbody', {}, ...rows))));
 }

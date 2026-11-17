@@ -46,6 +46,7 @@ export function mountWizard(root, store, steps = STEPS) {
   function draw() {
     const step = current();
     const at = steps.indexOf(step);
+    document.title = `${step.title} | Kickoff`;
     rail.replaceChildren(...steps.map((s, i) => h('li', { class: skipped(s) ? 'skipped' : i < at ? 'past' : i === at ? 'on' : '' },
       h('button', {
         type: 'button', 'aria-current': s === step ? 'step' : null, disabled: skipped(s),

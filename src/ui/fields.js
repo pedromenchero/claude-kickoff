@@ -3,13 +3,33 @@ import { icon } from './icons.js';
 
 let uid = 0;
 
+// Questions whose help is open, so it stays open when an answer re-renders the step.
+const openHelp = new Set();
+
+// A question label with an optional (?) button that shows or hides its help text.
+// `forId` makes the label a <label> for that control.
+export function question(label, help, forId) {
+  const q = forId ? h('label', { class: 'q', for: forId }, label) : h('p', { class: 'q' }, label);
+  if (!help) return [q];
+  const id = `h${++uid}`;
+  const block = h('p', { class: 'hint', id, hidden: !openHelp.has(label) }, help);
+  const btn = h('button', {
+    type: 'button', class: 'help', 'aria-label': `About: ${label}`, 'aria-expanded': String(!block.hidden), 'aria-controls': id,
+    onClick: () => {
+      block.hidden = !block.hidden;
+      btn.setAttribute('aria-expanded', String(!block.hidden));
+      openHelp[block.hidden ? 'delete' : 'add'](label);
+    },
+  }, '?');
+  return [h('div', { class: 'q-head' }, q, btn), block];
+}
+
 // A card with a group of toggle chips. `selected` is a value (single) or an array (multi).
 // `icons` maps option values to icon names shown before the label.
 export function chipGroup({ label, hint, options, selected, multi = false, onPick, icons = {} }) {
   const isOn = v => (multi ? selected.includes(v) : selected === v);
   return h('div', { class: 'card' },
-    h('p', { class: 'q' }, label),
-    hint && h('p', { class: 'hint' }, hint),
+    ...question(label, hint),
     h('div', { class: `chips${multi ? ' multi' : ''}`, role: 'group', 'aria-label': label },
       ...options.map(o => h('button', {
         type: 'button', class: `chip${icons[o.value] ? ' with-icon' : ''}`, 'aria-pressed': String(isOn(o.value)), onClick: () => onPick(o.value),
@@ -47,8 +67,7 @@ export function radioGroup({ label, className, options, selected, onPick, conten
 // A card with an ordered single choice, shown as a segmented switch.
 export function segmented({ label, hint, options, selected, onPick, icons = {} }) {
   return h('div', { class: 'card' },
-    h('p', { class: 'q' }, label),
-    hint && h('p', { class: 'hint' }, hint),
+    ...question(label, hint),
     radioGroup({ label, className: `seg q-seg${options.map(o => o.label).join('').length > 26 ? ' long' : ''}`, options, selected, onPick,
       content: o => [icons[o.value] && icon(icons[o.value]), o.label].filter(Boolean) }));
 }
@@ -62,8 +81,7 @@ export function textField({ label, hint, value, placeholder, multiline = false, 
   });
   control.value = value ?? '';
   return h('div', { class: 'card' },
-    h('label', { class: 'q', for: id }, label),
-    hint && h('p', { class: 'hint' }, hint),
+    ...question(label, hint, id),
     control);
 }
 
@@ -81,8 +99,8 @@ export function binders(store, section) {
   // Clicking the picked option again clears it (every answer is optional); arrow keys only move.
   const pick = key => (v, how) => store.update(s => setValue(s, section, key, s[section][key] === v && !how?.moved ? null : v), { rerender: true });
   const single = (key, label, options, hint, icons) => segmented({ label, hint, options, icons, selected: store.get()[section][key], onPick: pick(key) });
-  const text = (key, label, extra = {}) => textField({
-    label, field: key, value: store.get()[section][key], ...extra,
+  const text = (key, label, hint, extra = {}) => textField({
+    label, hint, field: key, value: store.get()[section][key], ...extra,
     onInput: v => store.update(s => setValue(s, section, key, v)),
   });
   return { single, text, pick };
