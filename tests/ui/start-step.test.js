@@ -32,3 +32,14 @@ test('each chip has the same name as the step it controls', () => {
   const steps = STEPS.filter(st => st.part);
   expect(OPTIONS.parts.map(o => [o.value, o.label])).toEqual(steps.map(st => [st.part, st.title]));
 });
+
+test('the start step asks app or game, and a game changes the later questions', async () => {
+  const store = createStore(defaultState());
+  chip(group(start(store), 'What are you building?'), 'Game').click();
+  expect(store.get().project.type).toBe('game');
+  const { render: platform } = await import('../../src/ui/step-platform.js');
+  const { render: rules } = await import('../../src/ui/step-rules.js');
+  const text = platform(store).textContent + rules(store).textContent;
+  for (const q of ['2D or 3D?', 'How is it played?', 'What art style?', 'Prototype first']) expect(text).toContain(q);
+  for (const q of ['Terminal UI', 'Light or dark?', 'UI kit page', 'Does it have user accounts?']) expect(text).not.toContain(q);
+});

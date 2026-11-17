@@ -64,19 +64,22 @@ export function render(store, pos) {
   const { single, text, pick } = binders(store, 'ui');
   const { feel } = store.get().ui;
   const terminal = terminalOnly(store.get());
+  const game = store.get().project.type === 'game';
 
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into CLAUDE.md; add your own rules at the end.' +
+    ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into DESIGN.md; add your own rules at the end.' +
       (terminal ? " A terminal app follows the terminal's own colors, so there is no light or dark choice." : '')),
     groupCard(
-      h('div', { class: 'card' },
+      game && text('artStyle', 'What art style?', 'A few words are enough: pixel art, low-poly, hand-drawn, flat shapes. It is the starting point for DESIGN.md and the first prototype, and every final asset must match it.', { placeholder: 'e.g. 16-bit pixel art, muted colors' }),
+      game && text('references', 'Which games should it feel like?', 'Optional. Name one or two games whose mood or pacing you want. Claude uses them as a reference for feel only and never copies their characters, art, music or levels.', { placeholder: 'e.g. slow and cozy, short runs' }),
+      !game && h('div', { class: 'card' },
         ...question('How should it feel?', 'The starting point for DESIGN.md and the first mockup. Calm: plenty of space, few things per screen. Dense: more on screen, for tools used all day. Playful: round shapes and color.'),
         radioGroup({
           label: 'How should it feel?', className: 'feel-tiles', options: OPTIONS.feel, selected: feel, onPick: pick('feel'),
           content: o => [mini(o.value), h('span', { class: 't' }, o.label)],
         })),
-      feel === 'other' && text('feelOther', 'Describe the feel', 'A few words are enough. Naming an app or site whose look you like helps too.', { placeholder: 'e.g. retro terminal, warm and bookish' }),
-      !terminal && h('div', { class: 'card' },
+      !game && feel === 'other' && text('feelOther', 'Describe the feel', 'A few words are enough. Naming an app or site whose look you like helps too.', { placeholder: 'e.g. retro terminal, warm and bookish' }),
+      !terminal && !game && h('div', { class: 'card' },
         ...question('Light or dark?', 'Light or Dark: one theme only. Both: a light and a dark theme, and every screen is checked in each.'),
         radioGroup({
           label: 'Light or dark?', className: 'feel-tiles theme-tiles', options: OPTIONS.theme, selected: store.get().ui.theme, onPick: pick('theme'),

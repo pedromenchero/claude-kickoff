@@ -1,0 +1,7 @@
+{
+    "enabledPlugins": {
+        "caveman@anthropic-plugin-directory": true,
+        "modern-web-guidance@googlechrome": true,
+        "ponytail@ponytail": true
+    }
+}

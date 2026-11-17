@@ -1,5 +1,5 @@
 // buildPrompt(state) — a pure, deterministic function of the answers.
-import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, PLUGINS, shellCommands, isTerminalOnly, ruleApplies } from './catalog.js';
+import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, PLUGINS, shellCommands, isTerminalOnly, ruleApplies, appTypesFor } from './catalog.js';
 import { getModel } from './models.js';
 import { defaultState } from './state.js';
 
@@ -18,6 +18,7 @@ const labelOf = (key, value) => OPTIONS[key].find(o => o.value === value)?.label
 const labelsOf = (key, values) => values.map(v => labelOf(key, v)).filter(Boolean).join(', ');
 
 const isExisting = state => state.project.kind === 'existing';
+export const isGame = state => state.project.type === 'game';
 
 // Which parts the prompt sets up. New projects get everything; an existing project only what was picked.
 const ALL_PARTS = ['project', 'platform', 'ui', 'models'];
@@ -25,15 +26,21 @@ export const includesPart = (state, part) => (isExisting(state) ? state.project.
 const has = includesPart;
 
 // The chosen app types; none when the "Where it runs" step is left out.
-const appTypesOf = state => (has(state, 'platform') ? state.platform.appTypes : []);
+// Types the project kind does not offer (terminal ones for a game) are dropped.
+export const offeredAppTypes = state => state.platform.appTypes.filter(t => appTypesFor(state.project.type).some(o => o.value === t));
+const appTypesOf = state => (has(state, 'platform') ? offeredAppTypes(state) : []);
 // Only terminal apps (CLI and/or terminal UI): no light or dark choice and no "who can reach it".
 export const terminalOnly = state => isTerminalOnly(appTypesOf(state));
 // Built-in UI rules that fit the chosen app types.
-export const applicableRules = state => BUILTIN_RULES.filter(r => ruleApplies(r, appTypesOf(state)));
+// For a game, each rule takes its game wording, and a rule with `game: null` is left out.
+export const applicableRules = state => BUILTIN_RULES.filter(r => ruleApplies(r, appTypesOf(state)))
+  .filter(r => !isGame(state) || r.game !== null)
+  .map(r => (isGame(state) ? { ...r, ...r.game } : r));
 const ruleOn = (state, id) => state.ui.builtins[id] && applicableRules(state).some(r => r.id === id);
 
-// What "UI" means for a terminal-only app, or null.
-function terminalNote(state) {
+// What "UI" means for a game or a terminal-only app, or null.
+function uiNote(state) {
+  if (isGame(state)) return DERIVED_RULES.game.note;
   if (!terminalOnly(state)) return null;
   const types = appTypesOf(state);
   return DERIVED_RULES.terminal[types.length > 1 ? 'both' : types[0]];
@@ -53,17 +60,20 @@ export function derivedRules(state) {
   const ui = [], data = [], review = { uiReview: [], codeQuality: [] };
   const add = (r, list, agent) => { list.push(r.rule); review[agent].push(r.review); };
   const terminal = terminalOnly(state);
-  if (p.accessibility === 'strict') add(terminal ? DERIVED_RULES.a11yTerminal : DERIVED_RULES.a11y, ui, 'uiReview');
+  const game = isGame(state), G = DERIVED_RULES.game;
+  if (p.accessibility === 'strict') add(game ? G.a11y : terminal ? DERIVED_RULES.a11yTerminal : DERIVED_RULES.a11y, ui, 'uiReview');
   if (terminal) add(DERIVED_RULES.termColors, ui, 'uiReview');
-  else if (p.theme === 'both') add(DERIVED_RULES.themes, ui, 'uiReview');
+  else if (p.theme === 'both' && !game) add(DERIVED_RULES.themes, ui, 'uiReview');
+  if (game && has(state, 'ui')) { add(G.tuning, ui, 'codeQuality'); add(G.assets, ui, 'uiReview'); }
+  if (game && f.input.length) add(G.input(labelsOf('input', f.input)), ui, 'uiReview');
   if (f.screens.length) add(DERIVED_RULES.screens(labelsOf('screens', f.screens)), ui, 'uiReview');
-  if (f.appTypes.includes('tui')) add(DERIVED_RULES.tui, ui, 'uiReview');
+  if (appTypesOf(state).includes('tui')) add(DERIVED_RULES.tui, ui, 'uiReview');
   if (languageCount(p.languages) >= 2) add(DERIVED_RULES.i18n, ui, 'uiReview');
-  if (f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'codeQuality');
-  if (f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'codeQuality');
+  if (!game && f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'codeQuality');
+  if (!game && f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'codeQuality');
   const kit = BUILTIN_RULES.find(r => r.id === 'uiKit');
   if (ruleOn(state, 'uiKit')) review.uiReview.unshift(kit.review);
-  return { ui, data, review, terminal: terminalNote(state) };
+  return { ui, data, review, note: uiNote(state) };
 }
 
 function partsPhrase(state) {
@@ -81,7 +91,7 @@ function header(state) {
     return [
       '# Add the project setup to an existing codebase',
       '',
-      'You are Claude Code, opening a project that already has code' +
+      `You are Claude Code, opening a ${isGame(state) ? 'game ' : ''}project that already has code` +
         (has(state, 'project') ? ' and that follows a test-first workflow' : '') + '. ' +
         `Your job right now is to add ${partsPhrase(state)} around the code that is already here. Set up only what this prompt describes and leave everything else as it is. Work through the steps below in order.`,
     ];
@@ -89,7 +99,7 @@ function header(state) {
   return [
     '# New project setup',
     '',
-    'You are Claude Code, opening a brand-new project that follows a test-first workflow. ' +
+    `You are Claude Code, opening a brand-new ${isGame(state) ? 'game ' : ''}project that follows a test-first workflow. ` +
       'Your job right now is to lay the project\'s foundations: the rules, agents and settings every later feature will follow. Work through the steps below in order.',
   ];
 }
@@ -103,8 +113,8 @@ function aboutProject(state) {
   }
   lines.push(
     ...bullet('Description', p.description),
-    ...bullet('Who uses it', p.audience && labelOf('audience', p.audience)),
-    ...bullet('Day-one jobs', p.keyJobs),
+    ...bullet(isGame(state) ? 'Who plays it' : 'Who uses it', p.audience && labelOf('audience', p.audience)),
+    ...bullet(isGame(state) ? 'Core loop' : 'Day-one jobs', p.keyJobs),
   );
   if (!lines.length) return [];
   return ['## About the project', '', ...lines];
@@ -114,15 +124,23 @@ function whereItRuns(state) {
   if (!has(state, 'platform')) return [];
   const p = state.platform;
   const one = key => p[key] && labelOf(key, p[key]);
+  // A game is asked about dimensions, input and players instead of reach, accounts, size, offline and data.
+  const game = isGame(state);
   const lines = [
-    ...bullet('App type', labelsOf('appTypes', p.appTypes)),
+    ...bullet(game ? 'Ships as' : 'App type', labelsOf('appTypes', offeredAppTypes(state))),
     ...bullet('Operating systems', labelsOf('os', p.os)),
     ...bullet('Screen sizes', labelsOf('screens', p.screens)),
-    ...bullet('Who can reach it', !terminalOnly(state) && one('reach')),
-    ...bullet('User accounts', one('accounts')),
-    ...bullet('Expected size', one('scale')),
-    ...bullet('Works offline', one('offline')),
-    ...bullet('Data it keeps', labelsOf('data', p.data)),
+    ...(game ? [
+      ...bullet('2D or 3D', one('dimension')),
+      ...bullet('Input', labelsOf('input', p.input)),
+      ...bullet('Players', one('players')),
+    ] : [
+      ...bullet('Who can reach it', !terminalOnly(state) && one('reach')),
+      ...bullet('User accounts', one('accounts')),
+      ...bullet('Expected size', one('scale')),
+      ...bullet('Works offline', one('offline')),
+      ...bullet('Data it keeps', labelsOf('data', p.data)),
+    ]),
     ...bullet('Must connect to', p.integrations),
     ...(trim(p.preferences) || isExisting(state)
       ? bullet('Preferred languages or tools', p.preferences)
@@ -169,7 +187,7 @@ function techStackStep(state) {
         (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for the user\'s approval before creating or changing any files.',
     ]];
   }
-  return ['Tech stack', ['Propose a tech stack with one short reason per choice, tied to the answers above. Wait for the user\'s approval before going on.']];
+  return ['Tech stack', [`Propose a tech stack${isGame(state) ? ', game engine or framework included,' : ''} with one short reason per choice, tied to the answers above. Wait for the user's approval before going on.`]];
 }
 
 // Every project needs a git repository: a remote if the user has one, a local one at least.
@@ -228,6 +246,7 @@ function testingRules(state) {
     models
       ? '  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.'
       : '  - Output: run tests in a subagent, or filter the output, so that only pass, or the failing tests with their errors, reaches the main conversation; never a full log.',
+    ...(isGame(state) ? [DERIVED_RULES.game.testing] : []),
     '  - Commands: record here the exact command for one test file with minimal output, and the one for the full suite.',
     '  - Test pattern: ' + (isExisting(state)
       ? 'name here one existing test file that shows the setup, mocks and fixtures as the canonical one; with no tests yet, the first one written.'
@@ -249,7 +268,9 @@ function claudeMd(state) {
       '- Workflow: brainstorm, design, plan, test-first implementation, review. Nothing is implemented before its design and plan are approved. The approved design and plan are saved under `docs/`, where the agents read them.',
       ...testingRules(state),
     ] : []),
-    ...(ui ? [`- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`] : []),
+    ...(ui ? [isGame(state)
+      ? `- Game design rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches gameplay, art, sound or the UI and follow its rules.`
+      : `- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`] : []),
     ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. Never add or change a term without the user's approval: show the term and its description first, and write it only once they confirm it (they may reword it).`] : []),
     ...(models ? ['- Model routing: a table of every agent in `.claude/agents/` with its model and the work it takes. Delegate each kind of work to its agent instead of doing it in the main conversation; this is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need the user.'] : []),
     ...(workflow && models ? [
@@ -276,14 +297,20 @@ function glossary(state) {
 
 function lookAndFeel(state) {
   const u = state.ui;
+  const game = isGame(state);
   const feel = u.feel === 'other' ? u.feelOther : u.feel && labelOf('feel', u.feel);
   const lines = [
-    ...bullet('How it should feel', feel),
-    ...bullet('Light or dark', !terminalOnly(state) && u.theme && labelOf('theme', u.theme)),
+    ...(game ? [
+      ...bullet('Art style', u.artStyle),
+      ...bullet('Games it should feel like (for mood and pacing only; never copy their names, characters, art, music or levels)', u.references),
+    ] : [
+      ...bullet('How it should feel', feel),
+      ...bullet('Light or dark', !terminalOnly(state) && u.theme && labelOf('theme', u.theme)),
+    ]),
     ...bullet('Interface languages', u.languages),
     ...bullet('Accessibility', u.accessibility && labelOf('accessibility', u.accessibility)),
   ];
-  return lines.length ? [`Look and feel — \`${UI_RULES_FILE}\` and the first mockup start from these:`, '', ...lines, ''] : [];
+  return lines.length ? [`Look and feel — \`${UI_RULES_FILE}\` and the first ${game ? 'prototype' : 'mockup'} start from these:`, '', ...lines, ''] : [];
 }
 
 function designMd(state) {
@@ -296,19 +323,22 @@ function designMd(state) {
     ...state.ui.custom.filter(r => r.enabled).flatMap(r => bullet('', r.text)),
     ...derived.ui.flatMap(r => bullet('', r)),
   ];
-  const format = 'Use the DESIGN.md format: YAML frontmatter holding the design tokens (colors, typography, rounded, spacing, components), ' +
+  const game = isGame(state);
+  const format = game
+    ? "Lay it out as a game design document, with these sections in this order — Pillars (the three or four things the game must always be), Core Loop, Mechanics, Controls, Art Style, Audio, Menus & HUD, Tuning (where the values live), Assets (folder and naming scheme), Do's and Don'ts."
+    : 'Use the DESIGN.md format: YAML frontmatter holding the design tokens (colors, typography, rounded, spacing, components), ' +
     "then these sections in this order — Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts — " +
     'and a last `## Flows` section for how common tasks work.' +
-    (derived.terminal ? ' For this terminal app, leave out what a terminal cannot show (typography, rounded corners, elevation, shapes) and describe output formats, key bindings and messages under Components and Flows.' : '');
+    (derived.note ? ' For this terminal app, leave out what a terminal cannot show (typography, rounded corners, elevation, shapes) and describe output formats, key bindings and messages under Components and Flows.' : '');
   return [UI_RULES_FILE, [
     (existing
-      ? 'At the project root: an inventory of the existing UI. Fill it in from the code and leave out a section that does not apply.'
+      ? `At the project root: an inventory of the existing ${game ? 'game' : 'UI'}. Fill it in from the code and leave out a section that does not apply.`
       : 'At the project root: a skeleton.') + ' ' + format +
       (rules.length ? ' Write the rules below under "Do\'s and Don\'ts".' : '') +
-      ` This is the one design document: if the impeccable plugin is installed, it reads and updates this same \`${UI_RULES_FILE}\`.`,
+      ' This is the one design document' + (game ? '.' : `: if the impeccable plugin is installed, it reads and updates this same \`${UI_RULES_FILE}\`.`),
     '',
     ...lookAndFeel(state),
-    ...(derived.terminal ? [derived.terminal, ''] : []),
+    ...(derived.note ? [derived.note, ''] : []),
     ...(rules.length ? ['Every feature must follow these rules:', '', ...rules] : ['No UI rules were chosen; still create the file.']),
   ]];
 }

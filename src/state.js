@@ -7,9 +7,9 @@ export function defaultState() {
   return {
     version: 1,
     step: 'start',
-    project: { kind: null, parts: ['project', 'platform', 'ui', 'models'], description: '', audience: null, keyJobs: '' },
-    platform: { appTypes: [], os: [], screens: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '' },
-    ui: { feel: null, feelOther: '', theme: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
+    project: { kind: null, type: 'app', parts: ['project', 'platform', 'ui', 'models'], description: '', audience: null, keyJobs: '' },
+    platform: { appTypes: [], os: [], screens: [], reach: null, offline: null, accounts: null, data: [], scale: null, integrations: '', preferences: '', dimension: null, input: [], players: null },
+    ui: { feel: null, feelOther: '', artStyle: '', references: '', theme: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),
     preset: 'balanced',
     // Plugins marked required: Claude installs them if missing and always uses them.

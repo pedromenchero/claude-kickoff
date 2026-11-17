@@ -1,0 +1,57 @@
+import { buildPrompt } from '../src/prompt.js';
+import { DERIVED_RULES, BUILTIN_RULES } from '../src/catalog.js';
+import * as S from '../src/state.js';
+
+const section = (p, title) => p.split(/\n(?=##+ )/).find(s => s.replace(/^##+ (Step \d+: )?/, '').startsWith(title)) ?? '';
+const agentLine = (p, name) => p.split('\n').find(l => l.startsWith(`| \`${name}\``)) ?? '';
+const game = () => S.setAnswer(S.defaultState(), 'project', 'type', 'game');
+const G = DERIVED_RULES.game;
+
+test('an app prompt has nothing of the game setup', () => {
+  const p = buildPrompt(S.defaultState());
+  for (const t of [G.note, G.tuning.rule, G.assets.rule, G.testing, 'game']) expect(p).not.toContain(t);
+});
+
+test('a game gets game wording, a game design document and the game rules', () => {
+  let s = S.setAnswer(game(), 'project', 'keyJobs', 'explore\nfight');
+  s = S.setAnswer(s, 'ui', 'artStyle', 'pixel art');
+  const p = buildPrompt(s);
+  expect(p).toContain('brand-new game project');
+  expect(p).toContain('- Core loop: explore');
+  expect(p).toContain('game engine or framework included');
+  const d = section(p, 'DESIGN.md');
+  for (const t of [G.note, G.tuning.rule, G.assets.rule, 'Pillars', '- Art style: pixel art', 'first prototype']) expect(d).toContain(t);
+  expect(d).not.toContain('impeccable');
+  expect(section(p, 'CLAUDE.md')).toContain(G.testing);
+  expect(agentLine(p, 'code-quality-reviewer')).toContain(G.tuning.review);
+  expect(agentLine(p, 'ui-consistency-reviewer')).toContain(G.assets.review);
+});
+
+test('a game swaps each built-in rule for its game wording and has no UI kit', () => {
+  const d = section(buildPrompt(game()), 'DESIGN.md');
+  for (const r of BUILTIN_RULES) {
+    if (r.game) expect(d).toContain(r.game.promptText);
+    if (r.game !== undefined) expect(d).not.toContain(r.promptText);
+  }
+  expect(buildPrompt(game())).not.toContain('UI kit');
+});
+
+test('a game asks about dimensions, input and players, and drops the app-only answers', () => {
+  let s = S.setAnswer(game(), 'platform', 'dimension', '2d');
+  s = S.setAnswer(s, 'platform', 'players', 'single');
+  s = S.toggleMulti(s, 'platform', 'input', 'gamepad');
+  s = S.toggleMulti(s, 'platform', 'data', 'payments');
+  s = S.setAnswer(s, 'platform', 'accounts', 'many');
+  s = S.setAnswer(s, 'ui', 'theme', 'both');
+  s = S.setAnswer(s, 'ui', 'accessibility', 'strict');
+  s = S.toggleMulti(S.toggleMulti(s, 'platform', 'appTypes', 'cli'), 'platform', 'appTypes', 'web');
+  const p = buildPrompt(s);
+  const where = section(p, 'Where it runs');
+  for (const t of ['- 2D or 3D: 2D', '- Input: Gamepad', '- Players: Single player', '- Ships as: Web']) expect(where).toContain(t);
+  for (const t of ['User accounts', 'Data it keeps', 'CLI']) expect(where).not.toContain(t);
+  const d = section(p, 'DESIGN.md');
+  expect(d).toContain(G.input('Gamepad').rule);
+  expect(d).toContain(G.a11y.rule);
+  for (const t of [DERIVED_RULES.themes.rule, DERIVED_RULES.a11y.rule, DERIVED_RULES.termColors.rule]) expect(p).not.toContain(t);
+  expect(p).not.toContain('Sensitive data');
+});

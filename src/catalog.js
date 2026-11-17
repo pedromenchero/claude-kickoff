@@ -6,6 +6,8 @@ const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 
 export const OPTIONS = {
   kind: opts([['new', 'New, empty folder'], ['existing', 'Already has code']]),
+  // A game swaps the app questions and rules for game ones; everything else stays.
+  type: opts([['app', 'App'], ['game', 'Game']]),
   // One per wizard step an existing project can leave out; labels match the step titles.
   parts: opts([['project', 'Project'], ['platform', 'Where it runs'], ['ui', 'Look and rules'], ['models', 'Models']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
@@ -20,6 +22,9 @@ export const OPTIONS = {
   accounts: opts([['none', 'None'], ['me', 'Just me'], ['many', 'Many users']]),
   data: opts([['none', 'None'], ['personal', 'Personal data'], ['payments', 'Payments']]),
   scale: opts([['handful', 'A handful'], ['hundreds', 'Hundreds'], ['thousands', 'Thousands or more']]),
+  dimension: opts([['2d', '2D'], ['3d', '3D']]),
+  input: opts([['keyboard', 'Keyboard & mouse'], ['gamepad', 'Gamepad'], ['touch', 'Touch']]),
+  players: opts([['single', 'Single player'], ['local', 'Local multiplayer'], ['online', 'Online multiplayer']]),
 };
 
 // Recommended Claude Code plugins. Each can be marked required: the prompt then has Claude install it if
@@ -50,6 +55,11 @@ export const BUILTIN_RULES = [
     title: 'Mockup first',
     description: "Anything that changes the UI needs a mockup you approve before it's built.",
     promptText: 'Any feature or bug fix that changes the UI needs a mockup approved by the user before implementation. Work with no UI impact skips this.',
+    game: {
+      title: 'Prototype first',
+      description: 'A new mechanic is built playable with placeholder art, and you play it before it gets polish.',
+      promptText: 'A new mechanic is first built playable with placeholder art and sound; the user plays and approves it before any final art, sound or polish. A change to a menu or the HUD needs a mockup approved first. Work the player cannot see, hear or feel skips this.',
+    },
   },
   {
     id: 'firstMockupSetsRules',
@@ -57,6 +67,12 @@ export const BUILTIN_RULES = [
     description: 'It fills in DESIGN.md: colors, type, spacing, components, flows.',
     promptText: 'The first approved mockup fills in `DESIGN.md`: design tokens, components and flows.',
     existingPromptText: '`DESIGN.md` records the existing UI; new mockups follow it, and real changes to it are written there.',
+    game: {
+      title: 'First prototype sets the rules',
+      description: 'It fills in DESIGN.md: pillars, core loop, mechanics, controls, art style.',
+      promptText: 'The first approved prototype fills in `DESIGN.md`: pillars, core loop, mechanics, controls, art style and where the tuning values live.',
+      existingPromptText: '`DESIGN.md` records the existing game; new work follows it, and real changes to it are written there.',
+    },
   },
   {
     id: 'uiKit',
@@ -67,30 +83,42 @@ export const BUILTIN_RULES = [
     review: 'the feature uses the UI kit components, and any new component was added to the UI kit',
     // A CLI has no components to show on one screen, so the rule is left out for CLI-only apps.
     notFor: ['cli'],
+    game: null,
   },
   {
     id: 'reuseFirst',
     title: 'Reuse first',
     description: 'Check what exists and reuse or extend it. Never build a duplicate.',
     promptText: 'Before building any component or flow, check `DESIGN.md` and the codebase for an existing one, then reuse or extend it. Never create a duplicate.',
+    game: { promptText: 'Before building any mechanic, entity, screen or asset, check `DESIGN.md` and the codebase for an existing one, then reuse or extend it. Never create a duplicate.' },
   },
   {
     id: 'sameFlow',
     title: 'Similar tasks, same flow',
     description: 'A new workflow that looks like an existing one follows the same pattern.',
     promptText: 'If a new workflow resembles an existing one, it follows the existing pattern.',
+    game: {
+      title: 'Similar mechanics, same pattern',
+      description: 'A new mechanic that looks like an existing one uses the same controls and feedback.',
+      promptText: 'If a new mechanic or screen resembles an existing one, it follows the existing pattern: the same controls, the same feedback to the player and the same code structure.',
+    },
   },
   {
     id: 'rulesGrow',
     title: 'Rules grow',
     description: 'Something truly new is added to DESIGN.md as part of its feature.',
     promptText: 'When a feature truly needs a new component or flow, add it to `DESIGN.md` as part of that feature.',
+    game: { promptText: 'When a feature truly needs a new mechanic, entity or control, add it to `DESIGN.md` as part of that feature.' },
   },
   {
     id: 'uiReview',
     title: 'UI review per feature',
     description: 'A reviewer checks only the feature being built — never the whole app.',
     promptText: 'Every UI-affecting feature passes the `ui-consistency-reviewer` agent before it counts as done.',
+    game: {
+      title: 'Consistency review per feature',
+      promptText: 'Every feature that changes what the player sees, hears or controls passes the `ui-consistency-reviewer` agent before it counts as done.',
+    },
   },
 ];
 
@@ -136,6 +164,28 @@ export const DERIVED_RULES = {
     rule: `The interface is designed for these screen sizes: ${sizes}. Every screen is laid out for each of them, and no other size needs support.`,
     review: `the changed screens at each supported screen size (${sizes})`,
   }),
+  // A game: what "UI" means, and the rules every game gets.
+  game: {
+    note: 'This is a game: "UI" means its menus, HUD, controls and the feedback the player gets (visual and audio), and a mockup is a playable prototype with placeholder art, or a drawing for a menu or the HUD.',
+    tuning: {
+      rule: 'Tuning values (speeds, damage, costs, timings, spawn rates) live in one data file, never as numbers scattered through the code.',
+      review: 'tuning values written into the code instead of the tuning data file',
+    },
+    assets: {
+      rule: 'Assets live in one folder with one naming scheme, both recorded in `DESIGN.md`. Placeholder assets are named as placeholders, and every final asset matches the art style.',
+      review: 'new assets follow the asset folder, the naming scheme and the art style',
+    },
+    a11y: {
+      rule: 'Controls can be remapped, meaning never depends on color or sound alone, text is readable at the smallest supported screen size, and spoken lines have subtitles.',
+      review: 'meaning carried only by color or sound, and unreadable text, in the changed screens',
+    },
+    // The inputs picked, as their labels joined ("Gamepad, Touch").
+    input: inputs => ({
+      rule: `Every action works with each supported input: ${inputs}. On-screen prompts show the input in use.`,
+      review: `the changed actions with each supported input (${inputs})`,
+    }),
+    testing: '  - Game logic: rules, state and maths are kept apart from rendering, input and audio as far as the approved engine allows, and they are what the tests cover. How the game feels cannot be tested: the user plays each feature and approves it before it counts as done.',
+  },
   // What "UI" means for a terminal-only app, by the terminal app types chosen.
   terminal: {
     cli: 'This is a terminal app: "UI" means its commands, flags, output and messages, and a mockup is a sample terminal session.',
@@ -147,6 +197,8 @@ export const DERIVED_RULES = {
 // Terminal app types: a CLI (commands and printed output) and a terminal UI (a full-screen app inside the terminal).
 export const TERMINAL_TYPES = ['cli', 'tui'];
 export const isTerminalOnly = appTypes => appTypes.length > 0 && appTypes.every(t => TERMINAL_TYPES.includes(t));
+// A game is not a terminal app: it ships as web, mobile or desktop.
+export const appTypesFor = type => (type === 'game' ? OPTIONS.appTypes.filter(o => !TERMINAL_TYPES.includes(o.value)) : OPTIONS.appTypes);
 // A built-in rule with `notFor` is left out when every chosen app type is in that list.
 export const ruleApplies = (rule, appTypes) => !(rule.notFor && appTypes.length && appTypes.every(t => rule.notFor.includes(t)));
 

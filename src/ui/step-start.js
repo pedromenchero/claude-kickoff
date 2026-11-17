@@ -18,6 +18,12 @@ export function render(store, pos) {
         type: 'button', class: 'tile', 'aria-pressed': String(p.kind === o.value),
         onClick: () => store.update(s => setAnswer(s, 'project', 'kind', o.value), { rerender: true }),
       }, h('span', { class: 't' }, o.label), h('span', { class: 'd' }, KIND_WHAT[o.value])))),
+    chipGroup({
+      label: 'What are you building?',
+      hint: 'App: a tool people use to get something done. Game: something people play. A game gets its own questions (2D or 3D, input, players, art style) and its own rules: a playable prototype before polish, tuning values in one file, and a design document built around the core loop.',
+      options: OPTIONS.type, selected: p.type,
+      onPick: v => store.update(s => setAnswer(s, 'project', 'type', v), { rerender: true }),
+    }),
     p.kind === 'existing' && chipGroup({
       label: 'What should Claude set up?',
       hint: 'Project: the test-first workflow and a glossary. Where it runs: what the app targets. Look and rules: the design rules in DESIGN.md. Models: the agents and the model each one uses. Anything you leave out stays out of the prompt, its step is greyed out, and Claude leaves that side of the project as it is.',
