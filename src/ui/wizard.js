@@ -48,6 +48,8 @@ export function mountWizard(root, store, steps = STEPS) {
     show(target);
     history.pushState(null, '', '#' + target.id);
   };
+  // Every step opens at the top; the browser must not put back an older scroll position.
+  history.scrollRestoration = 'manual';
   // Back, Forward and "#step" links. pushState above does not fire this.
   window.addEventListener('hashchange', () => show(steps.find(s => s.id === location.hash.slice(1)) ?? steps[0]));
 
