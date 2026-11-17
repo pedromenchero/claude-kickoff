@@ -79,6 +79,7 @@ h1:focus, h1:focus-visible { outline: none; }
 .help:hover { border-color: var(--muted); color: var(--ink); }
 .help[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .notice { background: var(--mark-soft); color: var(--ink); border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; max-width: 37.5rem; }
+.notice a { color: inherit; font-weight: 600; }
 .q + .chips, .q + .text, .q + textarea, .q + .seg, .q + .feel-tiles { margin-top: 10px; }
 .section-label { font-weight: 600; color: var(--muted); font-size: .875rem; margin: 28px 0 10px; }
 

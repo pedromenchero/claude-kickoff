@@ -17,6 +17,9 @@ export function defaultState() {
   };
 }
 
+// True once anything differs from a blank start, whatever step is showing.
+export const hasAnswers = s => JSON.stringify({ ...s, step: null }) !== JSON.stringify({ ...defaultState(), step: null });
+
 export function setAnswer(state, section, key, value) {
   const s = clone(state);
   s[section][key] = value;

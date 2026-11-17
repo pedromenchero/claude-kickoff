@@ -85,6 +85,9 @@ export function textField({ label, hint, value, placeholder, multiline = false, 
     control);
 }
 
+// Ends the lead of each step that has answers a second click clears.
+export const CLEAR_TIP = ' Click a picked answer again to clear it.';
+
 // `pos` is { n, total } from the wizard; without it (a step rendered on its own) there is no eyebrow.
 export function stepHeader(pos, title, lead) {
   return [

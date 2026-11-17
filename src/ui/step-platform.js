@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader, binders, chipGroup, groupCard } from './fields.js';
+import { stepHeader, binders, chipGroup, groupCard, CLEAR_TIP } from './fields.js';
 import { OPTIONS, osFor, screensFor, appTypesFor } from '../catalog.js';
 import { toggleMulti } from '../state.js';
 import { terminalOnly, offeredAppTypes } from '../prompt.js';
@@ -21,9 +21,9 @@ export function render(store, pos) {
   const screens = screensFor(offeredAppTypes(store.get()));
   const existing = store.get().project.kind === 'existing';
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'Where does it run?', existing
+    ...stepHeader(pos, 'Where does it run?', (existing
       ? 'All optional. Anything you leave blank stays out of the prompt, and Claude goes by the code.'
-      : 'No tech needed. Claude turns these into a stack proposal you approve.'),
+      : 'No tech needed. Claude turns these into a stack proposal you approve.') + CLEAR_TIP),
     groupCard(
       game
         ? multi('appTypes', 'How does the game ship?', 'Pick every form it ships in. Web: plays in a browser. Mobile: an app on a phone or tablet. Desktop: a game you install on a computer.', appTypesFor('game'), { web: 'web', desktop: 'desktop', mobile: 'mobile' })

@@ -49,3 +49,10 @@ test('no parts picked: a notice instead of the prompt, and copy/download are dis
   expect(root.textContent).toContain('Pick at least one part to set up on the Start step');
   expect(actions(createStore(s)).every(b => b.disabled)).toBe(true);
 });
+
+test('a new project with no description gets a notice that links back to the Project step', () => {
+  const link = s => render(createStore(s)).querySelector('.notice a')?.getAttribute('href');
+  expect(link(defaultState())).toBe('#project');
+  expect(link(setAnswer(defaultState(), 'project', 'description', 'Shopping list'))).toBeUndefined();
+  expect(link(setAnswer(defaultState(), 'project', 'kind', 'existing'))).toBeUndefined();
+});

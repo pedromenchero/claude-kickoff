@@ -15,7 +15,7 @@ Some answers become rules on their own: strict accessibility, light *and* dark m
 
 **Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills `DESIGN.md` and the UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the test-first workflow and the glossary), *Where it runs*, *Look and rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
 
-There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over. After the first visit, the page also works offline.
+There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over, and the browser asks first if you have answered anything. **Start over** on the first step clears them without a refresh. The browser's Back button goes to the previous step. After the first visit, the page also works offline.
 
 ## Use it
 

@@ -5,10 +5,14 @@ import { downloadText } from './dom.js';
 import { fillPrompt, consoleWindow, copyButton } from './prompt-view.js';
 
 export function render(store, pos) {
+  const p = store.get().project;
   return h('section', { class: 'step' },
     ...stepHeader(pos, 'Your kickoff prompt', store.get().project.kind === 'existing'
       ? 'Paste this into Claude Code in your project folder.'
       : 'Paste this into Claude Code in your new, empty project folder.'),
+    p.kind !== 'existing' && !p.description.trim() && h('p', { class: 'notice', role: 'note' },
+      'You left the description blank, so Claude will ask what you are making before it does anything else. ',
+      h('a', { href: '#project' }, 'Add it now')),
     buildPrompt(store.get())
       ? consoleWindow(filled(h('pre', { id: 'prompt-text', class: 'prompt', role: 'region', tabindex: 0, 'aria-label': 'Generated prompt' }), buildPrompt(store.get())))
       : h('p', { class: 'notice', role: 'note' }, 'Nothing to set up yet. Pick at least one part to set up on the Start step.'));

@@ -36,12 +36,20 @@ export function mountWizard(root, store, steps = STEPS) {
   const current = () => inFlow().find(s => s.id === store.get().step) ?? inFlow()[0];
   // The next (+1) or previous (-1) step in the flow, skipping greyed-out ones.
   const neighbour = dir => inFlow()[inFlow().indexOf(current()) + dir];
-  const go = target => {
-    if (!target) return;
+  const show = target => {
     store.update(s => ({ ...s, step: target.id }), { rerender: true });
     content.querySelector('h1')?.focus();
     document.documentElement.scrollTop = 0;
   };
+  // Each step is a history entry, so the browser's Back button goes to the previous step
+  // instead of leaving the page (and dropping the answers).
+  const go = target => {
+    if (!target || target === current()) return;
+    show(target);
+    history.pushState(null, '', '#' + target.id);
+  };
+  // Back, Forward and "#step" links. pushState above does not fire this.
+  window.addEventListener('hashchange', () => show(steps.find(s => s.id === location.hash.slice(1)) ?? steps[0]));
 
   function draw() {
     const step = current();

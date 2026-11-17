@@ -63,3 +63,16 @@ test('entry animation plays on step change only, not on same-step re-render', ()
   root.querySelector('[data-nav=next]').click();
   expect(content.classList.contains('settled')).toBe(false);
 });
+
+test('each step is a history entry: the browser Back button and #step links change step', async () => {
+  const root = document.createElement('div');
+  mountWizard(root, createStore({ ...defaultState(), step: 's1' }), steps);
+  const hashChanged = () => new Promise(r => window.addEventListener('hashchange', () => r(), { once: true }));
+  root.querySelector('[data-nav=next]').click();
+  root.querySelector('[data-nav=next]').click();
+  expect(location.hash).toBe('#s3');
+  history.back(); await hashChanged();
+  expect(root.querySelector('h1').textContent).toBe('S2');
+  location.hash = '#s5'; await hashChanged();
+  expect(root.querySelector('h1').textContent).toBe('S5');
+});

@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader, binders, groupCard } from './fields.js';
+import { stepHeader, binders, groupCard, CLEAR_TIP } from './fields.js';
 import { OPTIONS } from '../catalog.js';
 
 export function render(store, pos) {
@@ -7,9 +7,9 @@ export function render(store, pos) {
   const p = store.get().project;
   const game = p.type === 'game';
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'What are we making?', p.kind === 'existing'
+    ...stepHeader(pos, 'What are we making?', (p.kind === 'existing'
       ? 'Plain words. Claude uses this to compare the code with what you want and shape the rules.'
-      : 'Plain words. Claude uses this to suggest a stack and shape the rules.'),
+      : 'Plain words. Claude uses this to suggest a stack and shape the rules.') + CLEAR_TIP),
     text('description', 'Describe it in one sentence', p.kind === 'existing'
       ? 'Optional. Say what the project is for, so Claude can spot where the code differs from it. Left blank, Claude reads it from the code.'
       : 'The one answer that really matters: Claude bases the stack and the rules on it. Say what it is and who it is for. Left blank, Claude asks you before anything else.', {

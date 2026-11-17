@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { stepHeader, binders, groupCard, radioGroup, question } from './fields.js';
+import { stepHeader, binders, groupCard, radioGroup, question, CLEAR_TIP } from './fields.js';
 import { OPTIONS } from '../catalog.js';
 import { terminalOnly, applicableRules } from '../prompt.js';
 import { setBuiltinRule, addCustomRule, updateCustomRule, removeCustomRule, moveCustomRule } from '../state.js';
@@ -67,7 +67,7 @@ export function render(store, pos) {
   const game = store.get().project.type === 'game';
 
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into DESIGN.md; add your own rules at the end.' +
+    ...stepHeader(pos, 'How should it look and behave?', 'First the look, then the rules every feature must follow. Both go into DESIGN.md; add your own rules at the end.' + CLEAR_TIP +
       (terminal ? " A terminal app follows the terminal's own colors, so there is no light or dark choice." : '')),
     groupCard(
       game && text('artStyle', 'What art style?', 'A few words are enough: pixel art, low-poly, hand-drawn, flat shapes. It is the starting point for DESIGN.md and the first prototype, and every final asset must match it.', { placeholder: 'e.g. 16-bit pixel art, muted colors' }),

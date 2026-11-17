@@ -56,3 +56,10 @@ test('presets: three different tiers, Fable only for the Quality main conversati
   expect(PRESETS.quality.implementerComplex).toBe('opus');
   expect(S.setModel(S.defaultState(), 'implementerComplex', 'fable').models.implementerComplex).toBe('fable');
 });
+
+test('hasAnswers ignores the step and goes back to false when an answer is undone', () => {
+  const s = S.defaultState();
+  expect(S.hasAnswers({ ...s, step: 'models' })).toBe(false);
+  expect(S.hasAnswers(S.addCustomRule(s))).toBe(true);
+  expect(S.hasAnswers(S.removeCustomRule(S.addCustomRule(s), 'r1'))).toBe(false);
+});
