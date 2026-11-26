@@ -57,7 +57,7 @@ export function derivedRules(state) {
   if (p.accessibility === 'strict') add(game ? G.a11y : terminal ? DERIVED_RULES.a11yTerminal : DERIVED_RULES.a11y, ui, 'uiReview');
   if (terminal) add(DERIVED_RULES.termColors, ui, 'uiReview');
   else if (p.theme === 'both' && !game) add(DERIVED_RULES.themes, ui, 'uiReview');
-  if (game) { add(G.tuning, ui, 'review'); add(G.assets, ui, 'uiReview'); }
+  if (game) { add(G.tuning, ui, 'review'); add(G.feel, ui, 'uiReview'); add(G.assets, ui, 'uiReview'); }
   if (game && f.input.length) add(G.input(labelsOf('input', f.input)), ui, 'uiReview');
   if (p.screens.length) add(DERIVED_RULES.screens(labelsOf('screens', p.screens)), ui, 'uiReview');
   if (appTypesOf(state).includes('tui')) add(DERIVED_RULES.tui, ui, 'uiReview');
@@ -65,8 +65,8 @@ export function derivedRules(state) {
   if (f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'review');
   if (f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'review');
   if (yagniOn(state)) review.review.push('code, options or abstractions that no plan task asked for (YAGNI)');
-  const kit = BUILTIN_RULES.find(r => r.id === 'uiKit');
-  if (ruleOn(state, 'uiKit')) review.uiReview.unshift(kit.review);
+  // Built-in rules that come with a reviewer check, ahead of the derived ones.
+  review.uiReview.unshift(...BUILTIN_RULES.filter(r => r.review && ruleOn(state, r.id)).map(r => r.review));
   return { ui, data, review, note: uiNote(state) };
 }
 
@@ -152,7 +152,7 @@ function liveReview(state) {
     ? ' Starts the app once, with the command recorded in `CLAUDE.md`, and keeps one named browser session for the whole review, closed at the end.' +
       ' Takes a snapshot to check structure and behaviour and a screenshot only to judge the look, one per changed screen at each size and theme; both are saved to files, and it reads only the ones it needs. Reads the browser console once per screen.'
     : '';
-  return `Reviews everything ${where}, at every size and theme the project supports, and uses it as a user would. If it cannot run the app, it stops and says so instead of reviewing the code.${cheap} ${reviewReport(true)}`;
+  return `Reviews everything ${where}, at every size and theme the project supports, and uses it as a user would${isGame(state) ? ', playing the changed feature' : ''}. If it cannot run the app, it stops and says so instead of reviewing the code.${cheap} ${reviewReport(true)}`;
 }
 // The plan's approval covers its terms, so the agent writes them as the plan gives them and no others.
 const GLOSSARY_DOCS = `Writes into \`${GLOSSARY_FILE}\` the terms the approved plan lists, with the group and description given there, and no other term.`;
@@ -176,7 +176,7 @@ function techStackStep(state) {
     'Look at the folder first and tell the user what you found: code already there, or none.',
     '- With code: read it (README, package and manifest files, and any existing `CLAUDE.md` and `.claude/`) and summarize the stack actually in use' +
       (answered ? ', noting where the answers above disagree with the code.' : '.'),
-    `- With no code: propose a tech stack${isGame(state) ? ', game engine or framework included,' : ''} with one short reason per choice` + (answered ? ', tied to the answers above.' : '.'),
+    `- With no code: propose a tech stack${isGame(state) ? ', an established game engine or framework included, never a hand-rolled one,' : ''} with one short reason per choice` + (answered ? ', tied to the answers above.' : '.'),
     '',
     "Either way, wait for the user's approval before creating or changing any files.",
   ]];
@@ -297,7 +297,7 @@ function designMd(state) {
   ];
   const game = isGame(state);
   const format = game
-    ? "Lay it out as a game design document, with these sections in this order — Pillars (the three or four things the game must always be), Core Loop, Mechanics, Controls, Art Style, Audio, Menus & HUD, Tuning (where the values live), Assets (folder and naming scheme), Do's and Don'ts."
+    ? "Lay it out as a game design document, with these sections in this order — Pillars (the three or four things the game must always be), Core Loop, Mechanics, Controls, Game Feel (the feedback every action and event gets), Art Style, Audio, Menus & HUD, Tuning (where the values live), Assets (folder and naming scheme), Do's and Don'ts."
     : 'Use the DESIGN.md format: YAML frontmatter holding the design tokens (colors, typography, rounded, spacing, components), ' +
     "then these sections in this order — Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts — " +
     'and a last `## Flows` section for how common tasks work.' +

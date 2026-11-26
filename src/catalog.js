@@ -27,6 +27,18 @@ export const OPTIONS = {
 
 export const BUILTIN_RULES = [
   {
+    id: 'directions',
+    title: 'Directions first',
+    description: 'Claude shows three different looks side by side, and you pick one before anything is built.',
+    promptText: 'Before the first mockup, ask the user for reference screenshots or images if they have any, then propose three clearly different visual directions on one page, side by side (swatches, a type sample and one sample component each, never three full mockups). Each has exact values: a named theme, a palette of 4 to 6 colors in hex, one or two typefaces, corner radius, spacing scale and motion timings. The user picks one; only that one is built, and its values become the design tokens in `DESIGN.md`. Where a UI already exists, skip this and record the existing direction.',
+    // A terminal app has no palette, typefaces or motion to choose between.
+    notFor: ['cli', 'tui'],
+    game: {
+      description: 'Claude shows three different art directions, and you pick one before any final art is made.',
+      promptText: 'Before the first final art, ask the user for reference images if they have any, then propose three clearly different art directions on one page, side by side. Each has a palette in hex, a sample of one character or object and one background, the typeface for menus and the HUD, and how feedback to the player looks and sounds. The user picks one; only that one is built, and it is recorded under Art Style in `DESIGN.md`. Where a game already exists, skip this and record the existing direction.',
+    },
+  },
+  {
     id: 'mockupFirst',
     title: 'Mockup first',
     description: "Anything that changes the UI needs a mockup you approve before it's built.",
@@ -56,6 +68,16 @@ export const BUILTIN_RULES = [
     review: 'the feature uses the UI kit components, and any new component was added to the UI kit',
     // A CLI has no components to show on one screen, so the rule is left out for CLI-only apps.
     notFor: ['cli'],
+    game: null,
+  },
+  // What "looks good" means, so the reviewer has something to judge the look against. A game gets the feel rule instead.
+  {
+    id: 'craft',
+    title: 'Designed, not default',
+    description: 'Every screen has a clear focus and designs all its states. Nothing keeps a default look.',
+    promptText: 'Every screen has one clear focal point, takes its colors, type and spacing only from the tokens in `DESIGN.md`, and designs its empty, loading, error, hover, focus and disabled states. Nothing is left at the default look of the browser or the framework.',
+    review: 'the look of the changed screens, from the screenshots it already takes: unclear hierarchy, misalignment, uneven spacing, weak contrast, a missing empty, loading, error, hover, focus or disabled state, and anything left at a default look',
+    notFor: ['cli', 'tui'],
     game: null,
   },
   {
@@ -144,8 +166,13 @@ export const DERIVED_RULES = {
       rule: 'Tuning values (speeds, damage, costs, timings, spawn rates) live in one data file, never as numbers scattered through the code.',
       review: 'tuning values written into the code instead of the tuning data file',
     },
+    // The reviewer cannot hear or judge fun: it checks that feedback exists, and the user judges how it feels.
+    feel: {
+      rule: 'Once a prototype is approved, the feature gets a polish pass before it counts as done: every player action and game event gets immediate feedback, both visual and audio, taken from the Game Feel list in `DESIGN.md` (easing on every movement, particles, screen shake, hit pause, knockback, flashes, sound). Controls forgive near misses (input buffering, grace frames). Then the user plays it and says how it feels; fix the feeling they describe.',
+      review: 'player actions and game events in the changed feature that trigger no visual or no audio feedback, and movement without easing (whether feedback exists, never how it sounds or feels)',
+    },
     assets: {
-      rule: 'Assets live in one folder with one naming scheme, both recorded in `DESIGN.md`. Placeholder assets are named as placeholders, and every final asset matches the art style.',
+      rule: 'Assets live in one folder with one naming scheme, both recorded in `DESIGN.md`. Placeholder assets are named as placeholders, and every final asset matches the art style. Final art is never drawn in code: it comes from an asset pack or from generated images, and the source or the generation prompt of each is recorded so later assets match.',
       review: 'new assets follow the asset folder, the naming scheme and the art style',
     },
     a11y: {

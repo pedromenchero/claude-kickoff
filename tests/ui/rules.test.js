@@ -8,7 +8,7 @@ const mount = store => { const r = render(store); document.body.replaceChildren(
 test('builtin switch toggles', () => {
   const store = createStore(defaultState()); const root = mount(store);
   root.querySelector('[role=switch]').click();
-  expect(store.get().ui.builtins.mockupFirst).toBe(false);
+  expect(store.get().ui.builtins.directions).toBe(false);
 });
 
 test('add, type, reorder and remove custom rules', () => {

@@ -9,7 +9,7 @@ const G = DERIVED_RULES.game;
 
 test('an app prompt has nothing of the game setup', () => {
   const p = buildPrompt(S.defaultState());
-  for (const t of [G.note, G.tuning.rule, G.assets.rule, G.testing, 'game']) expect(p).not.toContain(t);
+  for (const t of [G.note, G.tuning.rule, G.feel.rule, G.assets.rule, G.testing, 'Game Feel', 'game']) expect(p).not.toContain(t);
 });
 
 test('a game gets game wording, a game design document and the game rules', () => {
@@ -18,13 +18,14 @@ test('a game gets game wording, a game design document and the game rules', () =
   const p = buildPrompt(s);
   expect(p).toContain('setting up a game project');
   expect(p).toContain('- Core loop: explore');
-  expect(p).toContain('game engine or framework included');
+  expect(p).toContain('an established game engine or framework included');
   const d = section(p, 'DESIGN.md');
-  for (const t of [G.note, G.tuning.rule, G.assets.rule, 'Pillars', '- Art style: pixel art', 'first prototype']) expect(d).toContain(t);
+  for (const t of [G.note, G.tuning.rule, G.feel.rule, G.assets.rule, 'Game Feel', 'Pillars', '- Art style: pixel art', 'first prototype']) expect(d).toContain(t);
   expect(d).not.toContain('impeccable');
   expect(section(p, 'CLAUDE.md')).toContain(G.testing);
   expect(agentLine(p, 'reviewer')).toContain(G.tuning.review);
-  expect(agentLine(p, 'ui-consistency-reviewer')).toContain(G.assets.review);
+  for (const t of [G.assets.review, G.feel.review, 'playing the changed feature']) expect(agentLine(p, 'ui-consistency-reviewer')).toContain(t);
+  expect(p).not.toContain(BUILTIN_RULES.find(r => r.id === 'craft').promptText);
 });
 
 test('a game swaps each built-in rule for its game wording and has no UI kit', () => {

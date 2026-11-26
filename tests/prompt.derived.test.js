@@ -149,3 +149,14 @@ test('chosen screen sizes are listed, become a UI rule and a UI review check', (
   expect(agentLine(p, 'ui-consistency-reviewer')).toContain(DERIVED_RULES.screens('Phone, Tablet').review);
   expect(buildPrompt(withTypes(['web']))).not.toContain('screen size');
 });
+
+test('a graphical app gets the craft rule and the look check; a terminal app gets neither, nor the directions rule', () => {
+  const directions = BUILTIN_RULES.find(r => r.id === 'directions').promptText;
+  const craft = BUILTIN_RULES.find(r => r.id === 'craft');
+  const web = buildPrompt(S.defaultState());
+  for (const t of [craft.promptText, directions]) expect(section(web, 'DESIGN.md')).toContain(t);
+  expect(agentLine(web, 'ui-consistency-reviewer')).toContain(craft.review);
+  expect(web).not.toContain('playing the changed feature');
+  const cli = buildPrompt(S.toggleMulti(S.toggleMulti(S.defaultState(), 'platform', 'appTypes', 'cli'), 'platform', 'appTypes', 'tui'));
+  for (const t of [craft.promptText, craft.review, directions]) expect(cli).not.toContain(t);
+});
