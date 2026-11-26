@@ -40,14 +40,6 @@ test('lead line says the folder can be empty or not', () => {
   expect(lead(defaultState())).toBe('Paste this into Claude Code in your project folder, empty or not.');
 });
 
-test('no parts picked: a notice instead of the prompt, and copy/download are disabled', () => {
-  let s = defaultState();
-  s = setAnswer(s, 'project', 'parts', []);
-  const root = render(createStore(s));
-  expect(root.querySelector('pre')).toBeNull();
-  expect(root.textContent).toContain('Pick at least one part to set up on the Start step');
-  expect(actions(createStore(s)).slice(0, 2).every(b => b.disabled)).toBe(true);
-});
 test('Start over sits with the last step\'s actions: off until something is answered, clears every answer after a confirm', () => {
   const store = createStore(defaultState());
   const reset = () => actions(store).find(b => b.dataset.action === 'reset');
@@ -63,6 +55,4 @@ test('a blank description gets a notice that links back to the Project step', ()
   const link = s => render(createStore(s)).querySelector('.notice a')?.getAttribute('href');
   expect(link(defaultState())).toBe('#project');
   expect(link(setAnswer(defaultState(), 'project', 'description', 'Shopping list'))).toBeUndefined();
-  // With the Project part left out, the description is not used, so nothing is said.
-  expect(link(setAnswer(defaultState(), 'project', 'parts', ['models']))).toBeUndefined();
 });

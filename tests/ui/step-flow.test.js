@@ -1,65 +1,35 @@
 // @vitest-environment jsdom
 import { createStore } from '../../src/store.js';
 import { mountWizard } from '../../src/ui/wizard.js';
-import { defaultState, setAnswer } from '../../src/state.js';
+import { defaultState } from '../../src/state.js';
 
-const existingWith = parts => setAnswer(defaultState(), 'project', 'parts', parts);
-const mount = state => { const root = document.createElement('div'); const store = createStore(state); mountWizard(root, store); return { root, store }; };
+const mount = () => { const root = document.createElement('div'); const store = createStore(defaultState()); mountWizard(root, store); return { root, store }; };
 const rail = root => [...root.querySelectorAll('.rail .lbl')].map(l => l.textContent);
-// Titles of the greyed-out steps, which are not part of the flow.
-const greyed = root => [...root.querySelectorAll('.rail li.skipped')].map(li => li.querySelector('.lbl').textContent);
 const eyebrow = root => root.querySelector('.eyebrow').textContent;
+const title = root => root.querySelector('h1').textContent;
 const next = root => root.querySelector('[data-nav=next]').click();
-const ALL = ['Start', 'Project', 'Where it runs', 'Look and feel', 'Working rules', 'Models', 'Your prompt'];
 
-test('new projects: every step, none greyed, starting with Start', () => {
-  const { root } = mount(defaultState());
-  expect(rail(root)).toEqual(ALL);
-  expect(greyed(root)).toEqual([]);
-  expect(eyebrow(root)).toBe('Step 1 of 7');
+test('six steps, starting with Project, and every one can be opened', () => {
+  const { root } = mount();
+  expect(rail(root)).toEqual(['Project', 'Where it runs', 'Look and feel', 'Working rules', 'Models', 'Your prompt']);
+  expect(eyebrow(root)).toBe('Step 1 of 6');
+  expect(title(root)).toBe('What is the project about?');
+  expect([...root.querySelectorAll('.rail button')].every(b => !b.disabled)).toBe(true);
 });
 
-test('every step stays in the rail; those for parts not picked are greyed and not clickable', () => {
-  const { root } = mount(existingWith(['project', 'platform']));
-  expect(rail(root)).toEqual(ALL);
-  expect(greyed(root)).toEqual(['Look and feel', 'Working rules', 'Models']);
-  for (const li of root.querySelectorAll('.rail li.skipped')) expect(li.querySelector('button').disabled).toBe(true);
-  expect(greyed(mount(existingWith(['models'])).root)).toEqual(['Project', 'Where it runs', 'Look and feel', 'Working rules']);
-  expect(greyed(mount(existingWith(['ui', 'models'])).root)).toEqual(['Project', 'Where it runs']);
-});
-
-test('Next and Back skip the greyed steps', () => {
-  const { root } = mount(existingWith(['project', 'platform']));
-  next(root); next(root); next(root);
-  expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
-  expect(eyebrow(root)).toBe('Step 7 of 7');
+test('Next and Back walk the steps in order', () => {
+  const { root } = mount();
+  const seen = [title(root)];
+  for (let i = 0; i < 5; i++) { next(root); seen.push(title(root)); }
+  expect(seen).toEqual(['What is the project about?', 'Where does it run?', 'How should it look?', 'How should we work?', 'Who does what?', 'Your kickoff prompt']);
   root.querySelector('[data-nav=back]').click();
-  expect(root.querySelector('h1').textContent).toBe('Where does it run?');
-});
-
-test('dropping a part on the start step greys its step at once', () => {
-  const { root } = mount(defaultState());
-  expect(greyed(root)).toEqual([]);
-  [...root.querySelectorAll('.chip')].find(b => b.textContent === 'Models').click();
-  expect(greyed(root)).toEqual(['Models']);
-});
-
-test('without Project, Next on Start goes straight to Look and feel, then Working rules', () => {
-  const { root } = mount(existingWith(['ui', 'models']));
-  next(root);
-  expect(root.querySelector('h1').textContent).toBe('How should it look?');
-  next(root);
-  expect(root.querySelector('h1').textContent).toBe('How should we work?');
-  expect(eyebrow(root)).toBe('Step 5 of 7');
-  root.querySelector('[data-nav=back]').click();
-  expect(eyebrow(root)).toBe('Step 4 of 7');
+  expect(title(root)).toBe('Who does what?');
 });
 
 test('the prompt is the last step', () => {
-  const { root } = mount(existingWith(['project']));
-  next(root); next(root);
-  expect(root.querySelector('h1').textContent).toBe('Your kickoff prompt');
-  expect(eyebrow(root)).toBe('Step 7 of 7');
+  const { root } = mount();
+  [...root.querySelectorAll('.rail button')].at(-1).click();
+  expect(eyebrow(root)).toBe('Step 6 of 6');
   expect(root.querySelector('[data-nav=next]')).toBeNull();
   expect([...root.querySelectorAll('.bar button')].map(b => b.textContent)).toEqual(['Back', 'Copy prompt', 'Download .md', 'Start over']);
 });

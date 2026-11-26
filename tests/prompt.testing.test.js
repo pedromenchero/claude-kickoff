@@ -1,8 +1,6 @@
 import { buildPrompt } from '../src/prompt.js';
 import * as S from '../src/state.js';
 
-const existing = () => S.defaultState();
-const only = (...parts) => S.setAnswer(existing(), 'project', 'parts', parts);
 // The Testing bullet of CLAUDE.md with its sub-bullets.
 const testing = p => p.match(/^- Testing:.*\n(?: {2}- .*\n)+/m)?.[0] ?? '';
 
@@ -32,17 +30,6 @@ test('test output stays out of the main conversation', () => {
   expect(t).toContain('  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.');
 });
 
-test('without Models: no named agents in the testing rules; output is filtered instead', () => {
-  const t = testing(buildPrompt(only('project')));
-  expect(t).toContain('  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done. Never once per task.');
-  expect(t).not.toContain('finisher');
-  expect(t).toContain('  - Output: run tests in a subagent, or filter the output, so that only pass, or the failing tests with their errors, reaches the main conversation; never a full log.');
-});
-
-test('without the workflow there are no testing rules', () => {
-  expect(buildPrompt(only('models'))).not.toContain('- Testing:');
-});
-
 test('agents: implementers batch their tests and report briefly; the finisher runs the full suite once', () => {
   const p = buildPrompt(S.defaultState());
   expect(p).toMatch(/^\| `implementer-complex` \| .* \| Implements `complex` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them\. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output\. \|$/m);
@@ -57,7 +44,7 @@ test('the old one-test-at-a-time wording is gone', () => {
 });
 
 test('CLAUDE.md is kept concise, under 200 lines', () => {
-  for (const state of [S.defaultState(), existing(), only('models')]) {
+  for (const state of [S.defaultState()]) {
     expect(buildPrompt(state)).toContain('Keep it concise and under 200 lines: short rules, no long explanations. Detail that outgrows it goes into its own file, linked from here.');
   }
 });

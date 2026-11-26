@@ -1,5 +1,6 @@
 import { h } from './dom.js';
-import { stepHeader, binders, groupCard, sectionLabel, CLEAR_TIP } from './fields.js';
+import { stepHeader, binders, chipGroup, groupCard, sectionLabel, CLEAR_TIP } from './fields.js';
+import { setAnswer } from '../state.js';
 import { OPTIONS } from '../catalog.js';
 
 export function render(store, pos) {
@@ -7,7 +8,13 @@ export function render(store, pos) {
   const p = store.get().project;
   const game = p.type === 'game';
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'What is the project about?', 'Plain words. Claude uses this to suggest a stack, or to compare it with the code already there, and to shape the rules.' + CLEAR_TIP),
+    ...stepHeader(pos, 'What is the project about?', 'Plain words. The prompt works in an empty folder and in a project that already has code: Claude suggests a stack, or compares your answers with the code already there, and shapes the rules.' + CLEAR_TIP),
+    chipGroup({
+      label: 'What are we building?',
+      hint: 'App: a tool people use to get something done. Game: something people play. A game gets its own questions (2D or 3D, input, players, art style) and its own rules: a playable prototype before polish, tuning values in one file, and a design document built around the core loop.',
+      options: OPTIONS.type, selected: p.type,
+      onPick: v => store.update(s => setAnswer(s, 'project', 'type', v), { rerender: true }),
+    }),
     text('description', 'What is it, in one sentence?', 'The one answer that really matters: Claude bases the stack and the rules on it. Say what it is and who it is for. Left blank, Claude reads it from the code, or asks you first if there is none.', {
       placeholder: game ? 'A short roguelike where you explore a sunken city, one room at a time' : 'A shared shopping list for my family that works on our phones',
     }),

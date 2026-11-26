@@ -30,7 +30,6 @@ const SHELL = [
   'src/ui/icons.js',
   'src/ui/step-look.js',
   'src/ui/step-rules.js',
-  'src/ui/step-start.js',
   'src/ui/wizard.js',
 ];
 

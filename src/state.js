@@ -6,8 +6,8 @@ const clone = s => structuredClone(s);
 export function defaultState() {
   return {
     version: 1,
-    step: 'start',
-    project: { type: 'app', parts: ['project', 'platform', 'ui', 'models'], description: '', audience: null, keyJobs: '', scale: null, remote: '' },
+    step: 'project',
+    project: { type: 'app', description: '', audience: null, keyJobs: '', scale: null, remote: '' },
     platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], integrations: '', preferences: '', dimension: null, input: [], players: null },
     ui: { feel: null, feelOther: '', artStyle: '', references: '', theme: null, screens: [], yagni: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),

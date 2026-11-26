@@ -29,7 +29,7 @@ const questions = root => [...root.querySelectorAll('.q')].map(q => q.textConten
 
 test('project step asks only what it is, who it is for and what it does', () => {
   expect(questions(project(createStore(defaultState())))).toEqual(
-    ['What is it, in one sentence?', 'Who uses it?', 'How many people will use it?', 'What must a user be able to do on day one?', 'Where is the remote git repository?']);
+    ['What are we building?', 'What is it, in one sentence?', 'Who uses it?', 'How many people will use it?', 'What must a user be able to do on day one?', 'Where is the remote git repository?']);
 });
 
 test('the look step asks only about the look, and the rules step only whether to enforce YAGNI', () => {
@@ -46,5 +46,15 @@ test('where-it-runs questions go from shape to data to tools', () => {
 });
 
 test('project step subtitle covers both an empty folder and code already there', () => {
-  expect(project(createStore(defaultState())).textContent).toContain('to suggest a stack, or to compare it with the code already there');
+  expect(project(createStore(defaultState())).textContent).toContain('works in an empty folder and in a project that already has code');
+});
+
+test('the project step asks app or game, and a game changes the later questions', () => {
+  const store = createStore(defaultState());
+  chip(group(project(store), 'What are we building?'), 'Game').click();
+  expect(store.get().project.type).toBe('game');
+  const text = platform(store).textContent + look(store).textContent + rules(store).textContent;
+  for (const q of ['2D or 3D?', 'How is it played?', 'What art style?', 'Prototype first', 'Does it have user accounts?', 'Does it need to work offline?', 'What data does it keep?']) expect(text).toContain(q);
+  for (const q of ['Terminal UI', 'Light or dark?', 'UI kit page', 'Who can reach it?']) expect(text).not.toContain(q);
+  expect(project(store).textContent).not.toContain('How many people will use it?');
 });

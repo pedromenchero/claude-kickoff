@@ -60,11 +60,9 @@ test('the prompt creates GLOSSARY.md, and terms are approved with the plan, neve
   expect(p).toMatch(/`finisher`[^\n]*Writes into `GLOSSARY.md` the terms the approved plan lists/);
 });
 
-test('the glossary keeps the terms already there, and exists only when the project part is picked', () => {
+test('the glossary keeps the terms already there', () => {
   const existing = S.defaultState();
   const p = buildPrompt(existing);
   expect(p).toContain('If the file already exists, keep its terms and only add to it');
   expect(p).toContain('Create these files, in this order: `CLAUDE.md`, `GLOSSARY.md`,');
-  const noProject = buildPrompt(S.setAnswer(existing, 'project', 'parts', ['models']));
-  expect(noProject).not.toContain('GLOSSARY.md');
 });

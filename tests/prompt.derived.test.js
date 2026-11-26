@@ -96,14 +96,6 @@ test('a CLI-only app leaves out the UI kit rule and its review check', () => {
   expect(buildPrompt(withTypes(['tui']))).toContain(kit.promptText);
 });
 
-test('app type answers are ignored when the "Where it runs" step is left out', () => {
-  let s = withTypes(['cli'], S.defaultState());
-  s = S.setAnswer(s, 'project', 'parts', ['ui']);
-  const p = buildPrompt(s);
-  expect(p).not.toContain(DERIVED_RULES.terminal.cli);
-  expect(p).toContain(BUILTIN_RULES.find(r => r.id === 'uiKit').promptText);
-});
-
 test('neutral answers add nothing', () => {
   let s = S.setAnswer(S.defaultState(), 'ui', 'accessibility', 'basic');
   s = S.setAnswer(s, 'ui', 'theme', 'light');

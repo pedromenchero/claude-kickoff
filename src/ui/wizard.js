@@ -1,21 +1,17 @@
 import { h } from './dom.js';
-import { render as startStep } from './step-start.js';
 import { render as projectStep } from './step-project.js';
 import { render as platformStep } from './step-platform.js';
 import { render as lookStep } from './step-look.js';
 import { render as rulesStep } from './step-rules.js';
 import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
-import { includesPart } from '../prompt.js';
 
-// A step with a `part` is greyed out and skipped when that part is left out on the Start step.
 export const STEPS = [
-  { id: 'start', title: 'Start', render: startStep },
-  { id: 'project', title: 'Project', render: projectStep, part: 'project' },
-  { id: 'platform', title: 'Where it runs', render: platformStep, part: 'platform' },
-  { id: 'look', title: 'Look and feel', render: lookStep, part: 'ui' },
-  { id: 'rules', title: 'Working rules', render: rulesStep, part: 'ui' },
-  { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
+  { id: 'project', title: 'Project', render: projectStep },
+  { id: 'platform', title: 'Where it runs', render: platformStep },
+  { id: 'look', title: 'Look and feel', render: lookStep },
+  { id: 'rules', title: 'Working rules', render: rulesStep },
+  { id: 'models', title: 'Models', render: modelsStep },
   { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions },
 ];
 
@@ -31,11 +27,9 @@ export function mountWizard(root, store, steps = STEPS) {
     content);
   root.replaceChildren(app, bar);
 
-  const skipped = s => s.part && !includesPart(store.get(), s.part);
-  const inFlow = () => steps.filter(s => !skipped(s));
-  const current = () => inFlow().find(s => s.id === store.get().step) ?? inFlow()[0];
-  // The next (+1) or previous (-1) step in the flow, skipping greyed-out ones.
-  const neighbour = dir => inFlow()[inFlow().indexOf(current()) + dir];
+  const current = () => steps.find(s => s.id === store.get().step) ?? steps[0];
+  // The next (+1) or previous (-1) step.
+  const neighbour = dir => steps[steps.indexOf(current()) + dir];
   const show = target => {
     store.update(s => ({ ...s, step: target.id }), { rerender: true });
     content.querySelector('h1')?.focus();
@@ -58,10 +52,9 @@ export function mountWizard(root, store, steps = STEPS) {
     const step = current();
     const at = steps.indexOf(step);
     document.title = `${step.title} | Kickoff`;
-    rail.replaceChildren(...steps.map((s, i) => h('li', { class: skipped(s) ? 'skipped' : i < at ? 'past' : i === at ? 'on' : '' },
+    rail.replaceChildren(...steps.map((s, i) => h('li', { class: i < at ? 'past' : i === at ? 'on' : '' },
       h('button', {
-        type: 'button', 'aria-current': s === step ? 'step' : null, disabled: skipped(s),
-        title: skipped(s) ? 'Not part of this setup. Pick it on the Start step to include it.' : null,
+        type: 'button', 'aria-current': s === step ? 'step' : null,
         onClick: () => go(s),
       },
         h('span', { class: 'dot', 'aria-hidden': 'true' }, String(i + 1)),

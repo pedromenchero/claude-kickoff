@@ -14,15 +14,15 @@ Other rules in `CLAUDE.md`: it changes only with your approval, Claude keeps its
 
 Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. Terminal apps (CLI, Terminal UI) skip the questions that don't fit them (who can reach it, light or dark) and get terminal versions of the rules instead; a Terminal UI also gets a screen-size rule, and a CLI-only app has no UI kit page.
 
-**Making a game?** Pick *Game* on the *Start* step. The questions change to fit: the core loop instead of day-one jobs; 2D or 3D, input and players instead of who can reach it and how many people use it; art style instead of light or dark. The rules change too: a playable prototype with placeholder art comes before polish, tuning values live in one data file, assets follow one folder and naming scheme, `DESIGN.md` is laid out as a game design document, and game logic is kept apart from rendering so it can be tested. There is no UI kit page.
+**Making a game?** Pick *Game* on the *Project* step. The questions change to fit: the core loop instead of day-one jobs; 2D or 3D, input and players instead of who can reach it and how many people use it; art style instead of light or dark. The rules change too: a playable prototype with placeholder art comes before polish, tuning values live in one data file, assets follow one folder and naming scheme, `DESIGN.md` is laid out as a game design document, and game logic is kept apart from rendering so it can be tested. There is no UI kit page.
 
-**Already have code?** The same prompt works. Claude reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files instead of overwriting them, fills `DESIGN.md` and the UI kit from the existing UI, and leaves product code alone. On the *Start* step you can also leave parts out: *Project* (which brings the test-first workflow and the glossary), *Where it runs*, *Look and rules* (the *Look and feel* and *Working rules* steps) or *Models*. Only the parts you keep go into the prompt, and the steps for the rest stay listed but greyed out.
+**Already have code?** The same prompt works. Claude reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files instead of overwriting them, fills `DESIGN.md` and the UI kit from the existing UI, and leaves product code alone.
 
 There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over, and the browser asks first if you have answered anything. **Start over** on the last step clears them without a refresh. The browser's Back button goes to the previous step. After the first visit, the page also works offline.
 
 ## Use it
 
-1. Open the page and go through the seven steps: Start, Project, Where it runs, Look and feel, Working rules, Models, Your prompt. Every question is optional.
+1. Open the page and go through the six steps: Project, Where it runs, Look and feel, Working rules, Models, Your prompt. Every question is optional.
 2. On the last step, click **Copy prompt** or **Download .md**.
 3. In your project folder, start Claude Code and paste the prompt.
 

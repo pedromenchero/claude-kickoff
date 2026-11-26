@@ -54,7 +54,6 @@ html { scroll-padding-bottom: 5.5rem; }
 .rail li.on button { color: var(--ink); font-weight: 600; }
 .rail li.on .dot { background: var(--mark); border-color: var(--ink); color: var(--mark-ink); }
 /* A step that is not part of this setup: still listed, greyed out, not clickable. */
-.rail li.skipped button { cursor: default; opacity: .45; }
 
 /* Step content */
 .step { animation: step-in .3s ease; }

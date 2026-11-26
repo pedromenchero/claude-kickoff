@@ -7,8 +7,6 @@ const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 export const OPTIONS = {
   // A game swaps the app questions and rules for game ones; everything else stays.
   type: opts([['app', 'App'], ['game', 'Game']]),
-  // What the prompt sets up; leaving one out greys out its steps.
-  parts: opts([['project', 'Project'], ['platform', 'Where it runs'], ['ui', 'Look and rules'], ['models', 'Models']]),
   yagni: opts([['yes', 'Yes'], ['no', 'No']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
