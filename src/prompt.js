@@ -1,5 +1,5 @@
 // buildPrompt(state) — a pure, deterministic function of the answers.
-import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, PLUGINS, shellCommands, isTerminalOnly, ruleApplies, appTypesFor } from './catalog.js';
+import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, isTerminalOnly, ruleApplies, appTypesFor } from './catalog.js';
 import { getModel } from './models.js';
 import { defaultState } from './state.js';
 
@@ -17,12 +17,11 @@ export function bullet(label, value) {
 const labelOf = (key, value) => OPTIONS[key].find(o => o.value === value)?.label ?? '';
 const labelsOf = (key, values) => values.map(v => labelOf(key, v)).filter(Boolean).join(', ');
 
-const isExisting = state => state.project.kind === 'existing';
 export const isGame = state => state.project.type === 'game';
 
-// Which parts the prompt sets up. New projects get everything; an existing project only what was picked.
+// Which parts the prompt sets up: the ones picked on the Start step, all of them by default.
 const ALL_PARTS = ['project', 'platform', 'ui', 'models'];
-export const includesPart = (state, part) => (isExisting(state) ? state.project.parts : ALL_PARTS).includes(part);
+export const includesPart = (state, part) => state.project.parts.includes(part);
 const has = includesPart;
 
 // The chosen app types; none when the "Where it runs" step is left out.
@@ -37,6 +36,8 @@ export const applicableRules = state => BUILTIN_RULES.filter(r => ruleApplies(r,
   .filter(r => !isGame(state) || r.game !== null)
   .map(r => (isGame(state) ? { ...r, ...r.game } : r));
 const ruleOn = (state, id) => state.ui.builtins[id] && applicableRules(state).some(r => r.id === id);
+
+const yagniOn = state => has(state, 'ui') && state.ui.yagni === 'yes';
 
 // What "UI" means for a game or a terminal-only app, or null.
 function uiNote(state) {
@@ -57,20 +58,21 @@ export function derivedRules(state) {
   // Answers from a step left out of the setup imply nothing.
   const p = has(state, 'ui') ? state.ui : defaultState().ui;
   const f = has(state, 'platform') ? state.platform : defaultState().platform;
-  const ui = [], data = [], review = { uiReview: [], codeQuality: [] };
+  const ui = [], data = [], review = { uiReview: [], review: [] };
   const add = (r, list, agent) => { list.push(r.rule); review[agent].push(r.review); };
   const terminal = terminalOnly(state);
   const game = isGame(state), G = DERIVED_RULES.game;
   if (p.accessibility === 'strict') add(game ? G.a11y : terminal ? DERIVED_RULES.a11yTerminal : DERIVED_RULES.a11y, ui, 'uiReview');
   if (terminal) add(DERIVED_RULES.termColors, ui, 'uiReview');
   else if (p.theme === 'both' && !game) add(DERIVED_RULES.themes, ui, 'uiReview');
-  if (game && has(state, 'ui')) { add(G.tuning, ui, 'codeQuality'); add(G.assets, ui, 'uiReview'); }
+  if (game && has(state, 'ui')) { add(G.tuning, ui, 'review'); add(G.assets, ui, 'uiReview'); }
   if (game && f.input.length) add(G.input(labelsOf('input', f.input)), ui, 'uiReview');
-  if (f.screens.length) add(DERIVED_RULES.screens(labelsOf('screens', f.screens)), ui, 'uiReview');
+  if (p.screens.length) add(DERIVED_RULES.screens(labelsOf('screens', p.screens)), ui, 'uiReview');
   if (appTypesOf(state).includes('tui')) add(DERIVED_RULES.tui, ui, 'uiReview');
   if (languageCount(p.languages) >= 2) add(DERIVED_RULES.i18n, ui, 'uiReview');
-  if (!game && f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'codeQuality');
-  if (!game && f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'codeQuality');
+  if (f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'review');
+  if (f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'review');
+  if (yagniOn(state)) review.review.push('code, options or abstractions that no plan task asked for (YAGNI)');
   const kit = BUILTIN_RULES.find(r => r.id === 'uiKit');
   if (ruleOn(state, 'uiKit')) review.uiReview.unshift(kit.review);
   return { ui, data, review, note: uiNote(state) };
@@ -87,20 +89,12 @@ function partsPhrase(state) {
 }
 
 function header(state) {
-  if (isExisting(state)) {
-    return [
-      '# Add the project setup to an existing codebase',
-      '',
-      `You are Claude Code, opening a ${isGame(state) ? 'game ' : ''}project that already has code` +
-        (has(state, 'project') ? ' and that follows a test-first workflow' : '') + '. ' +
-        `Your job right now is to add ${partsPhrase(state)} around the code that is already here. Set up only what this prompt describes and leave everything else as it is. Work through the steps below in order.`,
-    ];
-  }
   return [
-    '# New project setup',
+    '# Project setup',
     '',
-    `You are Claude Code, opening a brand-new ${isGame(state) ? 'game ' : ''}project that follows a test-first workflow. ` +
-      'Your job right now is to lay the project\'s foundations: the rules, agents and settings every later feature will follow. Work through the steps below in order.',
+    `You are Claude Code, setting up a ${isGame(state) ? 'game ' : ''}project` + (has(state, 'project') ? ' that follows a test-first workflow' : '') + '. ' +
+      `Your job right now is to lay its foundations: ${partsPhrase(state)}. ` +
+      'The folder may be empty or may already hold code, and the first step finds out which. Where there is code, build around it: set up only what this prompt describes and leave everything else as it is. Work through the steps below in order.',
   ];
 }
 
@@ -108,12 +102,14 @@ function aboutProject(state) {
   if (!has(state, 'project')) return [];
   const p = state.project;
   const lines = [];
-  if (!trim(p.description) && !isExisting(state)) {
-    lines.push('No description was given. Before anything else, ask the user for a one-sentence description of the project.');
+  if (!trim(p.description)) {
+    lines.push('No description was given. If the folder already has code, take the description from the code and its README. If it has none, ask the user for a one-sentence description of the project before anything else.');
   }
   lines.push(
     ...bullet('Description', p.description),
     ...bullet(isGame(state) ? 'Who plays it' : 'Who uses it', p.audience && labelOf('audience', p.audience)),
+    // A game is asked how many play, on the next step, instead of how many use it.
+    ...bullet('Expected size', !isGame(state) && p.scale && labelOf('scale', p.scale)),
     ...bullet(isGame(state) ? 'Core loop' : 'Day-one jobs', p.keyJobs),
   );
   if (!lines.length) return [];
@@ -124,54 +120,61 @@ function whereItRuns(state) {
   if (!has(state, 'platform')) return [];
   const p = state.platform;
   const one = key => p[key] && labelOf(key, p[key]);
-  // A game is asked about dimensions, input and players instead of reach, accounts, size, offline and data.
+  // A game is asked about dimensions, input and players instead of reach.
   const game = isGame(state);
   const lines = [
     ...bullet(game ? 'Ships as' : 'App type', labelsOf('appTypes', offeredAppTypes(state))),
     ...bullet('Operating systems', labelsOf('os', p.os)),
-    ...bullet('Screen sizes', labelsOf('screens', p.screens)),
     ...(game ? [
       ...bullet('2D or 3D', one('dimension')),
       ...bullet('Input', labelsOf('input', p.input)),
       ...bullet('Players', one('players')),
     ] : [
       ...bullet('Who can reach it', !terminalOnly(state) && one('reach')),
-      ...bullet('User accounts', one('accounts')),
-      ...bullet('Expected size', one('scale')),
-      ...bullet('Works offline', one('offline')),
-      ...bullet('Data it keeps', labelsOf('data', p.data)),
     ]),
+    ...bullet('User accounts', one('accounts')),
+    ...bullet('Works offline', one('offline')),
+    ...bullet('Data it keeps', labelsOf('data', p.data)),
     ...bullet('Must connect to', p.integrations),
-    ...(trim(p.preferences) || isExisting(state)
+    ...(trim(p.preferences)
       ? bullet('Preferred languages or tools', p.preferences)
-      : ['- Preferred languages or tools: none — suggest what fits best.']),
+      : ['- Preferred languages or tools: none — keep the stack the code already uses; with no code, suggest what fits best.']),
   ];
   if (!lines.length) return [];
   return ['## Where it runs', '', ...lines];
 }
 
-// Plugins marked required are installed if missing and always used; the rest only if already installed.
-const isRequired = (state, id) => Boolean(state.plugins?.[id]);
-const requiredPlugins = state => PLUGINS.filter(p => isRequired(state, p.id));
 const nameList = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 const code = s => `\`${s}\``;
 
-// The project's own terms, kept at the root. No term goes in without the user's approval.
+// The project's own terms, kept at the root. A feature's terms are approved with its plan, never asked about on their own.
 const GLOSSARY_FILE = 'GLOSSARY.md';
 // Root DESIGN.md in the DESIGN.md format, so tools like Impeccable read and update the same file.
 const UI_RULES_FILE = 'DESIGN.md';
 const uiReviewOn = state => has(state, 'ui') && state.ui.builtins.uiReview;
 // Agents to create: all of them with the models part; otherwise only the UI reviewer, if UI rules want one.
+// The design approver is optional: only when the user handed design approval to an agent.
+const approverOn = state => has(state, 'models') && state.designApprover === 'agent';
 const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview'
   ? uiReviewOn(state)
-  : has(state, 'models')));
-// Glossary changes need the user's approval, which an agent cannot ask for: it proposes them instead.
-const GLOSSARY_DOCS = `Never edits \`${GLOSSARY_FILE}\`: lists new or changed terms, each with a proposed description, in its report, so the main conversation can ask the user.`;
+  : has(state, 'models') && (!k.optional || approverOn(state))));
+// The UI reviewer looks at the real thing, never only at the code. A browser unless the app cannot run in one.
+const inBrowser = state => !appTypesOf(state).length || appTypesOf(state).includes('web');
+function liveReview(state) {
+  if (terminalOnly(state)) return 'Reviews everything in a real terminal session, never from the code alone: runs each changed command or screen and reads the actual output.';
+  const where = inBrowser(state)
+    ? 'in a real browser, never from the code alone: runs the app and opens each changed screen through a browser tool (the Playwright MCP server or a similar one)'
+    : 'in the running app, never from the code alone: starts it (emulator, simulator or desktop build) and opens each changed screen';
+  return `Reviews everything ${where}, at every size and theme the project supports, and uses it as a user would. If it cannot run the app, it stops and says so instead of reviewing the code.`;
+}
+// The plan's approval covers its terms, so the agent writes them as the plan gives them and no others.
+const GLOSSARY_DOCS = `Writes into \`${GLOSSARY_FILE}\` the terms the approved plan lists, with the group and description given there, and no other term.`;
 function agentPurpose(state, k) {
   const checks = derivedRules(state).review[k.id] ?? [];
   return [
-    k.purpose,
-    ...(k.id === 'docs' && has(state, 'project') ? [GLOSSARY_DOCS] : []),
+    // The glossary is written with the other docs, before the commit.
+    k.id === 'finish' && has(state, 'project') ? k.purpose.replace(' Last,', ` ${GLOSSARY_DOCS} Last,`) : k.purpose,
+    ...(k.id === 'uiReview' ? [liveReview(state)] : []),
     ...(checks.length ? [`Also checks: ${checks.join('; ')}.`] : []),
   ].join(' ');
 }
@@ -179,57 +182,41 @@ const modelIdOf = id => getModel(id)?.modelId;
 
 // Steps, in the order Claude works through them. Each is a `## Step n: Title` section.
 
+// One step for both starting points: read the stack from the code if there is any, propose one if not.
 function techStackStep(state) {
-  if (isExisting(state)) {
-    const answered = aboutProject(state).length || whereItRuns(state).length;
-    return ['Tech stack', [
-      'Read the codebase first — README, package and manifest files, and any existing `CLAUDE.md` and `.claude/` — and summarize the stack actually in use' +
-        (answered ? ', noting where the answers above disagree with the code' : '') + '. Wait for the user\'s approval before creating or changing any files.',
-    ]];
-  }
-  return ['Tech stack', [`Propose a tech stack${isGame(state) ? ', game engine or framework included,' : ''} with one short reason per choice, tied to the answers above. Wait for the user's approval before going on.`]];
+  const answered = aboutProject(state).length || whereItRuns(state).length;
+  return ['Tech stack', [
+    'Look at the folder first and tell the user what you found: code already there, or none.',
+    '- With code: read it (README, package and manifest files, and any existing `CLAUDE.md` and `.claude/`) and summarize the stack actually in use' +
+      (answered ? ', noting where the answers above disagree with the code.' : '.'),
+    `- With no code: propose a tech stack${isGame(state) ? ', game engine or framework included,' : ''} with one short reason per choice` + (answered ? ', tied to the answers above.' : '.'),
+    '',
+    "Either way, wait for the user's approval before creating or changing any files.",
+  ]];
 }
 
 // Every project needs a git repository: a remote if the user has one, a local one at least.
 function gitStep(state) {
+  const remote = has(state, 'project') && trim(state.project.remote);
   return ['Git', [
-    (isExisting(state) ? 'If the project is already a git repository with a remote, skip this step. Otherwise, ask' : 'Ask') +
-      ' the user for the URL of a remote git repository (for example on GitHub).',
-    '- If the user provides a URL, run `git init` if the folder is not a repository yet, then connect the URL as `origin`.',
-    '- If the user declines or provides none, run `git init` and tell the user the repository is local only.',
-    '- Never create a remote repository.',
-  ]];
-}
-
-function pluginStep(state) {
-  const req = requiredPlugins(state);
-  if (!req.length) return null;
-  return ['Plugins', [
-    `Required: ${nameList(req.map(p => p.name))}. Run \`claude plugin list\`, then install each missing one with its commands:`,
-    ...req.map(p => `- ${p.name}: ${shellCommands(p).map(code).join(', then ')}`),
+    ...(remote ? [
+      `Run \`git init\` if the folder is not a repository yet, then connect \`${remote}\` as \`origin\`` +
+        ', unless the repository already has an `origin`: then leave it and tell the user.',
+      '- Never create a remote repository. If the URL cannot be reached, tell the user and go on with the local repository.',
+    ] : [
+      'If the project is already a git repository with a remote, skip this question. Otherwise, ask' +
+        ' the user for the URL of a remote git repository (for example on GitHub).',
+      '- If the user provides a URL, run `git init` if the folder is not a repository yet, then connect the URL as `origin`.',
+      '- If the user declines or provides none, run `git init` and tell the user the repository is local only.',
+      '- Never create a remote repository.',
+    ]),
     '',
-    'If a command fails, give the user the `/plugin` commands to run instead.',
+    'Then check who git commits as: run `git config user.name` and `git config user.email`. If both are set, keep them. Never invent a name or an email, and never use the name of a model or an agent.',
+    // The GitHub CLI already knows who the user is, so a missing identity is proposed from it instead of asked from scratch.
+    '- If either is empty and `gh auth status` shows a logged-in account, propose that account\'s name and its GitHub no-reply email (both from `gh api user`), and set them for this repository only once the user confirms.',
+    '- If either is empty and there is no such account, ask the user for it and set it for this repository only.',
+    '- For a GitHub remote, a push goes out as the account `gh auth status` shows: tell the user which one. If there is more than one account, ask which to use; never switch accounts or log in on your own.',
   ]];
-}
-
-// One Plugins line states which plugins are required and which optional; under it, how to use each.
-// Optional plugins come with the workflow; a required one is listed even without it.
-function plugins(state) {
-  const workflow = has(state, 'project');
-  const listed = PLUGINS.filter(p => workflow || isRequired(state, p.id));
-  if (!listed.length) return [];
-  const req = listed.filter(p => isRequired(state, p.id)), opt = listed.filter(p => !isRequired(state, p.id));
-  const use = {
-    caveman: 'Use for replies to the user, agent start prompts and all agent-to-agent messages, reports included. Never for code, comments, commits, docs, plans or agent files.',
-    ponytail: 'Apply when writing code: no extra layers, helpers or options nobody asked for. Never overrides tests, reviews or approved designs.',
-  };
-  return [
-    '- Plugins: ' + [
-      req.length && `Required: ${nameList(req.map(p => p.name))} (install if missing, before any other work; always use).`,
-      opt.length && `Optional: ${nameList(opt.map(p => p.name))} (use only if already installed; never install).`,
-    ].filter(Boolean).join(' '),
-    ...listed.map(p => `  - ${p.name}: ${use[p.id]}`),
-  ];
 }
 
 // The files, each a `### file` section within the Files step, in the order they are created.
@@ -242,15 +229,13 @@ function testingRules(state) {
     "  - Batch: write all of a task's tests in one pass (happy path, edge cases, error states), run them once to see them fail, then write the code until they all pass. Never cycle one test at a time; this overrides any skill or plugin that says to.",
     '  - Interfaces: the plan gives each task its exact function signatures, input and output types, and the cases to test. Tests and code are written against them, never against guesses.',
     "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.",
-    '  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done' + (models ? ', by `verifier`.' : '.') + ' Never once per task.',
+    '  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done' + (models ? ', by `finisher`.' : '.') + ' Never once per task.',
     models
       ? '  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.'
       : '  - Output: run tests in a subagent, or filter the output, so that only pass, or the failing tests with their errors, reaches the main conversation; never a full log.',
     ...(isGame(state) ? [DERIVED_RULES.game.testing] : []),
     '  - Commands: record here the exact command for one test file with minimal output, and the one for the full suite.',
-    '  - Test pattern: ' + (isExisting(state)
-      ? 'name here one existing test file that shows the setup, mocks and fixtures as the canonical one; with no tests yet, the first one written.'
-      : 'once the first test file exists, name it here as the canonical one.') +
+    '  - Test pattern: name here one test file that shows the setup, mocks and fixtures as the canonical one: an existing one if the project has tests, otherwise the first one written.' +
       ' New tests copy its setup, mocks and fixtures; do not read other test files for reference.',
   ];
 }
@@ -262,24 +247,30 @@ function claudeMd(state) {
     'At the project root. Every later session follows it. Keep it concise and under 200 lines: short rules, no long explanations. Detail that outgrows it goes into its own file, linked from here. It contains:',
     '',
     ...(workflow || has(state, 'platform')
-      ? [isExisting(state) ? '- Project summary and the stack in use.' : '- Project summary and the approved tech stack.']
+      ? ['- Project summary and the approved tech stack.']
       : []),
     ...(workflow ? [
       '- Workflow: brainstorm, design, plan, test-first implementation, review. Nothing is implemented before its design and plan are approved. The approved design and plan are saved under `docs/`, where the agents read them.',
+      '- Feedback: once brainstorming ends, keep messages to the user minimal: one short line when a stage finishes (plan ready, feature done), plus any question or approval only they can give. No step-by-step narration, no summaries of agent reports and no code walkthroughs unless they ask.',
       ...testingRules(state),
     ] : []),
     ...(ui ? [isGame(state)
       ? `- Game design rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches gameplay, art, sound or the UI and follow its rules.`
       : `- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`] : []),
-    ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. Never add or change a term without the user's approval: show the term and its description first, and write it only once they confirm it (they may reword it).`] : []),
+    ...(workflow ? [`- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. A feature's plan lists every term it adds or changes, each with its group and description; approving the plan approves them, and they are written to the glossary when the feature is finished. Never ask the user about a term on its own, and never add a term that no approved plan lists.`] : []),
+    ...(yagniOn(state) ? ['- YAGNI: build only what the approved design and plan ask for. No options, abstractions, layers, settings or code kept for later that no task needs; when in doubt, leave it out. A plan lists no speculative task, and a review rejects code that no task asked for.'] : []),
+    ...(workflow ? ['- Documentation: write down only what the code cannot show: why a decision was made, how the parts fit together, and how to install, run and use the project. Never restate what the code, its names, its types or its tests already explain.'] : []),
     ...(models ? ['- Model routing: a table of every agent in `.claude/agents/` with its model and the work it takes. Delegate each kind of work to its agent instead of doing it in the main conversation; this is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need the user.'] : []),
     ...(workflow && models ? [
       '- Planning: the plan labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
-      "- Execution: run an approved plan through the agents, never inline. Each task goes to its implementer only. When all the feature's tasks are done, each check runs once, on the whole feature: `spec-checker`, `code-quality-reviewer`" +
+      "- Execution: run an approved plan through the agents, never inline. Each task goes to its implementer only. When all the feature's tasks are done, each check runs once, on the whole feature: `reviewer`" +
         (uiReviewOn(state) ? ', `ui-consistency-reviewer` if the feature touches the UI' : '') +
-        ', then `verifier`. Never review per task. Fixes go back to an implementer, and only the checks that failed run again. When all pass, `docs-updater` updates the docs and `git-chores` commits.',
+        ', then `finisher`, which runs the full suite and, only if it passes, updates the docs and commits. Never review per task. Fixes go back to an implementer, and only the checks that failed run again.',
     ] : []),
-    ...plugins(state),
+    ...(approverOn(state) ? ["- Design approval: `design-approver` approves feature designs, plans and mockups in the user's place. Wherever these rules or `" + UI_RULES_FILE + "` ask for the user's approval of one, ask the agent instead and go on once it approves; what it passes on goes to the user. The user still approves the tech stack and changes to `CLAUDE.md`" +
+      (isGame(state) ? ', and plays and approves every prototype.' : '.')] : []),
+    '- Git identity: every commit, merge and push is made as the user, with the `user.name` and `user.email` git already has and the credentials already set up for the remote. Never set or change them, never pass `--author` or `-c user.name=...`, never set `GIT_AUTHOR_*` or `GIT_COMMITTER_*`, and never name a model or an agent as author or co-author. If `git config user.name` or `git config user.email` is empty, stop and ask the user.',
+    "- This file: never change `CLAUDE.md` without the user's approval. Show the exact change first, and write it only once they confirm it.",
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
     ...(models ? ['- Session model: set in `.claude/settings.json`; `/model` overrides it for one session.'] : []),
   ]];
@@ -288,10 +279,9 @@ function claudeMd(state) {
 function glossary(state) {
   if (!has(state, 'project')) return null;
   return [GLOSSARY_FILE, [
-    'At the project root: the terms that name parts or aspects of this project (its features, concepts, roles and the like), each with a one- or two-sentence description, in alphabetical order. ' +
-      (isExisting(state)
-        ? 'Propose the terms the code and docs already use, and add the ones the user confirms. If the file already exists, keep its terms and only add to it.'
-        : 'Propose the terms the answers above already establish, and add the ones the user confirms; with none yet, create it with a short intro and no terms.'),
+    "At the project root: the project's own vocabulary, in groups, never one flat list. Each group has a heading for one area of the project (for example its domain concepts, user roles, features or data) and a line saying what it covers. " +
+      'Each term says in one or two sentences what it means in this project, and how it relates to other terms where that matters (part of, a kind of, not to be confused with). Leave out any term that means only what a dictionary or any programmer would expect. ' +
+      'Add the terms the answers above already establish and, where there is code, the ones the code and docs already use, without asking the user about them. If the file already exists, keep its terms and only add to it; with no terms yet, create it with a short intro and no groups.',
   ]];
 }
 
@@ -307,6 +297,7 @@ function lookAndFeel(state) {
       ...bullet('How it should feel', feel),
       ...bullet('Light or dark', !terminalOnly(state) && u.theme && labelOf('theme', u.theme)),
     ]),
+    ...bullet('Screen sizes', labelsOf('screens', u.screens)),
     ...bullet('Interface languages', u.languages),
     ...bullet('Accessibility', u.accessibility && labelOf('accessibility', u.accessibility)),
   ];
@@ -315,11 +306,10 @@ function lookAndFeel(state) {
 
 function designMd(state) {
   if (!has(state, 'ui')) return null;
-  const existing = isExisting(state);
   const derived = derivedRules(state);
   const rules = [
     ...applicableRules(state).filter(r => state.ui.builtins[r.id])
-      .flatMap(r => bullet('', existing && r.existingPromptText ? r.existingPromptText : r.promptText)),
+      .flatMap(r => bullet('', r.promptText)),
     ...state.ui.custom.filter(r => r.enabled).flatMap(r => bullet('', r.text)),
     ...derived.ui.flatMap(r => bullet('', r)),
   ];
@@ -331,9 +321,7 @@ function designMd(state) {
     'and a last `## Flows` section for how common tasks work.' +
     (derived.note ? ' For this terminal app, leave out what a terminal cannot show (typography, rounded corners, elevation, shapes) and describe output formats, key bindings and messages under Components and Flows.' : '');
   return [UI_RULES_FILE, [
-    (existing
-      ? `At the project root: an inventory of the existing ${game ? 'game' : 'UI'}. Fill it in from the code and leave out a section that does not apply.`
-      : 'At the project root: a skeleton.') + ' ' + format +
+    `At the project root. With no ${game ? 'game' : 'UI'} built yet, it is a skeleton; where one exists, it is an inventory of it: fill it in from the code and leave out a section that does not apply. ` + format +
       (rules.length ? ' Write the rules below under "Do\'s and Don\'ts".' : '') +
       ' This is the one design document' + (game ? '.' : `: if the impeccable plugin is installed, it reads and updates this same \`${UI_RULES_FILE}\`.`),
     '',
@@ -349,31 +337,18 @@ function settingsJson(state) {
   return ['.claude/settings.json', [
     ...(models ? [`- \`"model": "${modelIdOf(state.models.main)}"\` — the main conversation (brainstorming, planning, debugging).`] : []),
     ...(ui ? [`- One light hook that reminds when UI files change without a \`${UI_RULES_FILE}\` update${uiReviewOn(state) ? ' or a UI review' : ''}. If it can't be done reliably, skip it and say so.`] : []),
-    // Read deny rules are what Claude Code honors for keeping files out of reach.
+    '- `"autoCompactWindow": 500000` — the conversation compacts itself at about 500,000 tokens.',
+    // Without the trailer, a commit shows only the user: no "Claude Haiku" co-author on the remote.
+    '- `"attribution": { "commit": "", "pr": "" }` — commits and pull requests carry no Claude co-author line, so the user is their only author.',
+    // Read deny rules are what Claude Code honors for keeping files out of reach. Kept narrow: a broad
+    // rule also hides what tools write for Claude to read, such as the Playwright MCP server's snapshots.
     ...(workflow ? [
-      '- `permissions.deny`: `Read(...)` rules that keep generated and bulky files from being read by accident: dependency folders, build output, caches, coverage reports, lock files, minified bundles, and large data or media files. ' +
-        `Write the rules for the ${isExisting(state) ? 'stack in use' : 'approved stack'} (for example \`Read(node_modules/**)\`, \`Read(dist/**)\`, \`Read(package-lock.json)\`), and add one whenever a new generated folder appears.` +
-        (isExisting(state) ? ' Keep the deny rules already there.' : ''),
+      '- `permissions.deny`: a few narrow `Read(...)` rules for files that are never worth reading: dependency folders, build output, lock files and minified bundles. ' +
+        `Write them for the approved stack (for example \`Read(node_modules/**)\`, \`Read(dist/**)\`, \`Read(package-lock.json)\`) and nothing broader. ` +
+        'Never deny a whole file type, a hidden folder, caches, logs, test results, screenshots or coverage reports, nor any folder a tool or MCP server writes for Claude to read (for example `.playwright-mcp/`). If a deny rule blocks a file the work needs, tell the user and propose removing it.' +
+        ' Keep any deny rules already there.',
     ] : []),
   ]];
-}
-
-// Agents inherit no skills, so a required plugin's skills are preloaded into the agents it is for.
-function agentSkills(state, kinds) {
-  const lines = requiredPlugins(state).flatMap(p => {
-    if (p.skillsFor === 'all') return [`- ${p.name}: every agent.`];
-    const names = kinds.filter(k => p.skillsFor.includes(k.id)).map(k => code(k.agentName));
-    return names.length ? [`- ${p.name}: ${nameList(names)}.`] : [];
-  });
-  if (!lines.length) return [];
-  return [
-    '',
-    "Skills: an agent does not inherit skills from the main conversation, so preload each required plugin's skills with the `skills` frontmatter field. Find the exact skill names (`<plugin>:<skill>`) in each plugin's installed files, since a plugin installed in this session is not loaded yet, and list them in these agents:",
-    '',
-    ...lines,
-    '',
-    'If a plugin has no skill to preload, write its rule from `CLAUDE.md` into the body of those agents instead.',
-  ];
 }
 
 function agentsDir(state) {
@@ -389,37 +364,39 @@ function agentsDir(state) {
     ...kinds.map(k => models
       ? `| \`${k.agentName}\` | \`${modelIdOf(state.models[k.id])}\` | ${agentPurpose(state, k)} |`
       : `| \`${k.agentName}\` | ${agentPurpose(state, k)} |`),
-    ...agentSkills(state, kinds),
+    ...(kinds.some(k => k.id === 'uiReview') && inBrowser(state) && !terminalOnly(state) ? [
+      '',
+      'Browser tool: `ui-consistency-reviewer` needs one. Run `claude mcp list`; if it shows none, ask the user whether to add the Playwright MCP server to the project (`claude mcp add --scope project playwright -- npx -y @playwright/mcp@latest`), and add it only if they agree.',
+    ] : []),
   ]];
 }
 
 function filesStep(state) {
   const files = [claudeMd(state), glossary(state), designMd(state), settingsJson(state), agentsDir(state)].filter(Boolean);
-  const existing = isExisting(state);
   return ['Files', [
     `Create these files, in this order: ${nameList(files.map(([name]) => code(name)))}.`,
-    ...(existing ? [
+    ...[
       '',
       '- Where a file already exists, merge into it instead of overwriting it: keep the project-specific content of `CLAUDE.md`' +
-        (settingsJson(state) ? ', and merge `.claude/settings.json` keys.' : '.'),
+        (settingsJson(state) ? ', and merge `.claude/settings.json` keys.' : '.') +
+        ' Show the user the merged `CLAUDE.md` and wait for their approval before writing it.',
       ...(agentsDir(state) ? ['- Never delete existing agents. If a name clashes, show the user both versions and ask.'] : []),
-    ] : []),
+    ],
     ...files.flatMap(([name, body]) => ['', `### ${name}`, '', ...body]),
   ]];
 }
 
 function finishStep(state) {
   return ['Finish', [
-    `- Show the user a short summary of what you ${isExisting(state) ? 'created or changed' : 'created'}.`,
-    ...(requiredPlugins(state).length ? ['- If you installed a plugin, tell the user to restart Claude Code (`claude --continue` keeps this conversation) so it loads.'] : []),
-    '- Stop. Do not implement any product feature' + (isExisting(state) ? ' or change product code' : '') + '.' +
+    '- Show the user a short summary of what you created or changed.',
+    '- Stop. Do not implement any product feature or change product code.' +
       (has(state, 'project') ? ' The first feature starts with brainstorming.' : ''),
   ]];
 }
 
 export function buildPrompt(state) {
   if (!ALL_PARTS.some(part => has(state, part))) return '';
-  const steps = [techStackStep(state), gitStep(state), pluginStep(state), filesStep(state), finishStep(state)]
+  const steps = [techStackStep(state), gitStep(state), filesStep(state), finishStep(state)]
     .filter(Boolean)
     .map(([title, body], i) => [`## Step ${i + 1}: ${title}`, '', ...body]);
   const sections = [header(state), aboutProject(state), whereItRuns(state), ...steps];

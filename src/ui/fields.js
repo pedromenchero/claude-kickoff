@@ -36,6 +36,9 @@ export function chipGroup({ label, hint, options, selected, multi = false, onPic
       }, icons[o.value] && icon(icons[o.value]), o.label))));
 }
 
+// The title above a card or a group of questions.
+export const sectionLabel = title => h('h2', { class: 'section-label' }, title);
+
 // Questions that belong together, in one card split by hairlines. Falsy entries are skipped.
 export function groupCard(...cards) {
   const blocks = cards.filter(Boolean);

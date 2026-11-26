@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render as project } from '../../src/ui/step-project.js';
 import { render as platform } from '../../src/ui/step-platform.js';
+import { render as look } from '../../src/ui/step-look.js';
 import { render as rules } from '../../src/ui/step-rules.js';
 import { createStore } from '../../src/store.js';
 import { defaultState, setAnswer } from '../../src/state.js';
@@ -28,29 +29,22 @@ const questions = root => [...root.querySelectorAll('.q')].map(q => q.textConten
 
 test('project step asks only what it is, who it is for and what it does', () => {
   expect(questions(project(createStore(defaultState())))).toEqual(
-    ['Describe it in one sentence', 'Who uses it?', 'What must a user be able to do on day one?']);
+    ['What is it, in one sentence?', 'Who uses it?', 'How many people will use it?', 'What must a user be able to do on day one?', 'Where is the remote git repository?']);
 });
 
-test('UI step asks about the look before the rules', () => {
-  expect(questions(rules(createStore(defaultState())))).toEqual(
-    ['How should it feel?', 'Light or dark?', 'Which languages does the interface need?', 'How strict should accessibility be?']);
+test('the look step asks only about the look, and the rules step only whether to enforce YAGNI', () => {
+  expect(questions(rules(createStore(defaultState())))).toEqual(['Should we enforce YAGNI?']);
+  expect(questions(look(createStore(defaultState())))).toEqual(
+    ['How should it feel?', 'Light or dark?', 'Which screen sizes is it designed for?', 'Which languages does the interface need?', 'How strict should accessibility be?']);
 });
 
-test('where-it-runs questions go from shape to people to behaviour to tools', () => {
+test('where-it-runs questions go from shape to data to tools', () => {
   expect(questions(platform(createStore(defaultState())))).toEqual([
-    'What kind of app?', 'Which systems should it run on?', 'Which screen sizes is it designed for?',
-    'Who can reach it?', 'Does it have user accounts?', 'How many people will use it?',
-    'Does it need to work offline?', 'What data does it keep?', 'Anything it must connect to?',
-    'Preferred languages or tools']);
+    'What kind of app?', 'Which systems should it run on?', 'Who can reach it?',
+    'Does it have user accounts?', 'Does it need to work offline?', 'What data does it keep?', 'Anything it must connect to?',
+    'Which languages or tools should we use?']);
 });
 
-test('the project step no longer asks new-or-existing; that lives on the start step', () => {
-  expect(group(project(createStore(defaultState())), 'Is this a new project or one that already has code?')).toBeNull();
-});
-
-test('project step subtitle only promises a stack suggestion for new projects', () => {
-  expect(project(createStore(defaultState())).textContent).toContain('suggest a stack');
-  const text = project(createStore(setAnswer(defaultState(), 'project', 'kind', 'existing'))).textContent;
-  expect(text).not.toContain('suggest a stack');
-  expect(text).toContain('compare the code with what you want');
+test('project step subtitle covers both an empty folder and code already there', () => {
+  expect(project(createStore(defaultState())).textContent).toContain('to suggest a stack, or to compare it with the code already there');
 });

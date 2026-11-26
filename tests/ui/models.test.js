@@ -34,15 +34,24 @@ test('no export or import buttons', () => {
   expect(root.querySelector('input[type=file]')).toBeNull();
 });
 
-test('presets are a toolbar at the top of the models card, then the table', () => {
+test('presets are options above the models card, which holds only the table', () => {
   const root = render(createStore(defaultState()));
   const card = root.querySelector('.models-table').closest('.card');
-  const bar = card.firstElementChild;
+  const bar = card.previousElementSibling;
   expect(bar.matches('.preset-bar')).toBe(true);
-  expect(bar.nextElementSibling.matches('.models-table')).toBe(true);
+  expect(card.firstElementChild.matches('.models-table')).toBe(true);
   expect(bar.querySelector('.q').textContent).toBe('Preset');
   expect(bar.querySelector('.hint').textContent).toBe('Sets every row below. Change any row after.');
   const seg = bar.querySelector('[role=group][aria-label=Presets]');
   expect(seg.matches('.seg')).toBe(true);
   expect([...seg.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Cheaper', 'Balanced', 'Quality']);
+});
+
+test('design approval: the agent row appears only when an agent approves', () => {
+  const store = createStore(defaultState()); let root = render(store);
+  expect(root.querySelector('[aria-label="Design approval model"]')).toBeNull();
+  [...root.querySelectorAll('[role=radio]')].find(b => b.textContent === 'An agent').click();
+  expect(store.get().designApprover).toBe('agent');
+  root = render(store);
+  expect(root.querySelector('[aria-label="Design approval model"]').value).toBe('opus');
 });

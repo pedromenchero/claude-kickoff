@@ -8,11 +8,9 @@ import { fillPrompt, consoleWindow, copyButton } from './prompt-view.js';
 export function render(store, pos) {
   const p = store.get().project;
   return h('section', { class: 'step' },
-    ...stepHeader(pos, 'Your kickoff prompt', store.get().project.kind === 'existing'
-      ? 'Paste this into Claude Code in your project folder.'
-      : 'Paste this into Claude Code in your new, empty project folder.'),
-    p.kind !== 'existing' && !p.description.trim() && h('p', { class: 'notice', role: 'note' },
-      'You left the description blank, so Claude will ask what you are making before it does anything else. ',
+    ...stepHeader(pos, 'Your kickoff prompt', 'Paste this into Claude Code in your project folder, empty or not.'),
+    store.get().project.parts.includes('project') && !p.description.trim() && h('p', { class: 'notice', role: 'note' },
+      'You left the description blank, so Claude will read it from the code, or ask what you are making if the folder is empty. ',
       h('a', { href: '#project' }, 'Add it now')),
     buildPrompt(store.get())
       ? consoleWindow(filled(h('pre', { id: 'prompt-text', class: 'prompt', role: 'region', tabindex: 0, 'aria-label': 'Generated prompt' }), buildPrompt(store.get())))

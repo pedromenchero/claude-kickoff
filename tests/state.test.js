@@ -5,7 +5,7 @@ test('defaults: all builtins on, balanced models, one model per kind of work', (
   const s = S.defaultState();
   expect(Object.values(s.ui.builtins).every(Boolean)).toBe(true);
   expect(s.models.implementerComplex).toBe('opus');
-  expect(s.models.gitChores).toBe('haiku');
+  expect(s.models.finish).toBe('haiku');
   expect(Object.keys(s.models)).toEqual(WORK_KINDS.map(k => k.id));
 });
 

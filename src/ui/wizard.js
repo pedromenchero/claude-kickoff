@@ -2,20 +2,20 @@ import { h } from './dom.js';
 import { render as startStep } from './step-start.js';
 import { render as projectStep } from './step-project.js';
 import { render as platformStep } from './step-platform.js';
+import { render as lookStep } from './step-look.js';
 import { render as rulesStep } from './step-rules.js';
 import { render as modelsStep } from './step-models.js';
 import { render as promptStep, actions as promptActions } from './step-prompt.js';
-import { render as tipsStep } from './step-tips.js';
 import { includesPart } from '../prompt.js';
 
-// A step with a `part` is greyed out and skipped when an existing project leaves that part out.
+// A step with a `part` is greyed out and skipped when that part is left out on the Start step.
 export const STEPS = [
   { id: 'start', title: 'Start', render: startStep },
   { id: 'project', title: 'Project', render: projectStep, part: 'project' },
   { id: 'platform', title: 'Where it runs', render: platformStep, part: 'platform' },
-  { id: 'rules', title: 'Look and rules', render: rulesStep, part: 'ui' },
+  { id: 'look', title: 'Look and feel', render: lookStep, part: 'ui' },
+  { id: 'rules', title: 'Working rules', render: rulesStep, part: 'ui' },
   { id: 'models', title: 'Models', render: modelsStep, part: 'models' },
-  { id: 'tips', title: 'Recommendations', render: tipsStep },
   { id: 'prompt', title: 'Your prompt', render: promptStep, actions: promptActions },
 ];
 

@@ -13,25 +13,16 @@ test('sections in order: answers, then the steps, with the files in the order th
   expect(p).toContain('Create these files, in this order: `CLAUDE.md`, `GLOSSARY.md`, `DESIGN.md`, `.claude/settings.json` and `.claude/agents/`.');
 });
 
-test('a required plugin adds a Plugins step between Git and Files', () => {
-  const p = buildPrompt(S.setPluginRequired(S.defaultState(), 'caveman', true));
-  expect(sections(p).slice(2, 5)).toEqual(['Tech stack', 'Git', 'Plugins']);
-  expect(p).toMatch(/^## Step 3: Plugins$/m);
-  expect(p).toMatch(/^## Step 5: Finish$/m);
-});
-
 test('git is a command per case: URL given, or declined', () => {
   const git = buildPrompt(S.defaultState()).split('## Step 2: Git')[1].split('\n## ')[0];
-  expect(git).toContain('Ask the user for the URL of a remote git repository');
+  expect(git).toContain('Otherwise, ask the user for the URL of a remote git repository');
   expect(git).toContain('- If the user provides a URL, run `git init` if the folder is not a repository yet, then connect the URL as `origin`.');
   expect(git).toContain('- If the user declines or provides none, run `git init` and tell the user the repository is local only.');
   expect(git).toContain('- Never create a remote repository.');
 });
 
 test('instructions speak of "the user", never "me"', () => {
-  const p = buildPrompt(S.setPluginRequired(S.setAnswer(S.defaultState(), 'project', 'kind', 'existing'), 'caveman', true));
-  expect(p).not.toMatch(/\b(me|my|I)\b/);
-  expect(buildPrompt(S.setPluginRequired(S.defaultState(), 'caveman', true))).not.toMatch(/\b(me|my|I)\b/);
+  expect(buildPrompt(S.defaultState())).not.toMatch(/\b(me|my|I)\b/);
 });
 
 test('agents and settings use model ids, one model each', () => {
@@ -39,7 +30,7 @@ test('agents and settings use model ids, one model each', () => {
   expect(p).toContain('- `"model": "claude-opus-5-5"` — the main conversation (brainstorming, planning, debugging).');
   expect(p).toContain('| Agent | Model | Purpose |');
   expect(p).toMatch(/^\| `implementer-complex` \| `claude-opus-5-5` \| /m);
-  expect(p).toMatch(/^\| `git-chores` \| `claude-haiku-5-5` \| /m);
+  expect(p).toMatch(/^\| `finisher` \| `claude-haiku-5-5` \| /m);
   expect(p).not.toMatch(/fallback|fable|Fable/);
   expect(p).toContain('run an approved plan through the agents, never inline');
 });
@@ -78,7 +69,7 @@ test('a model picked by hand reaches the prompt', () => {
 test('design rules live in a root DESIGN.md in the DESIGN.md format', () => {
   const p = buildPrompt(S.defaultState());
   expect(p).not.toMatch(/ui-rules\.md|UI rules file/);
-  expect(p).toContain('### DESIGN.md\n\nAt the project root: a skeleton. Use the DESIGN.md format');
+  expect(p).toContain('### DESIGN.md\n\nAt the project root. With no UI built yet, it is a skeleton; where one exists, it is an inventory of it: fill it in from the code and leave out a section that does not apply. Use the DESIGN.md format');
   expect(p).toContain('YAML frontmatter');
   expect(p).toContain("Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts");
   expect(p).toContain('`## Flows`');

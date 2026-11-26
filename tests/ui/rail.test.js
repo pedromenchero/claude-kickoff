@@ -18,7 +18,7 @@ test('prompt headings are marked, and the text is unchanged', () => {
   const { root } = mount();
   [...root.querySelectorAll('.rail button')].at(-1).click();
   const heads = [...root.querySelectorAll('#prompt-text .h')].map(s => s.textContent.trim());
-  expect(heads[0]).toBe('# New project setup');
+  expect(heads[0]).toBe('# Project setup');
   expect(heads).toContain('## Step 1: Tech stack');
   expect(heads).toContain('### CLAUDE.md');
 });

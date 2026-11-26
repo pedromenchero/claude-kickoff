@@ -40,7 +40,7 @@ test('personal data and payments become CLAUDE.md rules and code quality checks'
   expect(md).toContain('- Sensitive data:');
   expect(md).toContain(DERIVED_RULES.personal.rule);
   expect(md).toContain(DERIVED_RULES.payments.rule);
-  const cq = agentLine(p, 'code-quality-reviewer');
+  const cq = agentLine(p, 'reviewer');
   expect(cq).toContain(DERIVED_RULES.personal.review);
   expect(cq).toContain(DERIVED_RULES.payments.review);
 });
@@ -97,11 +97,11 @@ test('a CLI-only app leaves out the UI kit rule and its review check', () => {
 });
 
 test('app type answers are ignored when the "Where it runs" step is left out', () => {
-  let s = withTypes(['cli'], S.setAnswer(S.defaultState(), 'project', 'kind', 'existing'));
+  let s = withTypes(['cli'], S.defaultState());
   s = S.setAnswer(s, 'project', 'parts', ['ui']);
   const p = buildPrompt(s);
   expect(p).not.toContain(DERIVED_RULES.terminal.cli);
-  expect(p).toContain(BUILTIN_RULES.find(r => r.id === 'uiKit').existingPromptText);
+  expect(p).toContain(BUILTIN_RULES.find(r => r.id === 'uiKit').promptText);
 });
 
 test('neutral answers add nothing', () => {
@@ -144,16 +144,13 @@ test('UI kit rule is on by default and the ui reviewer checks against it', () =>
   expect(off).not.toContain(kit.review);
 });
 
-test('existing project builds the UI kit from the existing UI', () => {
-  const kit = BUILTIN_RULES.find(r => r.id === 'uiKit');
-  const p = buildPrompt(S.setAnswer(S.defaultState(), 'project', 'kind', 'existing'));
-  expect(p).toContain(kit.existingPromptText);
-  expect(p).not.toContain(kit.promptText);
+test('the UI kit is built from the UI already there, where there is one', () => {
+  expect(buildPrompt(S.defaultState())).toContain('Where a UI already exists, build the UI kit from it now.');
 });
 
 test('chosen screen sizes are listed, become a UI rule and a UI review check', () => {
-  let s = S.toggleMulti(withTypes(['web']), 'platform', 'screens', 'phone');
-  s = S.toggleMulti(s, 'platform', 'screens', 'tablet');
+  let s = S.toggleMulti(withTypes(['web']), 'ui', 'screens', 'phone');
+  s = S.toggleMulti(s, 'ui', 'screens', 'tablet');
   const p = buildPrompt(s);
   expect(p).toContain('- Screen sizes: Phone, Tablet');
   expect(section(p, 'DESIGN.md')).toContain(DERIVED_RULES.screens('Phone, Tablet').rule);

@@ -35,14 +35,13 @@ test('copy fallback names the Mac shortcut on a Mac', async () => {
   expect(btn(root, 'Press ⌘C')).toBeTruthy();
 });
 
-test('lead line names an empty folder for new projects and the project folder for existing ones', () => {
+test('lead line says the folder can be empty or not', () => {
   const lead = s => render(createStore(s)).querySelector('.lead').textContent;
-  expect(lead(defaultState())).toContain('new, empty project folder');
-  expect(lead(setAnswer(defaultState(), 'project', 'kind', 'existing'))).toBe('Paste this into Claude Code in your project folder.');
+  expect(lead(defaultState())).toBe('Paste this into Claude Code in your project folder, empty or not.');
 });
 
 test('no parts picked: a notice instead of the prompt, and copy/download are disabled', () => {
-  let s = setAnswer(defaultState(), 'project', 'kind', 'existing');
+  let s = defaultState();
   s = setAnswer(s, 'project', 'parts', []);
   const root = render(createStore(s));
   expect(root.querySelector('pre')).toBeNull();
@@ -53,16 +52,17 @@ test('Start over sits with the last step\'s actions: off until something is answ
   const store = createStore(defaultState());
   const reset = () => actions(store).find(b => b.dataset.action === 'reset');
   expect(reset().disabled).toBe(true);
-  store.update(s => ({ ...setAnswer(s, 'project', 'kind', 'existing'), step: 'prompt' }));
+  store.update(s => ({ ...setAnswer(s, 'project', 'type', 'game'), step: 'prompt' }));
   window.confirm = () => false; reset().click();
-  expect(store.get().project.kind).toBe('existing');
+  expect(store.get().project.type).toBe('game');
   window.confirm = () => true; reset().click();
   expect(store.get()).toEqual(defaultState());
 });
 
-test('a new project with no description gets a notice that links back to the Project step', () => {
+test('a blank description gets a notice that links back to the Project step', () => {
   const link = s => render(createStore(s)).querySelector('.notice a')?.getAttribute('href');
   expect(link(defaultState())).toBe('#project');
   expect(link(setAnswer(defaultState(), 'project', 'description', 'Shopping list'))).toBeUndefined();
-  expect(link(setAnswer(defaultState(), 'project', 'kind', 'existing'))).toBeUndefined();
+  // With the Project part left out, the description is not used, so nothing is said.
+  expect(link(setAnswer(defaultState(), 'project', 'parts', ['models']))).toBeUndefined();
 });

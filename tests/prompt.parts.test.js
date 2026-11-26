@@ -3,7 +3,7 @@ import * as S from '../src/state.js';
 
 // Step titles (without "Step n: ") and the file sections within the Files step, in order.
 const sections = p => [...p.matchAll(/^##+ (?:Step \d+: )?(.+)$/gm)].map(m => m[1]);
-const existing = () => S.setAnswer(S.defaultState(), 'project', 'kind', 'existing');
+const existing = () => S.defaultState();
 // An existing project that sets up only the given parts.
 const only = (...parts) => S.setAnswer(existing(), 'project', 'parts', parts);
 
@@ -11,16 +11,14 @@ test('all parts are chosen by default', () => {
   expect(S.defaultState().project.parts).toEqual(['project', 'platform', 'ui', 'models']);
 });
 
-test('existing project: unanswered questions leave nothing behind', () => {
+test('unanswered questions leave only the fallbacks behind', () => {
   const p = buildPrompt(existing());
-  expect(sections(p)).not.toContain('About the project');
-  expect(sections(p)).not.toContain('Where it runs');
-  expect(p).not.toContain('one-sentence description');
-  expect(p).not.toContain('Preferred languages or tools');
+  expect(p.split('## About the project\n\n')[1].split('\n\n')[0]).toMatch(/^No description was given\.[^\n]*$/);
+  expect(p.split('## Where it runs\n\n')[1].split('\n\n')[0]).toMatch(/^- Preferred languages or tools: none[^\n]*$/);
   expect(p).not.toMatch(/undefined|null|\[object/);
 });
 
-test('existing project: answered questions still appear', () => {
+test('answered questions appear', () => {
   let s = S.setAnswer(existing(), 'project', 'description', 'A recipe box');
   s = S.toggleMulti(s, 'platform', 'appTypes', 'web');
   const p = buildPrompt(s);
@@ -65,12 +63,8 @@ test('only models: no DESIGN.md, UI reviewer or workflow', () => {
 
 test('only Project: CLAUDE.md with the process, the glossary and the read rules, nothing else', () => {
   const p = buildPrompt(only('project'));
-  expect(sections(p)).toEqual(['Tech stack', 'Git', 'Files', 'CLAUDE.md', 'GLOSSARY.md', '.claude/settings.json', 'Finish']);
+  expect(sections(p)).toEqual(['About the project', 'Tech stack', 'Git', 'Files', 'CLAUDE.md', 'GLOSSARY.md', '.claude/settings.json', 'Finish']);
   expect(p).toContain('Workflow: brainstorm');
-  expect(p).toContain('- Plugins: Optional: Caveman and Ponytail (use only if already installed; never install).');
-  expect(p).toContain('  - Caveman: Use for replies to the user, agent start prompts and all agent-to-agent messages, reports included.');
-  expect(p).toContain('Never for code, comments, commits, docs, plans or agent files.');
-  expect(p).toContain('  - Ponytail: Apply when writing code');
   expect(p).not.toContain('"model"');
   expect(p).not.toContain('One light hook');
   expect(p).not.toContain('.claude/agents');
@@ -83,8 +77,6 @@ test('Project without Models: no named-agent integration', () => {
   expect(p).not.toContain('implementer-complex');
   expect(p).not.toContain('Planning: the plan labels');
   expect(p).not.toContain('- Execution:');
-  expect(p).toContain('  - Caveman:');
-  expect(p).toContain('  - Ponytail:');
 });
 
 test('answer-based review checks reach the UI reviewer even without the models part', () => {
@@ -94,11 +86,6 @@ test('answer-based review checks reach the UI reviewer even without the models p
 
 test('no parts chosen: no prompt', () => {
   expect(buildPrompt(only())).toBe('');
-});
-
-test('new projects ignore the parts answer', () => {
-  const s = S.setAnswer(S.defaultState(), 'project', 'kind', 'new');
-  expect(buildPrompt(S.setAnswer(s, 'project', 'parts', []))).toBe(buildPrompt(s));
 });
 
 // A step that is greyed out keeps its answers out of the prompt, even ones filled in earlier.
@@ -137,6 +124,6 @@ test('Where it runs left out: its answers and the rules they imply stay out', ()
 test('only Where it runs: its answers and a CLAUDE.md summary, no workflow', () => {
   const p = buildPrompt(S.toggleMulti(only('platform'), 'platform', 'appTypes', 'web'));
   expect(sections(p)).toEqual(['Where it runs', 'Tech stack', 'Git', 'Files', 'CLAUDE.md', 'Finish']);
-  expect(p).toContain('- Project summary and the stack in use.');
+  expect(p).toContain('- Project summary and the approved tech stack.');
   expect(p).not.toMatch(/caveman|ponytail|superpowers/i);
 });

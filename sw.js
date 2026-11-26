@@ -28,9 +28,9 @@ const SHELL = [
   'src/ui/step-prompt.js',
   'src/ui/prompt-view.js',
   'src/ui/icons.js',
+  'src/ui/step-look.js',
   'src/ui/step-rules.js',
   'src/ui/step-start.js',
-  'src/ui/step-tips.js',
   'src/ui/wizard.js',
 ];
 

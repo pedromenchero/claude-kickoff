@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render as project } from '../../src/ui/step-project.js';
 import { render as platform } from '../../src/ui/step-platform.js';
+import { render as look } from '../../src/ui/step-look.js';
 import { render as rules } from '../../src/ui/step-rules.js';
 import { render as models } from '../../src/ui/step-models.js';
 import { createStore } from '../../src/store.js';
@@ -58,7 +59,7 @@ test('systems follow the app type', () => {
 });
 
 test('feel is picked from preview tiles; "Something else" asks for words', () => {
-  const store = createStore(defaultState()); const root = live(rules, store);
+  const store = createStore(defaultState()); const root = live(look, store);
   const g = () => byLabel(root(), 'How should it feel?');
   expect(g().getAttribute('role')).toBe('radiogroup');
   expect([...g().querySelectorAll('[role=radio]')].map(b => b.querySelector('.mini') !== null)).toEqual([true, true, true, true]);
@@ -69,7 +70,7 @@ test('feel is picked from preview tiles; "Something else" asks for words', () =>
 });
 
 test('light or dark is picked from three small pictures', () => {
-  const store = createStore(defaultState()); const root = live(rules, store);
+  const store = createStore(defaultState()); const root = live(look, store);
   const g = () => byLabel(root(), 'Light or dark?');
   expect(g().getAttribute('role')).toBe('radiogroup');
   expect([...g().querySelectorAll('[role=radio]')].map(b => b.querySelector('.mini') && b.textContent)).toEqual(['Light', 'Dark', 'Both']);
@@ -87,7 +88,7 @@ test('app types and reach carry an icon next to each label', () => {
 });
 
 test('the tiny pictures never reuse page class names like bar or btn', () => {
-  const root = rules(createStore(defaultState()));
+  const root = look(createStore(defaultState()));
   const used = [...root.querySelectorAll('.mini *')].flatMap(e => [...e.classList]);
   for (const page of ['bar', 'btn', 'card', 'chip', 'tile', 'step']) expect(used).not.toContain(page);
 });
@@ -98,10 +99,10 @@ test('terminal-only apps skip "who can reach it?" and the light or dark choice',
   app('Terminal UI');
   expect(byLabel(root(), 'Who can reach it?')).toBeNull();
   expect(byLabel(root(), 'Which systems should it run on?')).not.toBeNull();
-  expect(byLabel(rules(store), 'Light or dark?')).toBeNull();
+  expect(byLabel(look(store), 'Light or dark?')).toBeNull();
   app('Web');
   expect(byLabel(root(), 'Who can reach it?')).not.toBeNull();
-  expect(byLabel(rules(store), 'Light or dark?')).not.toBeNull();
+  expect(byLabel(look(store), 'Light or dark?')).not.toBeNull();
 });
 
 test('the UI kit rule is not offered for a CLI-only app, but is for a terminal UI', () => {
@@ -113,21 +114,23 @@ test('the UI kit rule is not offered for a CLI-only app, but is for a terminal U
 });
 
 test('screen sizes follow the app type: all for web, phone and tablet for mobile, none for desktop or terminal', () => {
-  const store = createStore(defaultState()); const root = live(platform, store);
-  const sizes = () => { const g = byLabel(root(), 'Which screen sizes is it designed for?'); return g && [...g.querySelectorAll('button')].map(b => b.textContent); };
-  const pick = (label, t) => [...byLabel(root(), label).querySelectorAll('button')].find(b => b.textContent === t).click();
+  // App types are picked on the Where it runs step; the sizes are asked on the look step.
+  const store = createStore(defaultState());
+  const btn = (root, label, t) => [...byLabel(root, label).querySelectorAll('button')].find(b => b.textContent === t);
+  const sizes = () => { const g = byLabel(look(store), 'Which screen sizes is it designed for?'); return g && [...g.querySelectorAll('button')].map(b => b.textContent); };
+  const app = t => btn(platform(store), 'What kind of app?', t).click();
+  const size = t => btn(look(store), 'Which screen sizes is it designed for?', t).click();
   expect(sizes()).toEqual(['Phone', 'Tablet', 'Computer']);
-  pick('What kind of app?', 'Web');
+  app('Web');
   expect(sizes()).toEqual(['Phone', 'Tablet', 'Computer']);
-  pick('Which screen sizes is it designed for?', 'Computer');
-  pick('Which screen sizes is it designed for?', 'Phone');
-  pick('What kind of app?', 'Mobile'); pick('What kind of app?', 'Web');
+  size('Computer'); size('Phone');
+  app('Mobile'); app('Web');
   expect(sizes()).toEqual(['Phone', 'Tablet']);
   // A size no longer offered is dropped from the answers.
-  expect(store.get().platform.screens).toEqual(['phone']);
-  pick('What kind of app?', 'Mobile'); pick('What kind of app?', 'Desktop');
+  expect(store.get().ui.screens).toEqual(['phone']);
+  app('Mobile'); app('Desktop');
   expect(sizes()).toBeNull();
-  expect(store.get().platform.screens).toEqual([]);
+  expect(store.get().ui.screens).toEqual([]);
 });
 
 test('every question has a (?) button that opens its help, and it stays open after an answer', () => {

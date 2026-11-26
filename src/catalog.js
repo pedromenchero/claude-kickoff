@@ -5,11 +5,11 @@
 const opts = pairs => pairs.map(([value, label]) => ({ value, label }));
 
 export const OPTIONS = {
-  kind: opts([['new', 'New, empty folder'], ['existing', 'Already has code']]),
   // A game swaps the app questions and rules for game ones; everything else stays.
   type: opts([['app', 'App'], ['game', 'Game']]),
-  // One per wizard step an existing project can leave out; labels match the step titles.
+  // What the prompt sets up; leaving one out greys out its steps.
   parts: opts([['project', 'Project'], ['platform', 'Where it runs'], ['ui', 'Look and rules'], ['models', 'Models']]),
+  yagni: opts([['yes', 'Yes'], ['no', 'No']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
   theme: opts([['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']]),
@@ -27,28 +27,6 @@ export const OPTIONS = {
   players: opts([['single', 'Single player'], ['local', 'Local multiplayer'], ['online', 'Online multiplayer']]),
 };
 
-// Recommended Claude Code plugins. Each can be marked required: the prompt then has Claude install it if
-// missing and always use it; otherwise Claude uses it only if it is already installed.
-// Commands come from each project's README; Ponytail's repo is the author's (copies exist).
-// `skillsFor`: the agents that preload a required plugin's skills, since agents inherit none: 'all', or work kind ids.
-export const PLUGINS = [
-  {
-    id: 'caveman', group: 'tokens', name: 'Caveman', repo: 'https://github.com/JuliusBrussee/caveman',
-    what: 'Makes Claude answer in short, blunt sentences. Code, commits and docs stay in plain prose.',
-    commands: ['/plugin marketplace add JuliusBrussee/caveman', '/plugin install caveman@caveman'],
-    skillsFor: 'all',
-  },
-  {
-    id: 'ponytail', group: 'tokens', name: 'Ponytail', repo: 'https://github.com/DietrichGebert/ponytail',
-    what: 'Makes Claude write less code: no extra layers, helpers or options nobody asked for.',
-    commands: ['/plugin marketplace add DietrichGebert/ponytail', '/plugin install ponytail@ponytail'],
-    skillsFor: ['implementerComplex', 'implementerRoutine'],
-  },
-];
-
-// The shell form of a plugin's `/plugin` commands, which Claude can run itself.
-export const shellCommands = plugin => plugin.commands.map(c => c.replace(/^\/plugin /, 'claude plugin '));
-
 export const BUILTIN_RULES = [
   {
     id: 'mockupFirst',
@@ -65,21 +43,18 @@ export const BUILTIN_RULES = [
     id: 'firstMockupSetsRules',
     title: 'First mockup sets the rules',
     description: 'It fills in DESIGN.md: colors, type, spacing, components, flows.',
-    promptText: 'The first approved mockup fills in `DESIGN.md`: design tokens, components and flows.',
-    existingPromptText: '`DESIGN.md` records the existing UI; new mockups follow it, and real changes to it are written there.',
+    promptText: 'The first approved mockup fills in `DESIGN.md`: design tokens, components and flows. Where a UI already exists, `DESIGN.md` records it instead; new mockups follow it, and real changes to it are written there.',
     game: {
       title: 'First prototype sets the rules',
       description: 'It fills in DESIGN.md: pillars, core loop, mechanics, controls, art style.',
-      promptText: 'The first approved prototype fills in `DESIGN.md`: pillars, core loop, mechanics, controls, art style and where the tuning values live.',
-      existingPromptText: '`DESIGN.md` records the existing game; new work follows it, and real changes to it are written there.',
+      promptText: 'The first approved prototype fills in `DESIGN.md`: pillars, core loop, mechanics, controls, art style and where the tuning values live. Where a game already exists, `DESIGN.md` records it instead; new work follows it, and real changes to it are written there.',
     },
   },
   {
     id: 'uiKit',
     title: 'UI kit page',
     description: 'One page that shows every color, font and base component. Features build from it.',
-    promptText: 'The first approved mockup also produces a UI kit: one page or screen in the app that shows every visual token and base component (buttons, inputs, cards, dialogs and the like) in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
-    existingPromptText: 'Build a UI kit from the existing UI: one page or screen in the app that shows every visual token and base component in every theme. Features build from these components; a new one is added to the UI kit as part of its feature.',
+    promptText: 'The first approved mockup also produces a UI kit: one page or screen in the app that shows every visual token and base component (buttons, inputs, cards, dialogs and the like) in every theme. Features build from these components; a new one is added to the UI kit as part of its feature. Where a UI already exists, build the UI kit from it now.',
     review: 'the feature uses the UI kit components, and any new component was added to the UI kit',
     // A CLI has no components to show on one screen, so the rule is left out for CLI-only apps.
     notFor: ['cli'],
@@ -218,47 +193,40 @@ export const WORK_KINDS = [
     covers: 'Small, well-specified tasks. Writes its own tests first',
     purpose: "Implements `routine` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output.",
   },
+  // Optional: only when the user hands design approval to an agent (`designApprover` in the state).
   {
-    id: 'specCheck', group: 'Checking', label: 'Spec check', agentName: 'spec-checker', primary: 'sonnet',
-    covers: 'Did the feature build what the plan said? Once per feature',
-    purpose: 'Checks a finished feature against its plan and the design: nothing missing, nothing extra.',
+    id: 'designApproval', group: 'Checking', label: 'Design approval', agentName: 'design-approver', primary: 'opus', optional: true,
+    covers: 'Approves designs, plans and mockups for you',
+    purpose: "Approves a feature's design, plan and mockups in the user's place: checks them against the project description, the project's rules and docs, and the features already built, then replies approved, or lists the changes needed. Passes on to the user any decision that changes what the project is for, its scope or its cost.",
   },
+  // One reviewer for spec and code: both read the same plan and diff.
   {
-    id: 'codeQuality', group: 'Checking', label: 'Code quality review', agentName: 'code-quality-reviewer', primary: 'opus',
-    covers: 'Is the code sound and clean? Once per feature',
-    purpose: "Reviews a finished feature's whole diff for correctness, clarity, test quality and maintainability.",
+    id: 'review', group: 'Checking', label: 'Review', agentName: 'reviewer', primary: 'opus',
+    covers: 'Did it build what the plan said, and is the code sound? Once per feature',
+    purpose: 'Reviews a finished feature once and reports in two parts. Spec: the feature against its plan and the design, nothing missing, nothing extra. Code: the whole diff for correctness, clarity, test quality and maintainability.',
   },
   {
     id: 'uiReview', group: 'Checking', label: 'UI consistency review', agentName: 'ui-consistency-reviewer', primary: 'sonnet',
     covers: 'Current feature only',
     purpose: 'Reviews only the current feature (changed files plus the shared components and flows they touch) for duplicated components, diverging flows, departures from the approved mockup and a missing `DESIGN.md` update.',
   },
+  // One agent for the mechanical end of a feature: the full suite, then docs, then the commit.
   {
-    id: 'verification', group: 'Checking', label: 'Verification', agentName: 'verifier', primary: 'haiku',
-    covers: 'Running the full test suite once per feature',
-    purpose: "Runs the full test suite and the project's other checks (lint, types, build) once per feature, before it counts as done, and reports pass, or only the failures with their errors.",
-  },
-  {
-    id: 'gitChores', group: 'Chores', label: 'Git chores', agentName: 'git-chores', primary: 'haiku',
-    covers: 'Diffs, commit messages, branches',
-    purpose: 'Reads diffs, writes commit messages, creates and cleans up branches.',
-  },
-  {
-    id: 'docs', group: 'Chores', label: 'Docs & rule updates', agentName: 'docs-updater', primary: 'haiku',
-    covers: 'README, DESIGN.md, changelog',
-    purpose: 'Updates the README, `DESIGN.md` (if any) and the changelog after a change lands.',
+    id: 'finish', group: 'Chores', label: 'Finishing a feature', agentName: 'finisher', primary: 'haiku',
+    covers: 'Full test suite, then docs, then the commit',
+    purpose: "Finishes a feature once its reviews pass, in this order. First runs the full test suite and the project's other checks (lint, types, build) once; if any fails, reports only the failures with their errors and stops there. Then updates the README, `DESIGN.md` (if any) and the changelog: writes only what the code cannot show, never what the code already explains. Never edits `CLAUDE.md`: proposes changes to it in its report. Last, reads the diff, writes the commit message and commits, and creates and cleans up branches. Commits, merges and pushes as the user, with the git identity already configured: never sets or overrides the author, and never names a model or an agent in a commit.",
   },
 ];
 
 export const PRESETS = {
   balanced: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),
   cheaper: {
-    main: 'sonnet', implementerComplex: 'sonnet', implementerRoutine: 'haiku', specCheck: 'haiku',
-    codeQuality: 'sonnet', uiReview: 'haiku', verification: 'haiku', gitChores: 'haiku', docs: 'haiku',
+    main: 'sonnet', implementerComplex: 'sonnet', implementerRoutine: 'haiku', designApproval: 'sonnet', review: 'sonnet',
+    uiReview: 'haiku', finish: 'haiku',
   },
   quality: {
-    main: 'fable', implementerComplex: 'opus', implementerRoutine: 'opus', specCheck: 'opus',
-    codeQuality: 'opus', uiReview: 'opus', verification: 'sonnet', gitChores: 'haiku', docs: 'sonnet',
+    main: 'fable', implementerComplex: 'opus', implementerRoutine: 'opus', designApproval: 'opus', review: 'opus',
+    uiReview: 'opus', finish: 'sonnet',
   },
 };
 

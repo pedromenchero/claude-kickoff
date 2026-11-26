@@ -78,10 +78,11 @@ h1:focus, h1:focus-visible { outline: none; }
 .help { flex: none; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: transparent; color: var(--muted); font-family: inherit; font-size: .75rem; font-weight: 600; line-height: 1; cursor: pointer; }
 .help:hover { border-color: var(--muted); color: var(--ink); }
 .help[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.notice { background: var(--mark-soft); color: var(--ink); border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; max-width: 37.5rem; }
+.notice { background: var(--mark-soft); color: var(--ink); border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; }
 .notice a { color: inherit; font-weight: 600; }
 .q + .chips, .q + .text, .q + textarea, .q + .seg, .q + .feel-tiles { margin-top: 10px; }
 .section-label { font-weight: 600; color: var(--muted); font-size: .875rem; margin: 28px 0 10px; }
+.lead + .section-label { margin-top: 0; }
 
 /* Start tiles */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
@@ -121,7 +122,7 @@ h1:focus, h1:focus-visible { outline: none; }
 .mini.playful .pill-l { width: 70%; height: 10px; border-radius: 999px; background: var(--mark); }
 /* Light or dark: a tiny screen in each; "Both" is a light one next to a dark one. The colours
    are fixed, since they picture light and dark whatever theme this page is in. */
-.feel-tiles.theme-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 480px; }
+.feel-tiles.theme-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mini.theme { flex-direction: row; height: 56px; padding: 0; overflow: hidden; border: 1px solid #c9ced6; }
 .mini.theme .pane { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 9px; border-radius: 0; }
 .mini.theme .pane .mbar { width: 50%; height: 7px; }
@@ -165,14 +166,13 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 .add:hover { border-color: var(--ink); color: var(--ink); }
 
 /* Models */
-.preset-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 10px; }
-.preset-bar .hint { margin: 0; }
-/* Presets: three buttons in a row. */
-.preset-bar .seg { grid-template-columns: repeat(3, auto); }
+/* Presets: three big buttons above the models card. */
+.preset-bar { margin-bottom: 18px; }
 .models-table { width: 100%; border-collapse: collapse; }
-.models-table th { text-align: left; font-size: .8125rem; font-weight: 500; color: var(--muted); padding: 10px 6px 6px; }
-.models-table td { padding: 12px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
-.models-table tr.grp td { border: none; padding: 18px 6px 4px; font-size: .8125rem; font-weight: 600; color: var(--muted); }
+/* No side padding and a right-aligned model column: the rows line up with the preset bar above. */
+.models-table td { padding: 12px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+.models-table td:last-child { text-align: right; }
+.models-table tr.grp td { border: none; padding: 18px 0 4px; text-align: left; font-size: .8125rem; font-weight: 600; color: var(--muted); }
 .work { font-weight: 600; }
 .work small { display: block; font-weight: 400; color: var(--muted); font-size: .8125rem; }
 .pill { appearance: none; padding: 8px 30px 8px 12px; border-radius: 10px; font: 500 .8125rem "IBM Plex Mono", ui-monospace, monospace; border: 1.5px solid currentColor; cursor: pointer; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center; }
@@ -192,15 +192,6 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn.primary:hover { filter: brightness(1.15); }
-
-/* Recommendations: a plugin card with its install commands */
-.tip-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
-.tip-head .q { margin: 0; }
-.tip-head .btn { padding: 7px 14px; font-size: .8125rem; }
-.tip-tools { display: flex; align-items: center; gap: 10px; }
-.tip-tools .switch { margin-top: 0; }
-.tip-req { font-size: .8125rem; color: var(--muted); }
-.tip .prompt { max-height: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .step { animation: none; }

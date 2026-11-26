@@ -1,27 +1,30 @@
 # Kickoff
 
-A single static page that turns a few plain-language answers into **one prompt** you paste into Claude Code at the start of a new project. Claude then proposes a tech stack, waits for your approval, and creates:
+A single static page that turns a few plain-language answers into **one prompt** you paste into Claude Code in your project folder, empty or not. Claude looks at the folder first: with no code it proposes a tech stack, and with code it reads the stack already in use. Either way it waits for your approval, and then creates:
 
-- `CLAUDE.md`: the test-first workflow, your UI rules, which agent does which kind of work, and how to use the Caveman and Ponytail plugins: each is either required (Claude installs it if it's missing and always uses it) or optional (used only if already installed)
-- `.claude/settings.json`: the model for the main conversation, and rules that stop Claude reading generated and bulky files (dependency folders, build output, lock files) by accident
+- `CLAUDE.md`: the test-first workflow, your UI rules, and which agent does which kind of work
+- `.claude/settings.json`: the model for the main conversation, auto-compaction at about 500,000 tokens, no Claude co-author line on commits, and a few narrow rules that stop Claude reading dependency folders, build output and lock files by accident
 - `.claude/agents/*.md`: one agent per kind of work, each with its own model
 - `DESIGN.md`: the design rules, in the DESIGN.md format that tools like Impeccable read. The first approved mockup fills it in, and later features add to it.
-- `GLOSSARY.md`: the project's own terms, each with a short description. Claude keeps it up to date but asks you to confirm every term and its description before adding it.
+- `GLOSSARY.md`: the project's own terms, grouped by area, each with a short description of what it means in this project. Claude keeps it up to date without asking you about each term: a feature's plan lists the terms it adds or changes, and approving the plan approves them.
+- a git repository, connected to the remote URL you give (Claude never creates one). Commits, merges and pushes are always made as you, never as a model or an agent.
 - a **UI kit** page: the first approved mockup also produces one page or screen that shows every token and base component, and features build from it.
+
+Other rules in `CLAUDE.md`: it changes only with your approval, Claude keeps its messages short once brainstorming ends, docs never repeat what the code already explains, and the UI reviewer checks every change in a real browser. Two options: *Should we enforce YAGNI?* on the Working rules step, and on the Models step whether you approve designs yourself or a `design-approver` agent does it for you.
 
 Some answers become rules on their own: strict accessibility, light *and* dark mode, more than one interface language, and personal data or payments each add a rule and a reviewer check. Terminal apps (CLI, Terminal UI) skip the questions that don't fit them (who can reach it, light or dark) and get terminal versions of the rules instead; a Terminal UI also gets a screen-size rule, and a CLI-only app has no UI kit page.
 
-**Making a game?** Pick *Game* on the *Start* step. The questions change to fit: the core loop instead of day-one jobs; 2D or 3D, input and players instead of accounts and data; art style instead of light or dark. The rules change too: a playable prototype with placeholder art comes before polish, tuning values live in one data file, assets follow one folder and naming scheme, `DESIGN.md` is laid out as a game design document, and game logic is kept apart from rendering so it can be tested. There is no UI kit page.
+**Making a game?** Pick *Game* on the *Start* step. The questions change to fit: the core loop instead of day-one jobs; 2D or 3D, input and players instead of who can reach it and how many people use it; art style instead of light or dark. The rules change too: a playable prototype with placeholder art comes before polish, tuning values live in one data file, assets follow one folder and naming scheme, `DESIGN.md` is laid out as a game design document, and game logic is kept apart from rendering so it can be tested. There is no UI kit page.
 
-**Already have code?** Pick *Already has code* on the *Start* step. Claude then reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files, fills `DESIGN.md` and the UI kit from the existing UI, and leaves product code alone. You also pick which steps to include — *Project* (which brings the test-first workflow and the glossary), *Where it runs*, *Look and rules*, *Models*, or any mix — and only those go into the prompt; the steps for the rest stay listed but greyed out. Questions you leave blank are left out too, so nothing about the project changes that you didn't ask for.
+**Already have code?** The same prompt works. Claude reads the codebase instead of proposing a stack, merges into any existing `CLAUDE.md` and `.claude/` files instead of overwriting them, fills `DESIGN.md` and the UI kit from the existing UI, and leaves product code alone. On the *Start* step you can also leave parts out: *Project* (which brings the test-first workflow and the glossary), *Where it runs*, *Look and rules* (the *Look and feel* and *Working rules* steps) or *Models*. Only the parts you keep go into the prompt, and the steps for the rest stay listed but greyed out.
 
-There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over, and the browser asks first if you have answered anything. **Start over** on the first step clears them without a refresh. The browser's Back button goes to the previous step. After the first visit, the page also works offline.
+There's no server code, no login, and no tracking. Your answers are never saved: refreshing the page starts over, and the browser asks first if you have answered anything. **Start over** on the last step clears them without a refresh. The browser's Back button goes to the previous step. After the first visit, the page also works offline.
 
 ## Use it
 
-1. Open the page and go through the seven steps: Start, Project, Where it runs, Look and rules, Models, Recommendations, Your prompt. Every question is optional.
+1. Open the page and go through the seven steps: Start, Project, Where it runs, Look and feel, Working rules, Models, Your prompt. Every question is optional.
 2. On the last step, click **Copy prompt** or **Download .md**.
-3. In a new, empty project folder, start Claude Code and paste the prompt. Plugins switched to *Required* on the Recommendations step are installed by Claude during setup; install any others yourself first if you want them. A required plugin's skills are also preloaded into the agents it is for, because agents do not inherit skills from the main conversation.
+3. In your project folder, start Claude Code and paste the prompt.
 
 ## Run it locally
 
@@ -43,7 +46,7 @@ npm test          # Vitest; UI tests run in jsdom
 | Where | What |
 |---|---|
 | `src/models.js` | The **only** list of models (names and the ids written into agent files). Edit it when models change. |
-| `src/catalog.js` | Question options, built-in UI rules, kinds of work, presets |
+| `src/catalog.js` | Question options, built-in UI rules, kinds of work (the agents), presets |
 | `src/state.js` | Pure state operations |
 | `src/prompt.js` | `buildPrompt(state)`: a pure function that produces the prompt |
 | `src/storage.js` | Clears answers saved by older versions, plus preset export and import |
