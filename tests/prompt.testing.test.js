@@ -15,7 +15,7 @@ test('testing rules: one test file with quiet output during a task, the full sui
   const t = testing(buildPrompt(S.defaultState()));
   expect(t).toContain("  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.");
   expect(t).toContain('  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done, by `finisher`. Never once per task.');
-  expect(t).toContain('  - Commands: record here the exact command for one test file with minimal output, and the one for the full suite.');
+  expect(t).toContain('  - Commands: record here the exact command for one test file with minimal output, the one for the full suite, and the one that starts the app, with its local address.');
 });
 
 test('testing rules: plans fix the interfaces, and one canonical test file sets the pattern', () => {
@@ -55,4 +55,25 @@ test('reviews run once per feature, like the full suite, and the plan (not a pla
   expect(p).toMatch(/^\| `reviewer` \| .* \| Reviews a finished feature once and reports in two parts\. Spec: the feature against its plan and the design, nothing missing, nothing extra\. Code: the whole diff for correctness, clarity, test quality and maintainability\.( Also checks: [^|]*)? \|$/m);
   expect(p).not.toMatch(/spec-checker|code-quality-reviewer|verifier|docs-updater|git-chores/);
   expect(p).not.toMatch(/finished task|No check runs twice|planner/);
+});
+
+test('UI behaviour stays in the fast tests; the app is opened once per feature, by the UI reviewer', () => {
+  const t = testing(buildPrompt(S.defaultState()));
+  expect(t).toContain('  - UI: what a click, a key or an input does is covered by the fast tests, never by opening the app. During a task, never open the app to check a change. The running app is opened once per feature, by `ui-consistency-reviewer`');
+  const off = testing(buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiReview', false)));
+  expect(off).toContain('never open the app to check a change.\n');
+});
+
+test('end-to-end tests: one per main flow, written with the Playwright CLI, for browser apps only', () => {
+  const E2E = '  - End-to-end: one Playwright test per main user flow the plan names';
+  const off = S.setBuiltinRule(S.defaultState(), 'uiReview', false);
+  for (const state of [S.defaultState(), off]) {
+    const p = buildPrompt(state);
+    expect(testing(p)).toContain(E2E);
+    expect(testing(p)).toContain('`npx playwright test <file> --debug=cli`, then `playwright-cli attach <name>`');
+    expect(p).toContain('`playwright-cli install --skills`');
+  }
+  expect(buildPrompt(off)).toContain('Browser tool, for the end-to-end tests. Run `playwright-cli --version`;');
+  expect(testing(buildPrompt(S.setAnswer(S.defaultState(), 'platform', 'appTypes', ['cli'])))).not.toContain(E2E);
+  expect(testing(buildPrompt(S.setAnswer(S.defaultState(), 'project', 'type', 'game')))).not.toContain(E2E);
 });

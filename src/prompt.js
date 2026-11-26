@@ -138,12 +138,21 @@ const approverOn = state => state.designApprover === 'agent';
 const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview' ? uiReviewOn(state) : !k.optional || approverOn(state)));
 // The UI reviewer looks at the real thing, never only at the code. A browser unless the app cannot run in one.
 const inBrowser = state => !appTypesOf(state).length || appTypesOf(state).includes('web');
+// End-to-end tests are for apps that run in a browser. A game's feel is played and approved, not scripted.
+const e2eOn = state => inBrowser(state) && !terminalOnly(state) && !isGame(state);
+// Findings only: what the reviewer saw stays in files, out of the main conversation.
+const reviewReport = shot => `Reports only what is wrong: each finding with its screen, size and theme${shot ? ', and the path of its screenshot where the look is the problem' : ''}. Never snapshots, logs or a list of what passed.`;
 function liveReview(state) {
-  if (terminalOnly(state)) return 'Reviews everything in a real terminal session, never from the code alone: runs each changed command or screen and reads the actual output.';
+  if (terminalOnly(state)) return 'Reviews everything in a real terminal session, never from the code alone: runs each changed command or screen and reads the actual output. ' + reviewReport(false);
   const where = inBrowser(state)
-    ? 'in a real browser, never from the code alone: runs the app and opens each changed screen through a browser tool (the Playwright MCP server or a similar one)'
+    ? 'in a real browser, never from the code alone: runs the app and opens each changed screen through a browser tool (the Playwright CLI, `playwright-cli`, or a similar one)'
     : 'in the running app, never from the code alone: starts it (emulator, simulator or desktop build) and opens each changed screen';
-  return `Reviews everything ${where}, at every size and theme the project supports, and uses it as a user would. If it cannot run the app, it stops and says so instead of reviewing the code.`;
+  // The CLI saves snapshots and screenshots to files, so the reviewer pays only for the ones it opens.
+  const cheap = inBrowser(state)
+    ? ' Starts the app once, with the command recorded in `CLAUDE.md`, and keeps one named browser session for the whole review, closed at the end.' +
+      ' Takes a snapshot to check structure and behaviour and a screenshot only to judge the look, one per changed screen at each size and theme; both are saved to files, and it reads only the ones it needs. Reads the browser console once per screen.'
+    : '';
+  return `Reviews everything ${where}, at every size and theme the project supports, and uses it as a user would. If it cannot run the app, it stops and says so instead of reviewing the code.${cheap} ${reviewReport(true)}`;
 }
 // The plan's approval covers its terms, so the agent writes them as the plan gives them and no others.
 const GLOSSARY_DOCS = `Writes into \`${GLOSSARY_FILE}\` the terms the approved plan lists, with the group and description given there, and no other term.`;
@@ -208,8 +217,15 @@ function testingRules(state) {
     "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.",
     '  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done, by `finisher`. Never once per task.',
     '  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.',
+    '  - UI: what a click, a key or an input does is covered by the fast tests, never by opening the app. During a task, never open the app to check a change.' +
+      (uiReviewOn(state) ? ' The running app is opened once per feature, by `ui-consistency-reviewer`, for what tests cannot see: layout, look, sizes and themes. A behaviour problem it finds gets a test before the fix.' : ''),
+    ...(e2eOn(state) ? [
+      '  - End-to-end: one Playwright test per main user flow the plan names, never one per screen or per case; everything else stays in the fast tests.' +
+        " They are the feature's last plan task, the one task that opens the app: the flow is walked once with `playwright-cli`, and the test is written from the code it prints for each action, never from guessed selectors." +
+        ' They run with the full suite, once per feature, by `finisher`. A failing one is debugged by attaching to it (`npx playwright test <file> --debug=cli`, then `playwright-cli attach <name>`), never by rerunning it and reading logs.',
+    ] : []),
     ...(isGame(state) ? [DERIVED_RULES.game.testing] : []),
-    '  - Commands: record here the exact command for one test file with minimal output, and the one for the full suite.',
+    '  - Commands: record here the exact command for one test file with minimal output, the one for the full suite, and the one that starts the app, with its local address.',
     '  - Test pattern: name here one test file that shows the setup, mocks and fixtures as the canonical one: an existing one if the project has tests, otherwise the first one written.' +
       ' New tests copy its setup, mocks and fixtures; do not read other test files for reference.',
   ];
@@ -305,16 +321,21 @@ function settingsJson(state) {
     // Without the trailer, a commit shows only the user: no "Claude Haiku" co-author on the remote.
     '- `"attribution": { "commit": "", "pr": "" }` — commits and pull requests carry no Claude co-author line, so the user is their only author.',
     // Read deny rules are what Claude Code honors for keeping files out of reach. Kept narrow: a broad
-    // rule also hides what tools write for Claude to read, such as the Playwright MCP server's snapshots.
+    // rule also hides what tools write for Claude to read, such as the Playwright CLI's snapshots.
     '- `permissions.deny`: a few narrow `Read(...)` rules for files that are never worth reading: dependency folders, build output, lock files and minified bundles. ' +
       `Write them for the approved stack (for example \`Read(node_modules/**)\`, \`Read(dist/**)\`, \`Read(package-lock.json)\`) and nothing broader. ` +
-      'Never deny a whole file type, a hidden folder, caches, logs, test results, screenshots or coverage reports, nor any folder a tool or MCP server writes for Claude to read (for example `.playwright-mcp/`). If a deny rule blocks a file the work needs, tell the user and propose removing it.' +
+      'Never deny a whole file type, a hidden folder, caches, logs, test results, screenshots or coverage reports, nor any folder a tool writes for Claude to read (for example `.playwright-cli/`). If a deny rule blocks a file the work needs, tell the user and propose removing it.' +
       ' Keep any deny rules already there.',
   ]];
 }
 
 function agentsDir(state) {
   const kinds = agentKinds(state);
+  // Who drives a browser: the UI reviewer, and whoever writes and debugs the end-to-end tests.
+  const needs = [
+    ...(uiReviewOn(state) && inBrowser(state) && !terminalOnly(state) ? ['the UI review'] : []),
+    ...(e2eOn(state) ? ['the end-to-end tests'] : []),
+  ];
   return ['.claude/agents/', [
     `One file per agent: \`.claude/agents/<name>.md\`. Frontmatter: \`name\`, \`description\` (written from the purpose, so Claude Code knows when to delegate)` +
       ', `model`. Body: instructions for that kind of work only.',
@@ -322,9 +343,9 @@ function agentsDir(state) {
     '| Agent | Model | Purpose |',
     '|---|---|---|',
     ...kinds.map(k => `| \`${k.agentName}\` | \`${modelIdOf(state.models[k.id])}\` | ${agentPurpose(state, k)} |`),
-    ...(kinds.some(k => k.id === 'uiReview') && inBrowser(state) && !terminalOnly(state) ? [
+    ...(needs.length ? [
       '',
-      'Browser tool: `ui-consistency-reviewer` needs one. Run `claude mcp list`; if it shows none, ask the user whether to add the Playwright MCP server to the project (`claude mcp add --scope project playwright -- npx -y @playwright/mcp@latest`), and add it only if they agree.',
+      `Browser tool, for ${needs.join(' and ')}. Run \`playwright-cli --version\`; if it is missing, ask the user whether to install the Playwright CLI (\`npm install -g @playwright/cli@latest\`) and its skill for this project (\`playwright-cli install --skills\`), and do so only if they agree. Add \`.playwright-cli/\` to \`.gitignore\`.`,
     ] : []),
   ]];
 }

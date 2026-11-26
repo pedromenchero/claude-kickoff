@@ -7,7 +7,7 @@ const RULE = '- `permissions.deny`: a few narrow `Read(...)` rules for files tha
 test('settings.json blocks reading generated and bulky files, written for the approved stack', () => {
   const s = settings(buildPrompt(S.defaultState()));
   expect(s).toContain(RULE + ' Write them for the approved stack (for example `Read(node_modules/**)`, `Read(dist/**)`, `Read(package-lock.json)`) and nothing broader.');
-  expect(s).toContain('nor any folder a tool or MCP server writes for Claude to read (for example `.playwright-mcp/`)');
+  expect(s).toContain('nor any folder a tool writes for Claude to read (for example `.playwright-cli/`)');
   expect(s).toContain('- `"autoCompactWindow": 500000`');
   expect(s).toContain('- `"attribution": { "commit": "", "pr": "" }`');
 });

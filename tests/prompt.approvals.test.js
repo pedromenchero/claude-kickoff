@@ -37,10 +37,13 @@ test('the design approver agent exists only when the user hands approval to an a
 test('the UI reviewer reviews in a real browser, or a real terminal for a terminal app', () => {
   const p = base();
   expect(p).toMatch(/\| `ui-consistency-reviewer` \|[^\n]*Reviews everything in a real browser, never from the code alone/);
-  expect(p).toContain('Browser tool: `ui-consistency-reviewer` needs one.');
+  expect(p).toMatch(/\| `ui-consistency-reviewer` \|[^\n]*`playwright-cli`[^\n]*a screenshot only to judge the look[^\n]*Reports only what is wrong/);
+  expect(p).toContain('Browser tool, for the UI review and the end-to-end tests. Run `playwright-cli --version`;');
+  expect(p).not.toMatch(/mcp/i);
   const cli = buildPrompt(S.setAnswer(S.defaultState(), 'platform', 'appTypes', ['cli']));
-  expect(cli).toContain('Reviews everything in a real terminal session');
-  expect(cli).not.toContain('Browser tool:');
+  expect(cli).toMatch(/Reviews everything in a real terminal session[^\n]*Reports only what is wrong: each finding with its screen, size and theme\. /);
+  expect(cli).not.toContain('Browser tool');
+  expect(cli).not.toMatch(/screenshot only|playwright-cli a/);
 });
 
 test('YAGNI is enforced only when picked: a CLAUDE.md rule and a code review check', () => {
