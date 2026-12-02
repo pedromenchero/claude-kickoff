@@ -3,6 +3,9 @@ import * as S from '../src/state.js';
 
 const section = (p, title) => p.split(/\n(?=##+ )/).find(s => s.replace(/^##+ (Step \d+: )?/, '').startsWith(title)) ?? '';
 const base = () => buildPrompt(S.defaultState());
+// The UI reviewer is off by default: these tests turn it on.
+const reviewed = (s = S.defaultState()) => S.setBuiltinRule(s, 'uiReview', true);
+
 
 test('CLAUDE.md changes, messages and docs: approval first, minimal feedback, nothing the code already says', () => {
   const c = section(base(), 'CLAUDE.md');
@@ -35,13 +38,13 @@ test('the design approver agent exists only when the user hands approval to an a
 });
 
 test('the UI reviewer reviews in a real browser, or a real terminal for a terminal app', () => {
-  const p = base();
+  const p = buildPrompt(reviewed());
   expect(p).toMatch(/\| `ui-consistency-reviewer` \|[^\n]*Reviews everything in a real browser, never from the code alone/);
   expect(p).toMatch(/\| `ui-consistency-reviewer` \|[^\n]*`playwright-cli`[^\n]*a screenshot only to judge the look[^\n]*Reports only what is wrong/);
   expect(p).toContain('Browser tool, for the UI review and the end-to-end tests. Run `playwright-cli --version`;');
   expect(p).not.toMatch(/mcp/i);
-  const cli = buildPrompt(S.setAnswer(S.defaultState(), 'platform', 'appTypes', ['cli']));
-  expect(cli).toMatch(/Reviews everything in a real terminal session[^\n]*Reports only what is wrong: each finding with its screen, size and theme\. /);
+  const cli = buildPrompt(S.setAnswer(reviewed(), 'platform', 'appTypes', ['cli']));
+  expect(cli).toMatch(/Reviews everything in a real terminal session[^\n]*Reports only what is wrong: each finding with its command or screen\. /);
   expect(cli).not.toContain('Browser tool');
   expect(cli).not.toMatch(/screenshot only|playwright-cli a/);
 });

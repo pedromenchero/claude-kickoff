@@ -81,10 +81,10 @@ test('design rules live in a root DESIGN.md in the DESIGN.md format', () => {
 });
 
 test('hook sentence names settings.json and only mentions UI review when it is on', () => {
-  const on = buildPrompt(S.defaultState());
+  const on = buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiReview', true));
   expect(on.split('### .claude/settings.json')[1]).toMatch(/^- One light hook that reminds when UI files change/m);
   expect(on).toContain('or a UI review');
-  const off = buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiReview', false));
+  const off = buildPrompt(S.defaultState());
   expect(off).not.toContain('UI review');
 });
 

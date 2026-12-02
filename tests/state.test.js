@@ -1,9 +1,12 @@
 import * as S from '../src/state.js';
 import { WORK_KINDS, PRESETS } from '../src/catalog.js';
 
-test('defaults: all builtins on, balanced models, one model per kind of work', () => {
+test('defaults: every builtin on except the costly UI review, merge once validated, balanced models, one model per kind of work', () => {
   const s = S.defaultState();
-  expect(Object.values(s.ui.builtins).every(Boolean)).toBe(true);
+  const { uiReview, ...rest } = s.ui.builtins;
+  expect(uiReview).toBe(false);
+  expect(Object.values(rest).every(Boolean)).toBe(true);
+  expect(s.ui.autoMerge).toBe('yes');
   expect(s.models.implementerComplex).toBe('opus');
   expect(s.models.finish).toBe('haiku');
   expect(Object.keys(s.models)).toEqual(WORK_KINDS.map(k => k.id));

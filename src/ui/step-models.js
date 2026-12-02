@@ -31,6 +31,8 @@ export function render(store, pos) {
   let group = null;
   for (const k of WORK_KINDS) {
     if (k.optional && state.designApprover !== 'agent') continue;
+    // The UI reviewer is a working rule, off by default: no rule, no agent, no row.
+    if (k.id === 'uiReview' && !state.ui.builtins.uiReview) continue;
     if (k.group !== group) {
       group = k.group;
       rows.push(h('tr', { class: 'grp' }, h('td', { colspan: 2 }, group)));

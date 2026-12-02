@@ -52,5 +52,7 @@ export function render(store, pos) {
         onPick: v => store.update(s => toggleMulti(s, 'ui', 'screens', v), { rerender: true }),
       }),
       text('languages', 'Which languages does the interface need?', 'The languages the app shows its own text in. With two or more, Claude adds a rule that all text goes through translations and is never typed straight into the code.', { placeholder: 'English, Spanish…' }),
-      single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibility, 'Basic: sensible defaults, such as readable contrast and labelled controls. Strict: everything must also work with a screen reader and without a mouse, and a reviewer checks it on every feature.')));
+      game
+        ? single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibilityGame, 'Basic: sensible defaults, such as readable text and contrast. Strict: controls can be remapped, spoken lines have subtitles and nothing is told by color or sound alone, and a reviewer checks it on every feature.')
+        : single('accessibility', 'How strict should accessibility be?', OPTIONS.accessibility, 'Basic: sensible defaults, such as readable contrast and labelled controls. Strict: everything must also work with a screen reader and without a mouse, and a reviewer checks it on every feature.')));
 }

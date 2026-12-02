@@ -55,3 +55,10 @@ test('design approval: the agent row appears only when an agent approves', () =>
   root = render(store);
   expect(root.querySelector('[aria-label="Design approval model"]').value).toBe('opus');
 });
+
+test('the UI reviewer has a model row only when its rule is on', async () => {
+  const { setBuiltinRule } = await import('../../src/state.js');
+  const label = '[aria-label="UI consistency review model"]';
+  expect(render(createStore(defaultState())).querySelector(label)).toBeNull();
+  expect(render(createStore(setBuiltinRule(defaultState(), 'uiReview', true))).querySelector(label)).not.toBeNull();
+});

@@ -3,6 +3,9 @@ import * as S from '../src/state.js';
 
 // The Testing bullet of CLAUDE.md with its sub-bullets.
 const testing = p => p.match(/^- Testing:.*\n(?: {2}- .*\n)+/m)?.[0] ?? '';
+// The UI reviewer is off by default: these tests turn it on.
+const reviewed = (s = S.defaultState()) => S.setBuiltinRule(s, 'uiReview', true);
+
 
 test('testing rules keep test-first but batch each task into one red-green cycle', () => {
   const t = testing(buildPrompt(S.defaultState()));
@@ -15,7 +18,7 @@ test('testing rules: one test file with quiet output during a task, the full sui
   const t = testing(buildPrompt(S.defaultState()));
   expect(t).toContain("  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.");
   expect(t).toContain('  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done, by `finisher`. Never once per task.');
-  expect(t).toContain('  - Commands: record here the exact command for one test file with minimal output, the one for the full suite, and the one that starts the app, with its local address.');
+  expect(t).toContain('  - Commands: record here the exact command for one test file with minimal output, the one for the full suite, and the one that starts the app, with its local address if it has one. With no code yet, they are recorded once the first feature sets them up.');
 });
 
 test('testing rules: plans fix the interfaces, and one canonical test file sets the pattern', () => {
@@ -57,17 +60,17 @@ test('reviews run once per feature, like the full suite, and the plan (not a pla
   expect(p).not.toMatch(/finished task|No check runs twice|planner/);
 });
 
-test('UI behaviour stays in the fast tests; the app is opened once per feature, by the UI reviewer', () => {
-  const t = testing(buildPrompt(S.defaultState()));
+test('UI behaviour stays in the fast tests; the look is judged by the user, or by the UI reviewer when it is on', () => {
+  const t = testing(buildPrompt(reviewed()));
   expect(t).toContain('  - UI: what a click, a key or an input does is covered by the fast tests, never by opening the app. During a task, never open the app to check a change. The running app is opened once per feature, by `ui-consistency-reviewer`');
-  const off = testing(buildPrompt(S.setBuiltinRule(S.defaultState(), 'uiReview', false)));
-  expect(off).toContain('never open the app to check a change.\n');
+  const off = testing(buildPrompt(S.defaultState()));
+  expect(off).toContain('never open the app to check a change. No agent opens the app to judge the look: the user does, when they validate the feature.\n');
 });
 
 test('end-to-end tests: one per main flow, written with the Playwright CLI, for browser apps only', () => {
   const E2E = '  - End-to-end: one Playwright test per main user flow the plan names';
-  const off = S.setBuiltinRule(S.defaultState(), 'uiReview', false);
-  for (const state of [S.defaultState(), off]) {
+  const off = S.defaultState();
+  for (const state of [reviewed(), off]) {
     const p = buildPrompt(state);
     expect(testing(p)).toContain(E2E);
     expect(testing(p)).toContain('`npx playwright test <file> --debug=cli`, then `playwright-cli attach <name>`');
@@ -76,4 +79,11 @@ test('end-to-end tests: one per main flow, written with the Playwright CLI, for 
   expect(buildPrompt(off)).toContain('Browser tool, for the end-to-end tests. Run `playwright-cli --version`;');
   expect(testing(buildPrompt(S.setAnswer(S.defaultState(), 'platform', 'appTypes', ['cli'])))).not.toContain(E2E);
   expect(testing(buildPrompt(S.setAnswer(S.defaultState(), 'project', 'type', 'game')))).not.toContain(E2E);
+});
+
+test('declining the Playwright CLI has a fallback for the end-to-end tests and the UI review', () => {
+  const p = buildPrompt(reviewed());
+  expect(p).toContain('Settle this before writing `CLAUDE.md`');
+  expect(p).toContain('If they decline, nothing installs it and the rules that name it change: the end-to-end tests are still written, from the roles and labels in the code, and a failing one is debugged from its Playwright trace; `ui-consistency-reviewer` uses another browser tool if one is available, and otherwise stops and says it cannot run the app.');
+  expect(buildPrompt(S.defaultState())).toMatch(/debugged from its Playwright trace\./);
 });

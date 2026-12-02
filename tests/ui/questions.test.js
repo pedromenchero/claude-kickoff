@@ -32,8 +32,8 @@ test('project step asks only what it is, who it is for and what it does', () => 
     ['What are we building?', 'What is it, in one sentence?', 'Who uses it?', 'How many people will use it?', 'What must a user be able to do on day one?', 'Where is the remote git repository?']);
 });
 
-test('the look step asks only about the look, and the rules step only whether to enforce YAGNI', () => {
-  expect(questions(rules(createStore(defaultState())))).toEqual(['Should we enforce YAGNI?']);
+test('the look step asks only about the look, and the rules step only about YAGNI and merging', () => {
+  expect(questions(rules(createStore(defaultState())))).toEqual(['Should we enforce YAGNI?', 'Merge a feature as soon as you validate it?']);
   expect(questions(look(createStore(defaultState())))).toEqual(
     ['How should it feel?', 'Light or dark?', 'Which screen sizes is it designed for?', 'Which languages does the interface need?', 'How strict should accessibility be?']);
 });

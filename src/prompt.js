@@ -1,5 +1,5 @@
 // buildPrompt(state) — a pure, deterministic function of the answers.
-import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, isTerminalOnly, ruleApplies, appTypesFor } from './catalog.js';
+import { OPTIONS, BUILTIN_RULES, WORK_KINDS, DERIVED_RULES, isTerminalOnly, TERMINAL_TYPES, ruleApplies, appTypesFor, osFor, screensFor } from './catalog.js';
 import { getModel } from './models.js';
 
 const trim = v => (typeof v === 'string' ? v.trim() : v);
@@ -22,16 +22,35 @@ export const isGame = state => state.project.type === 'game';
 // Types the project kind does not offer (terminal ones for a game) are dropped.
 export const offeredAppTypes = state => state.platform.appTypes.filter(t => appTypesFor(state.project.type).some(o => o.value === t));
 const appTypesOf = offeredAppTypes;
+// Systems and screen sizes the offered app types still call for: one left over from before a switch between app and game is dropped.
+const offered = (picked, options) => picked.filter(v => options.some(o => o.value === v));
+const osOf = state => offered(state.platform.os, osFor(appTypesOf(state)));
+const screensOf = state => offered(state.ui.screens, screensFor(appTypesOf(state)));
 // Only terminal apps (CLI and/or terminal UI): no light or dark choice and no "who can reach it".
 export const terminalOnly = state => isTerminalOnly(appTypesOf(state));
+// With "Mockup first" (a game's "Prototype first") off, nothing is approved up front, so the rules
+// that leaned on the first approved mockup or prototype lean on the first feature instead.
+const mockupFirstOn = state => state.ui.builtins.mockupFirst;
+const noMockup = text => text
+  .replace('Before the first mockup,', 'Before the first UI is built,')
+  .replace('The first approved mockup', 'The first feature with a UI')
+  .replace('Every later mockup and every feature is built', 'Every feature is built')
+  .replace('The first approved prototype', 'The first playable feature')
+  .replace('Once a prototype is approved, the feature gets', 'Once a feature is playable, it gets')
+  .replace(/, departures from the approved (mockup|prototype) and/, ' and');
 // Built-in UI rules that fit the chosen app types.
 // For a game, each rule takes its game wording, and a rule with `game: null` is left out.
 export const applicableRules = state => BUILTIN_RULES.filter(r => ruleApplies(r, appTypesOf(state)))
   .filter(r => !isGame(state) || r.game !== null)
-  .map(r => (isGame(state) ? { ...r, ...r.game } : r));
+  .map(r => (isGame(state) ? { ...r, ...r.game } : r))
+  .map(r => (mockupFirstOn(state) ? r : { ...r, promptText: noMockup(r.promptText) }))
+  // A terminal has no themes to show the UI kit in.
+  .map(r => (terminalOnly(state) ? { ...r, promptText: r.promptText.replace(' in every theme', '') } : r));
 const ruleOn = (state, id) => state.ui.builtins[id] && applicableRules(state).some(r => r.id === id);
+const directionOn = state => ruleOn(state, 'directions');
 
 const yagniOn = state => state.ui.yagni === 'yes';
+const autoMergeOn = state => state.ui.autoMerge === 'yes';
 
 // What "UI" means for a game or a terminal-only app, or null.
 function uiNote(state) {
@@ -41,9 +60,9 @@ function uiNote(state) {
   return DERIVED_RULES.terminal[types.length > 1 ? 'both' : types[0]];
 }
 
-// How many languages a free-text answer names ("English, Spanish and French" → 3).
+// How many languages a free-text answer names ("English, Spanish and French" → 3, "inglés y español" → 2).
 export function languageCount(text) {
-  return (text ?? '').split(/[,;/\n]|\band\b/i).map(t => t.trim()).filter(Boolean).length;
+  return (text ?? '').split(/[,;/\n&+]|(?<!\p{L})(?:and|y|e)(?!\p{L})/iu).map(t => t.trim()).filter(Boolean).length;
 }
 
 // Rules implied by the answers. `ui` joins the UI rules, `data` goes into CLAUDE.md,
@@ -51,22 +70,25 @@ export function languageCount(text) {
 export function derivedRules(state) {
   const p = state.ui, f = state.platform;
   const ui = [], data = [], review = { uiReview: [], review: [] };
-  const add = (r, list, agent) => { list.push(r.rule); review[agent].push(r.review); };
+  // With the UI reviewer switched off, its checks go to the code reviewer instead of to nobody.
+  const uiAgent = uiReviewOn(state) ? 'uiReview' : 'review';
+  const add = (r, list, agent) => { list.push(r.rule); review[agent === 'uiReview' ? uiAgent : agent].push(r.review); };
   const terminal = terminalOnly(state);
   const game = isGame(state), G = DERIVED_RULES.game;
   if (p.accessibility === 'strict') add(game ? G.a11y : terminal ? DERIVED_RULES.a11yTerminal : DERIVED_RULES.a11y, ui, 'uiReview');
   if (terminal) add(DERIVED_RULES.termColors, ui, 'uiReview');
-  else if (p.theme === 'both' && !game) add(DERIVED_RULES.themes, ui, 'uiReview');
-  if (game) { add(G.tuning, ui, 'review'); add(G.feel, ui, 'uiReview'); add(G.assets, ui, 'uiReview'); }
+  else if (appTypesOf(state).some(t => TERMINAL_TYPES.includes(t))) add({ ...DERIVED_RULES.termColors, rule: DERIVED_RULES.termColors.rule.replace('Colors follow', 'In the terminal part, colors follow') }, ui, 'uiReview');
+  if (!terminal && p.theme === 'both' && !game) add(DERIVED_RULES.themes, ui, 'uiReview');
+  if (game) { add(G.tuning, ui, 'review'); add(mockupFirstOn(state) ? G.feel : { ...G.feel, rule: noMockup(G.feel.rule) }, ui, 'uiReview'); add(G.assets, ui, 'uiReview'); }
   if (game && f.input.length) add(G.input(labelsOf('input', f.input)), ui, 'uiReview');
-  if (p.screens.length) add(DERIVED_RULES.screens(labelsOf('screens', p.screens)), ui, 'uiReview');
+  if (screensOf(state).length) add(DERIVED_RULES.screens(labelsOf('screens', screensOf(state))), ui, 'uiReview');
   if (appTypesOf(state).includes('tui')) add(DERIVED_RULES.tui, ui, 'uiReview');
   if (languageCount(p.languages) >= 2) add(DERIVED_RULES.i18n, ui, 'uiReview');
   if (f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'review');
   if (f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'review');
   if (yagniOn(state)) review.review.push('code, options or abstractions that no plan task asked for (YAGNI)');
   // Built-in rules that come with a reviewer check, ahead of the derived ones.
-  review.uiReview.unshift(...BUILTIN_RULES.filter(r => r.review && ruleOn(state, r.id)).map(r => r.review));
+  review[uiAgent].unshift(...BUILTIN_RULES.filter(r => r.review && ruleOn(state, r.id) && (uiReviewOn(state) || !r.reviewNeedsApp)).map(r => r.review));
   return { ui, data, review, note: uiNote(state) };
 }
 
@@ -93,7 +115,6 @@ function aboutProject(state) {
     ...bullet('Expected size', !isGame(state) && p.scale && labelOf('scale', p.scale)),
     ...bullet(isGame(state) ? 'Core loop' : 'Day-one jobs', p.keyJobs),
   );
-  if (!lines.length) return [];
   return ['## About the project', '', ...lines];
 }
 
@@ -104,7 +125,7 @@ function whereItRuns(state) {
   const game = isGame(state);
   const lines = [
     ...bullet(game ? 'Ships as' : 'App type', labelsOf('appTypes', offeredAppTypes(state))),
-    ...bullet('Operating systems', labelsOf('os', p.os)),
+    ...bullet('Operating systems', labelsOf('os', osOf(state))),
     ...(game ? [
       ...bullet('2D or 3D', one('dimension')),
       ...bullet('Input', labelsOf('input', p.input)),
@@ -120,7 +141,6 @@ function whereItRuns(state) {
       ? bullet('Preferred languages or tools', p.preferences)
       : ['- Preferred languages or tools: none — keep the stack the code already uses; with no code, suggest what fits best.']),
   ];
-  if (!lines.length) return [];
   return ['## Where it runs', '', ...lines];
 }
 
@@ -138,21 +158,27 @@ const approverOn = state => state.designApprover === 'agent';
 const agentKinds = state => WORK_KINDS.filter(k => k.agentName && (k.id === 'uiReview' ? uiReviewOn(state) : !k.optional || approverOn(state)));
 // The UI reviewer looks at the real thing, never only at the code. A browser unless the app cannot run in one.
 const inBrowser = state => !appTypesOf(state).length || appTypesOf(state).includes('web');
+// No app type picked: a browser is a guess, so everything that needs one says what to do without it.
+const typeUnknown = state => !appTypesOf(state).length;
 // End-to-end tests are for apps that run in a browser. A game's feel is played and approved, not scripted.
 const e2eOn = state => inBrowser(state) && !terminalOnly(state) && !isGame(state);
 // Findings only: what the reviewer saw stays in files, out of the main conversation.
-const reviewReport = shot => `Reports only what is wrong: each finding with its screen, size and theme${shot ? ', and the path of its screenshot where the look is the problem' : ''}. Never snapshots, logs or a list of what passed.`;
+const reviewReport = (what, shot) => `Reports only what is wrong: each finding with its ${what}${shot ? ', and the path of its screenshot where the look is the problem' : ''}. Never snapshots, logs or a list of what passed.`;
 function liveReview(state) {
-  if (terminalOnly(state)) return 'Reviews everything in a real terminal session, never from the code alone: runs each changed command or screen and reads the actual output. ' + reviewReport(false);
+  if (terminalOnly(state)) return 'Reviews everything in a real terminal session, never from the code alone: runs each changed command or screen and reads the actual output. ' + reviewReport('command or screen', false);
   const where = inBrowser(state)
     ? 'in a real browser, never from the code alone: runs the app and opens each changed screen through a browser tool (the Playwright CLI, `playwright-cli`, or a similar one)'
     : 'in the running app, never from the code alone: starts it (emulator, simulator or desktop build) and opens each changed screen';
   // The CLI saves snapshots and screenshots to files, so the reviewer pays only for the ones it opens.
   const cheap = inBrowser(state)
     ? ' Starts the app once, with the command recorded in `CLAUDE.md`, and keeps one named browser session for the whole review, closed at the end.' +
-      ' Takes a snapshot to check structure and behaviour and a screenshot only to judge the look, one per changed screen at each size and theme; both are saved to files, and it reads only the ones it needs. Reads the browser console once per screen.'
+      ' Takes a snapshot to check structure and behaviour and a screenshot only to judge the look, one per changed screen at each ' + (isGame(state) ? 'screen size' : 'size and theme') + '; both are saved to files, and it reads only the ones it needs. Reads the browser console once per screen.'
     : '';
-  return `Reviews everything ${where}, at every size and theme the project supports, and uses it as a user would${isGame(state) ? ', playing the changed feature' : ''}. If it cannot run the app, it stops and says so instead of reviewing the code.${cheap} ${reviewReport(true)}`;
+  // A game has screen sizes but no themes, and its canvas shows nothing in a snapshot.
+  const game = isGame(state);
+  const canvas = game && inBrowser(state) ? ' A game drawn on a canvas shows nothing in a snapshot: there it plays with the keyboard and mouse and judges from screenshots.' : '';
+  const other = typeUnknown(state) ? ' If the approved stack does not run in a browser, it reviews the running app the way that stack allows (terminal session, emulator, simulator or desktop build) and the browser steps do not apply.' : '';
+  return `Reviews everything ${where}, at every ${game ? 'screen size' : 'size and theme'} the project supports, and uses it as a user would${game ? ', playing the changed feature' : ''}. If it cannot run the app, it stops and says so instead of reviewing the code.${cheap}${canvas}${other} ${reviewReport(game ? 'screen and size' : 'screen, size and theme', true)}`;
 }
 // The plan's approval covers its terms, so the agent writes them as the plan gives them and no others.
 const GLOSSARY_DOCS = `Writes into \`${GLOSSARY_FILE}\` the terms the approved plan lists, with the group and description given there, and no other term.`;
@@ -160,7 +186,8 @@ function agentPurpose(state, k) {
   const checks = derivedRules(state).review[k.id] ?? [];
   return [
     // The glossary is written with the other docs, before the commit.
-    k.id === 'finish' ? k.purpose.replace(' Last,', ` ${GLOSSARY_DOCS} Last,`) : k.purpose,
+    k.id === 'finish' ? k.purpose.replace(' Last,', ` ${GLOSSARY_DOCS} Last,`)
+      : k.id === 'uiReview' ? (mockupFirstOn(state) ? x => x : noMockup)((isGame(state) && k.gamePurpose) || k.purpose) : k.purpose,
     ...(k.id === 'uiReview' ? [liveReview(state)] : []),
     ...(checks.length ? [`Also checks: ${checks.join('; ')}.`] : []),
   ].join(' ');
@@ -171,12 +198,11 @@ const modelIdOf = id => getModel(id)?.modelId;
 
 // One step for both starting points: read the stack from the code if there is any, propose one if not.
 function techStackStep(state) {
-  const answered = aboutProject(state).length || whereItRuns(state).length;
   return ['Tech stack', [
     'Look at the folder first and tell the user what you found: code already there, or none.',
-    '- With code: read it (README, package and manifest files, and any existing `CLAUDE.md` and `.claude/`) and summarize the stack actually in use' +
-      (answered ? ', noting where the answers above disagree with the code.' : '.'),
-    `- With no code: propose a tech stack${isGame(state) ? ', an established game engine or framework included, never a hand-rolled one,' : ''} with one short reason per choice` + (answered ? ', tied to the answers above.' : '.'),
+    '- With code: read it (README, package and manifest files, and any existing `CLAUDE.md` and `.claude/`) and summarize the stack actually in use, noting where the answers above disagree with the code.',
+    `- With no code: propose a tech stack${isGame(state) ? ', an established game engine or framework included, never a hand-rolled one unless the preferences above ask for none,' : ''} with one short reason per choice, tied to the answers above.`,
+    '- Either way, point out any answers above that contradict each other, and ask the user which one holds.',
     '',
     "Either way, wait for the user's approval before creating or changing any files.",
   ]];
@@ -217,17 +243,37 @@ function testingRules(state) {
     "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.",
     '  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done, by `finisher`. Never once per task.',
     '  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.',
-    '  - UI: what a click, a key or an input does is covered by the fast tests, never by opening the app. During a task, never open the app to check a change.' +
-      (uiReviewOn(state) ? ' The running app is opened once per feature, by `ui-consistency-reviewer`, for what tests cannot see: layout, look, sizes and themes. A behaviour problem it finds gets a test before the fix.' : ''),
+    `  - UI: what a ${terminalOnly(state) ? 'command' : 'click'}, a key or an input does is covered` + ' by the fast tests, never by opening the app. During a task, never open the app to check a change.' +
+      (uiReviewOn(state) ? ' The running app is opened once per feature, by `ui-consistency-reviewer`, for what tests cannot see: ' + (terminalOnly(state) ? 'how the output looks in a real terminal' : isGame(state) ? 'layout, look and screen sizes' : 'layout, look, sizes and themes') + '. A behaviour problem it finds gets a test before the fix.'
+        : ' No agent opens the app to judge the look: the user does, when they validate the feature.'),
     ...(e2eOn(state) ? [
       '  - End-to-end: one Playwright test per main user flow the plan names, never one per screen or per case; everything else stays in the fast tests.' +
         " They are the feature's last plan task, the one task that opens the app: the flow is walked once with `playwright-cli`, and the test is written from the code it prints for each action, never from guessed selectors." +
-        ' They run with the full suite, once per feature, by `finisher`. A failing one is debugged by attaching to it (`npx playwright test <file> --debug=cli`, then `playwright-cli attach <name>`), never by rerunning it and reading logs.',
+        ' They run with the full suite, once per feature, by `finisher`. A failing one is debugged by attaching to it (`npx playwright test <file> --debug=cli`, then `playwright-cli attach <name>`), never by rerunning it and reading logs.' +
+        (typeUnknown(state) ? ' If the approved stack does not run in a browser, leave this rule out of `CLAUDE.md`.' : ''),
     ] : []),
     ...(isGame(state) ? [DERIVED_RULES.game.testing] : []),
-    '  - Commands: record here the exact command for one test file with minimal output, the one for the full suite, and the one that starts the app, with its local address.',
+    '  - Commands: record here the exact command for one test file with minimal output, the one for the full suite, and the one that starts the app, with its local address if it has one. With no code yet, they are recorded once the first feature sets them up.',
     '  - Test pattern: name here one test file that shows the setup, mocks and fixtures as the canonical one: an existing one if the project has tests, otherwise the first one written.' +
       ' New tests copy its setup, mocks and fixtures; do not read other test files for reference.',
+  ];
+}
+
+// One branch per feature, validated by the user away from production, then merged.
+function gitFlowRules(state) {
+  const where = terminalOnly(state) ? "run the feature's branch as a test build"
+    : inBrowser(state) ? "start the feature's branch on a test server (the app run locally, or a test deployment)"
+    : "run the feature's branch as a test build (emulator, simulator or desktop build)";
+  const what = terminalOnly(state) ? 'which commands or screens changed' : isGame(state) ? 'what to play' : `${inBrowser(state) ? 'its address and ' : ''}which screens changed`;
+  return [
+    "- Branches: every feature is implemented on its own branch, created from the main branch before its first task. Never implement or commit a feature on the main branch.",
+    `- Validation: a feature counts as done only when the user validates it. Once its checks pass, ${where}, tell the user ${what}, and wait for their answer. ` +
+      'Never ask the user to validate in production or on a released version, and never deploy or release a feature before they validate it. What they report goes back to an implementer, on the same branch.' +
+      (uiReviewOn(state) ? '' : ' The look is theirs to judge here, never an agent\'s: no agent takes screenshots or opens the app to review it.') +
+      (approverOn(state) ? " `design-approver` never validates in the user's place." : ''),
+    autoMergeOn(state)
+      ? "- Merging: as soon as the user validates a feature, `finisher` commits anything left and merges its branch into the main branch, without asking again, then deletes the branch. Never merge a feature the user has not validated."
+      : '- Merging: a validated feature stays on its branch. Merge it into the main branch only when the user asks; never merge a feature the user has not validated.',
   ];
 }
 
@@ -241,8 +287,8 @@ function claudeMd(state) {
     '- Feedback: once brainstorming ends, keep messages to the user minimal: one short line when a stage finishes (plan ready, feature done), plus any question or approval only they can give. No step-by-step narration, no summaries of agent reports and no code walkthroughs unless they ask.',
     ...testingRules(state),
     isGame(state)
-      ? `- Game design rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches gameplay, art, sound or the UI and follow its rules.`
-      : `- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules.`,
+      ? `- Game design rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches gameplay, art, sound or the UI and follow its rules. A feature that changes what it describes updates it as part of its tasks.`
+      : `- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules. A feature that changes what it describes updates it as part of its tasks.`,
     `- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. A feature's plan lists every term it adds or changes, each with its group and description; approving the plan approves them, and they are written to the glossary when the feature is finished. Never ask the user about a term on its own, and never add a term that no approved plan lists.`,
     ...(yagniOn(state) ? ['- YAGNI: build only what the approved design and plan ask for. No options, abstractions, layers, settings or code kept for later that no task needs; when in doubt, leave it out. A plan lists no speculative task, and a review rejects code that no task asked for.'] : []),
     '- Documentation: write down only what the code cannot show: why a decision was made, how the parts fit together, and how to install, run and use the project. Never restate what the code, its names, its types or its tests already explain.',
@@ -250,9 +296,11 @@ function claudeMd(state) {
     '- Planning: the plan labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
     "- Execution: run an approved plan through the agents, never inline. Each task goes to its implementer only. When all the feature's tasks are done, each check runs once, on the whole feature: `reviewer`" +
       (uiReviewOn(state) ? ', `ui-consistency-reviewer` if the feature touches the UI' : '') +
-      ', then `finisher`, which runs the full suite and, only if it passes, updates the docs and commits. Never review per task. Fixes go back to an implementer, and only the checks that failed run again.',
+      ', then `finisher`, which runs the full suite and, only if it passes, updates the docs and commits on its branch. Never review per task. Fixes go back to an implementer, and only the checks that failed run again.',
     ...(approverOn(state) ? ["- Design approval: `design-approver` approves feature designs, plans and mockups in the user's place. Wherever these rules or `" + UI_RULES_FILE + "` ask for the user's approval of one, ask the agent instead and go on once it approves; what it passes on goes to the user. The user still approves the tech stack and changes to `CLAUDE.md`" +
-      (isGame(state) ? ', and plays and approves every prototype.' : '.')] : []),
+      (directionOn(state) ? `${isGame(state) ? ', picks the art direction' : ' and picks the visual direction'}` : '') +
+      (isGame(state) ? `, and plays and approves every ${mockupFirstOn(state) ? 'prototype' : 'feature'}.` : '.')] : []),
+    ...gitFlowRules(state),
     '- Git identity: every commit, merge and push is made as the user, with the `user.name` and `user.email` git already has and the credentials already set up for the remote. Never set or change them, never pass `--author` or `-c user.name=...`, never set `GIT_AUTHOR_*` or `GIT_COMMITTER_*`, and never name a model or an agent as author or co-author. If `git config user.name` or `git config user.email` is empty, stop and ask the user.',
     "- This file: never change `CLAUDE.md` without the user's approval. Show the exact change first, and write it only once they confirm it.",
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
@@ -280,9 +328,9 @@ function lookAndFeel(state) {
       ...bullet('How it should feel', feel),
       ...bullet('Light or dark', !terminalOnly(state) && u.theme && labelOf('theme', u.theme)),
     ]),
-    ...bullet('Screen sizes', labelsOf('screens', u.screens)),
+    ...bullet('Screen sizes', labelsOf('screens', screensOf(state))),
     ...bullet('Interface languages', u.languages),
-    ...bullet('Accessibility', u.accessibility && labelOf('accessibility', u.accessibility)),
+    ...bullet('Accessibility', u.accessibility && labelOf(game ? 'accessibilityGame' : 'accessibility', u.accessibility)),
   ];
   return lines.length ? [`Look and feel — \`${UI_RULES_FILE}\` and the first ${game ? 'prototype' : 'mockup'} start from these:`, '', ...lines, ''] : [];
 }
@@ -336,6 +384,11 @@ function agentsDir(state) {
     ...(uiReviewOn(state) && inBrowser(state) && !terminalOnly(state) ? ['the UI review'] : []),
     ...(e2eOn(state) ? ['the end-to-end tests'] : []),
   ];
+  // Without the CLI the end-to-end tests stay (the test runner is a project dependency); only the CLI steps change.
+  const declined = ' If they decline, nothing installs it and the rules that name it change: ' + [
+    ...(e2eOn(state) ? ['the end-to-end tests are still written, from the roles and labels in the code, and a failing one is debugged from its Playwright trace'] : []),
+    ...(needs.includes('the UI review') ? ['`ui-consistency-reviewer` uses another browser tool if one is available, and otherwise stops and says it cannot run the app'] : []),
+  ].join('; ') + '.';
   return ['.claude/agents/', [
     `One file per agent: \`.claude/agents/<name>.md\`. Frontmatter: \`name\`, \`description\` (written from the purpose, so Claude Code knows when to delegate)` +
       ', `model`. Body: instructions for that kind of work only.',
@@ -345,7 +398,7 @@ function agentsDir(state) {
     ...kinds.map(k => `| \`${k.agentName}\` | \`${modelIdOf(state.models[k.id])}\` | ${agentPurpose(state, k)} |`),
     ...(needs.length ? [
       '',
-      `Browser tool, for ${needs.join(' and ')}. Run \`playwright-cli --version\`; if it is missing, ask the user whether to install the Playwright CLI (\`npm install -g @playwright/cli@latest\`) and its skill for this project (\`playwright-cli install --skills\`), and do so only if they agree. Add \`.playwright-cli/\` to \`.gitignore\`.`,
+      `Browser tool, for ${needs.join(' and ')}. Run \`playwright-cli --version\`; if it is missing, ask the user whether to install the Playwright CLI (\`npm install -g @playwright/cli@latest\`) and its skill for this project (\`playwright-cli install --skills\`), and do so only if they agree. Settle this before writing \`CLAUDE.md\`, so its rules are written once. Add \`.playwright-cli/\` to \`.gitignore\`.${declined}${typeUnknown(state) ? ' Skip all of this if the approved stack does not run in a browser.' : ''}`,
     ] : []),
   ]];
 }

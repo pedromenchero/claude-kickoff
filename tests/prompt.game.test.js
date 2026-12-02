@@ -5,6 +5,9 @@ import * as S from '../src/state.js';
 const section = (p, title) => p.split(/\n(?=##+ )/).find(s => s.replace(/^##+ (Step \d+: )?/, '').startsWith(title)) ?? '';
 const agentLine = (p, name) => p.split('\n').find(l => l.startsWith(`| \`${name}\``)) ?? '';
 const game = () => S.setAnswer(S.defaultState(), 'project', 'type', 'game');
+// The UI reviewer is off by default: these tests turn it on.
+const reviewed = (s = S.defaultState()) => S.setBuiltinRule(s, 'uiReview', true);
+
 const G = DERIVED_RULES.game;
 
 test('an app prompt has nothing of the game setup', () => {
@@ -13,7 +16,7 @@ test('an app prompt has nothing of the game setup', () => {
 });
 
 test('a game gets game wording, a game design document and the game rules', () => {
-  let s = S.setAnswer(game(), 'project', 'keyJobs', 'explore\nfight');
+  let s = S.setAnswer(reviewed(game()), 'project', 'keyJobs', 'explore\nfight');
   s = S.setAnswer(s, 'ui', 'artStyle', 'pixel art');
   const p = buildPrompt(s);
   expect(p).toContain('setting up a game project');
@@ -29,7 +32,7 @@ test('a game gets game wording, a game design document and the game rules', () =
 });
 
 test('a game swaps each built-in rule for its game wording and has no UI kit', () => {
-  const d = section(buildPrompt(game()), 'DESIGN.md');
+  const d = section(buildPrompt(reviewed(game())), 'DESIGN.md');
   for (const r of BUILTIN_RULES) {
     if (r.game) expect(d).toContain(r.game.promptText);
     if (r.game !== undefined) expect(d).not.toContain(r.promptText);

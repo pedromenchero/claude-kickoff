@@ -9,7 +9,7 @@ export function defaultState() {
     step: 'project',
     project: { type: 'app', description: '', audience: null, keyJobs: '', scale: null, remote: '' },
     platform: { appTypes: [], os: [], reach: null, offline: null, accounts: null, data: [], integrations: '', preferences: '', dimension: null, input: [], players: null },
-    ui: { feel: null, feelOther: '', artStyle: '', references: '', theme: null, screens: [], yagni: null, languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, true])), custom: [] },
+    ui: { feel: null, feelOther: '', artStyle: '', references: '', theme: null, screens: [], yagni: null, autoMerge: 'yes', languages: '', accessibility: null, builtins: Object.fromEntries(BUILTIN_RULES.map(r => [r.id, !r.off])), custom: [] },
     models: Object.fromEntries(WORK_KINDS.map(k => [k.id, k.primary])),
     preset: 'balanced',
     // Who approves designs, plans and mockups: 'user', or 'agent' (the optional design-approver agent).

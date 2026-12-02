@@ -50,6 +50,8 @@ export function render(store, pos) {
     ...stepHeader(pos, 'How should we work?', 'The rules every feature must follow. The design rules go into DESIGN.md; add your own at the end.'),
     sectionLabel('Code'),
     binders(store, 'ui').single('yagni', 'Should we enforce YAGNI?', OPTIONS.yagni, 'YAGNI means "you aren\'t gonna need it". Yes: Claude builds only what the approved plan asks for, with no options, layers or code kept for later, and the code reviewer rejects anything extra.'),
+    sectionLabel('Git'),
+    binders(store, 'ui').single('autoMerge', 'Merge a feature as soon as you validate it?', OPTIONS.autoMerge, 'Every feature is built on its own branch, never on the main one, and you validate it on a test server, never in production. Yes: once you say it is good, Claude commits and merges it into the main branch without asking again. No: it stays on its branch until you ask for the merge.'),
     sectionLabel('Design rules every feature follows'),
     builtinCard,
     sectionLabel('Your own rules'),

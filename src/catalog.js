@@ -8,10 +8,13 @@ export const OPTIONS = {
   // A game swaps the app questions and rules for game ones; everything else stays.
   type: opts([['app', 'App'], ['game', 'Game']]),
   yagni: opts([['yes', 'Yes'], ['no', 'No']]),
+  autoMerge: opts([['yes', 'Yes'], ['no', 'No']]),
   audience: opts([['me', 'Just me'], ['group', 'A small group I know'], ['public', 'The general public']]),
   feel: opts([['calm', 'Calm & minimal'], ['dense', 'Dense & powerful'], ['playful', 'Playful'], ['other', 'Something else']]),
   theme: opts([['light', 'Light'], ['dark', 'Dark'], ['both', 'Both']]),
   accessibility: opts([['basic', 'Basic'], ['strict', 'Strict (screen readers, keyboard-only)']]),
+  // A game's strict rule is about controls, subtitles and cues, not screen readers.
+  accessibilityGame: opts([['basic', 'Basic'], ['strict', 'Strict (remappable controls, subtitles, no color-only cues)']]),
   appTypes: opts([['web', 'Web'], ['mobile', 'Mobile'], ['desktop', 'Desktop'], ['tui', 'Terminal UI'], ['cli', 'CLI']]),
   os: opts([['linux', 'Linux'], ['macos', 'macOS'], ['windows', 'Windows'], ['ios', 'iOS'], ['android', 'Android']]),
   screens: opts([['phone', 'Phone'], ['tablet', 'Tablet'], ['computer', 'Computer']]),
@@ -63,8 +66,8 @@ export const BUILTIN_RULES = [
   {
     id: 'uiKit',
     title: 'UI kit page',
-    description: 'One page that shows every color, font and base component. Features build from it.',
-    promptText: 'The first approved mockup also produces a UI kit: one page or screen in the app that shows every visual token and base component (buttons, inputs, cards, dialogs and the like) in every theme. Features build from these components; a new one is added to the UI kit as part of its feature. Where a UI already exists, build the UI kit from it now.',
+    description: 'One page that shows every color, font and base component. Mockups and features build only from it; a new component needs your OK.',
+    promptText: 'The first approved mockup also produces a UI kit: one page or screen in the app that shows every visual token and base component (buttons, inputs, cards, dialogs and the like) in every theme. Every later mockup and every feature is built only from these components. When one needs a component the UI kit lacks, ask the user to approve the new component before using it; once approved, it is added to the UI kit as part of its feature. Where a UI already exists, build the UI kit from it now.',
     review: 'the feature uses the UI kit components, and any new component was added to the UI kit',
     // A CLI has no components to show on one screen, so the rule is left out for CLI-only apps.
     notFor: ['cli'],
@@ -75,8 +78,10 @@ export const BUILTIN_RULES = [
     id: 'craft',
     title: 'Designed, not default',
     description: 'Every screen has a clear focus and designs all its states. Nothing keeps a default look.',
-    promptText: 'Every screen has one clear focal point, takes its colors, type and spacing only from the tokens in `DESIGN.md`, and designs its empty, loading, error, hover, focus and disabled states. Nothing is left at the default look of the browser or the framework.',
+    promptText: 'Every screen has one clear focal point, takes its colors, type and spacing only from the tokens in `DESIGN.md`, and designs its empty, loading, error, hover, focus and disabled states. Nothing is left at the default look of the platform or the framework.',
     review: 'the look of the changed screens, from the screenshots it already takes: unclear hierarchy, misalignment, uneven spacing, weak contrast, a missing empty, loading, error, hover, focus or disabled state, and anything left at a default look',
+    // Judged from screenshots, so it has no place in a review of the code alone.
+    reviewNeedsApp: true,
     notFor: ['cli', 'tui'],
     game: null,
   },
@@ -108,7 +113,9 @@ export const BUILTIN_RULES = [
   {
     id: 'uiReview',
     title: 'UI review per feature',
-    description: 'A reviewer checks only the feature being built — never the whole app.',
+    description: 'An agent opens the running app and checks the look of each feature. It costs a lot: left off, you check the look yourself when you validate the feature.',
+    // Off unless the user turns it on: a visual review by an agent is expensive.
+    off: true,
     promptText: 'Every UI-affecting feature passes the `ui-consistency-reviewer` agent before it counts as done.',
     game: {
       title: 'Consistency review per feature',
@@ -172,7 +179,7 @@ export const DERIVED_RULES = {
       review: 'player actions and game events in the changed feature that trigger no visual or no audio feedback, and movement without easing (whether feedback exists, never how it sounds or feels)',
     },
     assets: {
-      rule: 'Assets live in one folder with one naming scheme, both recorded in `DESIGN.md`. Placeholder assets are named as placeholders, and every final asset matches the art style. Final art is never drawn in code: it comes from an asset pack or from generated images, and the source or the generation prompt of each is recorded so later assets match.',
+      rule: 'Assets live in one folder with one naming scheme, both recorded in `DESIGN.md`. Placeholder assets are named as placeholders, and every final asset matches the art style. Final art is never drawn in code, unless the art style is one that code draws (flat shapes, vector lines): it comes from an asset pack or from generated images, and the source or the generation prompt of each is recorded so later assets match.',
       review: 'new assets follow the asset folder, the naming scheme and the art style',
     },
     a11y: {
@@ -234,12 +241,13 @@ export const WORK_KINDS = [
     id: 'uiReview', group: 'Checking', label: 'UI consistency review', agentName: 'ui-consistency-reviewer', primary: 'sonnet',
     covers: 'Current feature only',
     purpose: 'Reviews only the current feature (changed files plus the shared components and flows they touch) for duplicated components, diverging flows, departures from the approved mockup and a missing `DESIGN.md` update.',
+    gamePurpose: 'Reviews only the current feature (changed files plus the shared mechanics and screens they touch) for duplicated mechanics, entities and assets, controls and feedback that break an existing pattern, departures from the approved prototype and a missing `DESIGN.md` update.',
   },
   // One agent for the mechanical end of a feature: the full suite, then docs, then the commit.
   {
     id: 'finish', group: 'Chores', label: 'Finishing a feature', agentName: 'finisher', primary: 'haiku',
-    covers: 'Full test suite, then docs, then the commit',
-    purpose: "Finishes a feature once its reviews pass, in this order. First runs the full test suite and the project's other checks (lint, types, build) once; if any fails, reports only the failures with their errors and stops there. Then updates the README, `DESIGN.md` (if any) and the changelog: writes only what the code cannot show, never what the code already explains. Never edits `CLAUDE.md`: proposes changes to it in its report. Last, reads the diff, writes the commit message and commits, and creates and cleans up branches. Commits, merges and pushes as the user, with the git identity already configured: never sets or overrides the author, and never names a model or an agent in a commit.",
+    covers: 'Full test suite, then docs, then the commit and the merge',
+    purpose: "Finishes a feature once its reviews pass, in this order. First runs the full test suite and the project's other checks (lint, types, build) once; if any fails, reports only the failures with their errors and stops there. Then updates the README and the changelog: writes only what the code cannot show, never what the code already explains. Never edits `CLAUDE.md`: proposes changes to it in its report. Last, reads the diff, writes the commit message and commits on the feature's branch, never on the main branch. Merges a feature's branch into the main branch only when asked to, after the user validated the feature, and then deletes the branch. Commits, merges and pushes as the user, with the git identity already configured: never sets or overrides the author, and never names a model or an agent in a commit.",
   },
 ];
 
@@ -266,9 +274,11 @@ export function osFor(appTypes) {
   return OPTIONS.os.filter(o => wanted.includes(o.value));
 }
 
-// Screen sizes worth asking about: a web app can target any, a mobile app phones and tablets;
-// desktop and terminal apps run on a computer, so there is nothing to ask. No app type yet → all.
+// Screen sizes worth asking about: a web app can target any, a mobile app phones and tablets,
+// and a mobile app that also ships for a computer any again. Desktop and terminal apps alone run
+// on a computer, so there is nothing to ask. No app type yet → all.
 export function screensFor(appTypes) {
   if (!appTypes.length || appTypes.includes('web')) return OPTIONS.screens;
-  return appTypes.includes('mobile') ? OPTIONS.screens.filter(o => o.value !== 'computer') : [];
+  if (!appTypes.includes('mobile')) return [];
+  return appTypes.length > 1 ? OPTIONS.screens : OPTIONS.screens.filter(o => o.value !== 'computer');
 }
