@@ -191,7 +191,8 @@ export const DERIVED_RULES = {
       rule: `Every action works with each supported input: ${inputs}. On-screen prompts show the input in use.`,
       review: `the changed actions with each supported input (${inputs})`,
     }),
-    testing: '  - Game logic: rules, state and maths are kept apart from rendering, input and audio as far as the approved engine allows, and they are what the tests cover. How the game feels cannot be tested: the user plays each feature and approves it before it counts as done.',
+    // For the implementers. How the game feels cannot be tested: the user judges it when they validate the feature.
+    logic: 'Game logic: rules, state and maths are kept apart from rendering, input and audio as far as the approved engine allows, and they are what the tests cover.',
   },
   // What "UI" means for a terminal-only app, by the terminal app types chosen.
   terminal: {
@@ -209,6 +210,8 @@ export const appTypesFor = type => (type === 'game' ? OPTIONS.appTypes.filter(o 
 // A built-in rule with `notFor` is left out when every chosen app type is in that list.
 export const ruleApplies = (rule, appTypes) => !(rule.notFor && appTypes.length && appTypes.every(t => rule.notFor.includes(t)));
 
+// `purpose` is one line: it fills the agents table and the agent file's `description`.
+// What each agent must do in detail is written per agent, in `agentRules` (prompt.js).
 export const WORK_KINDS = [
   {
     id: 'main', group: 'Thinking', label: 'Main conversation', agentName: null, primary: 'opus',
@@ -218,36 +221,37 @@ export const WORK_KINDS = [
   {
     id: 'implementerComplex', group: 'Building', label: 'Implementing, complex', agentName: 'implementer-complex', primary: 'opus',
     covers: 'Tasks the plan marks as hard. Writes its own tests first',
-    purpose: "Implements `complex` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output.",
+    purpose: 'Implements `complex` plan tasks, test first.',
   },
   {
     id: 'implementerRoutine', group: 'Building', label: 'Implementing, routine', agentName: 'implementer-routine', primary: 'sonnet',
     covers: 'Small, well-specified tasks. Writes its own tests first',
-    purpose: "Implements `routine` plan tasks test first: all the task's tests in one pass, seen failing once, then the code to pass them. Runs only the task's test files, never lint, type checks or the build, and reports a short summary, never test output.",
+    purpose: 'Implements `routine` plan tasks, test first.',
   },
   // Optional: only when the user hands design approval to an agent (`designApprover` in the state).
   {
     id: 'designApproval', group: 'Checking', label: 'Design approval', agentName: 'design-approver', primary: 'opus', optional: true,
     covers: 'Approves designs, plans and mockups for you',
-    purpose: "Approves a feature's design, plan and mockups in the user's place: checks them against the project description, the project's rules and docs, and the features already built, then replies approved, or lists the changes needed. Passes on to the user any decision that changes what the project is for, its scope or its cost.",
+    purpose: "Approves a feature's design, plan and mockups in the user's place.",
   },
   // One reviewer for spec and code: both read the same plan and diff.
   {
     id: 'review', group: 'Checking', label: 'Review', agentName: 'reviewer', primary: 'opus',
     covers: 'Did it build what the plan said, and is the code sound? Once per feature',
-    purpose: 'Reviews a finished feature once and reports in two parts. Spec: the feature against its plan and the design, nothing missing, nothing extra. Code: the whole diff for correctness, clarity, test quality and maintainability.',
+    purpose: 'Reviews a finished feature once: against its plan, and the code itself.',
   },
   {
     id: 'uiReview', group: 'Checking', label: 'UI consistency review', agentName: 'ui-consistency-reviewer', primary: 'sonnet',
     covers: 'Current feature only',
-    purpose: 'Reviews only the current feature (changed files plus the shared components and flows they touch) for duplicated components, diverging flows, departures from the approved mockup and a missing `DESIGN.md` update.',
-    gamePurpose: 'Reviews only the current feature (changed files plus the shared mechanics and screens they touch) for duplicated mechanics, entities and assets, controls and feedback that break an existing pattern, departures from the approved prototype and a missing `DESIGN.md` update.',
+    purpose: 'Reviews the look and consistency of the current feature, in the running app.',
+    scope: 'Reviews only the current feature (changed files plus the shared components and flows they touch) for duplicated components, diverging flows, departures from the approved mockup and a missing `DESIGN.md` update.',
+    gameScope: 'Reviews only the current feature (changed files plus the shared mechanics and screens they touch) for duplicated mechanics, entities and assets, controls and feedback that break an existing pattern, departures from the approved prototype and a missing `DESIGN.md` update.',
   },
   // One agent for the mechanical end of a feature: the full suite, then docs, then the commit.
   {
     id: 'finish', group: 'Chores', label: 'Finishing a feature', agentName: 'finisher', primary: 'haiku',
     covers: 'Full test suite, then docs, then the commit and the merge',
-    purpose: "Finishes a feature once its reviews pass, in this order. First runs the full test suite and the project's other checks (lint, types, build) once; if any fails, reports only the failures with their errors and stops there. Then updates the README and the changelog: writes only what the code cannot show, never what the code already explains. Never edits `CLAUDE.md`: proposes changes to it in its report. Last, reads the diff, writes the commit message and commits on the feature's branch, never on the main branch. Merges a feature's branch into the main branch only when asked to, after the user validated the feature, and then deletes the branch. Commits, merges and pushes as the user, with the git identity already configured: never sets or overrides the author, and never names a model or an agent in a commit.",
+    purpose: 'Finishes a feature once its reviews pass: the full suite, then the docs, then the commit, and the merge when asked.',
   },
 ];
 

@@ -53,11 +53,11 @@ test('the prompt creates GLOSSARY.md, and terms are approved with the plan, neve
   expect(g).toContain("At the project root: the project's own vocabulary, in groups, never one flat list.");
   expect(g).toContain('Leave out any term that means only what a dictionary or any programmer would expect.');
   expect(g).toContain('Add the terms the answers above already establish and, where there is code, the ones the code and docs already use, without asking the user about them.');
-  expect(section(p, 'CLAUDE.md')).toMatch(/- Glossary: `GLOSSARY.md`.*approving the plan approves them, and they are written to the glossary when the feature is finished\. Never ask the user about a term on its own/);
+  expect(section(p, 'CLAUDE.md')).toMatch(/- Glossary: `GLOSSARY.md`.*approving the plan approves them, and `finisher` writes them to the glossary\. Never ask the user about a term on its own/);
   expect(g).not.toContain('user confirms');
   expect(p).not.toContain('glossary terms');
   // The plan's approval covers its terms, so the finisher writes exactly those.
-  expect(p).toMatch(/`finisher`[^\n]*Writes into `GLOSSARY.md` the terms the approved plan lists/);
+  expect(p).toMatch(/#### `finisher`\n[^#]*- Glossary: writes into `GLOSSARY.md` the terms the approved plan lists/);
 });
 
 test('the glossary keeps the terms already there', () => {

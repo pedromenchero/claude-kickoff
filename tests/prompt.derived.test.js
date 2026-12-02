@@ -4,7 +4,8 @@ import { DERIVED_RULES } from '../src/catalog.js';
 import * as S from '../src/state.js';
 
 const section = (p, title) => p.split(/\n(?=##+ )/).find(s => s.replace(/^##+ (Step \d+: )?/, '').startsWith(title)) ?? '';
-const agentLine = (p, name) => p.split('\n').find(l => l.startsWith(`| \`${name}\``)) ?? '';
+// An agent's own block of rules, under its `#### name` heading.
+const agentLine = (p, name) => p.split(/\n(?=#+ )/).find(s => s.startsWith(`#### \`${name}\``)) ?? '';
 // The UI reviewer is off by default: these tests turn it on.
 const reviewed = (s = S.defaultState()) => S.setBuiltinRule(s, 'uiReview', true);
 
@@ -219,7 +220,7 @@ test('with "Mockup first" off, no rule leans on an approved mockup or prototype'
 
 test('with no app type picked, everything that needs a browser says what to do without one', () => {
   const p = buildPrompt(reviewed());
-  expect(p.match(/does not run in a browser/g)).toHaveLength(3);
+  expect(p.match(/does not run in a browser/g)).toHaveLength(5);
   expect(buildPrompt(types(S.defaultState(), 'web'))).not.toContain('does not run in a browser');
 });
 

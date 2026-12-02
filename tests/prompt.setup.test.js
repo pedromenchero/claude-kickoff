@@ -7,7 +7,8 @@ const sections = p => [...p.matchAll(/^##+ (?:Step \d+: )?(.+)$/gm)].map(m => m[
 test('sections in order: answers, then the steps, with the files in the order they are created', () => {
   const p = buildPrompt(S.defaultState());
   expect(sections(p)).toEqual(
-    ['About the project', 'Where it runs', 'Tech stack', 'Git', 'Files', 'CLAUDE.md', 'GLOSSARY.md', 'DESIGN.md', '.claude/settings.json', '.claude/agents/', 'Finish']);
+    ['About the project', 'Where it runs', 'Tech stack', 'Git', 'Files', 'CLAUDE.md', 'GLOSSARY.md', 'DESIGN.md', '.claude/settings.json', '.claude/agents/',
+      '`implementer-complex` and `implementer-routine`', '`reviewer`', '`finisher`', 'Finish']);
   expect(p).toMatch(/^## Step 1: Tech stack$/m);
   expect(p).toMatch(/^## Step 4: Finish$/m);
   expect(p).toContain('Create these files, in this order: `CLAUDE.md`, `GLOSSARY.md`, `DESIGN.md`, `.claude/settings.json` and `.claude/agents/`.');
@@ -91,5 +92,5 @@ test('hook sentence names settings.json and only mentions UI review when it is o
 test('agents get no voice skill', () => {
   const p = buildPrompt(S.defaultState());
   expect(p).not.toMatch(/skills:/);
-  expect(p).toContain('Frontmatter: `name`, `description` (written from the purpose, so Claude Code knows when to delegate), `model`. Body: instructions for that kind of work only.');
+  expect(p).toContain("Frontmatter: `name`, `description` (written from the purpose, so Claude Code knows when to delegate), `model`. Body: the agent's rules below, written as its instructions, and nothing about any other kind of work. These rules live only in the agent files: do not repeat them in `CLAUDE.md`.");
 });

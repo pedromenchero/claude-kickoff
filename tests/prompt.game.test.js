@@ -3,7 +3,8 @@ import { DERIVED_RULES, BUILTIN_RULES, OPTIONS } from '../src/catalog.js';
 import * as S from '../src/state.js';
 
 const section = (p, title) => p.split(/\n(?=##+ )/).find(s => s.replace(/^##+ (Step \d+: )?/, '').startsWith(title)) ?? '';
-const agentLine = (p, name) => p.split('\n').find(l => l.startsWith(`| \`${name}\``)) ?? '';
+// An agent's own block of rules, under its `#### name` heading.
+const agentLine = (p, name) => p.split(/\n(?=#+ )/).find(s => s.startsWith(`#### \`${name}\``)) ?? '';
 const game = () => S.setAnswer(S.defaultState(), 'project', 'type', 'game');
 // The UI reviewer is off by default: these tests turn it on.
 const reviewed = (s = S.defaultState()) => S.setBuiltinRule(s, 'uiReview', true);
@@ -12,7 +13,7 @@ const G = DERIVED_RULES.game;
 
 test('an app prompt has nothing of the game setup', () => {
   const p = buildPrompt(S.defaultState());
-  for (const t of [G.note, G.tuning.rule, G.feel.rule, G.assets.rule, G.testing, 'Game Feel', 'game']) expect(p).not.toContain(t);
+  for (const t of [G.note, G.tuning.rule, G.feel.rule, G.assets.rule, G.logic, 'Game Feel', 'game']) expect(p).not.toContain(t);
 });
 
 test('a game gets game wording, a game design document and the game rules', () => {
@@ -25,7 +26,9 @@ test('a game gets game wording, a game design document and the game rules', () =
   const d = section(p, 'DESIGN.md');
   for (const t of [G.note, G.tuning.rule, G.feel.rule, G.assets.rule, 'Game Feel', 'Pillars', '- Art style: pixel art', 'first prototype']) expect(d).toContain(t);
   expect(d).not.toContain('impeccable');
-  expect(section(p, 'CLAUDE.md')).toContain(G.testing);
+  // Keeping game logic apart is the implementers' rule, not one for CLAUDE.md.
+  expect(agentLine(p, 'implementer-complex')).toContain(`- ${G.logic}`);
+  expect(section(p, 'CLAUDE.md')).not.toContain(G.logic);
   expect(agentLine(p, 'reviewer')).toContain(G.tuning.review);
   for (const t of [G.assets.review, G.feel.review, 'playing the changed feature']) expect(agentLine(p, 'ui-consistency-reviewer')).toContain(t);
   expect(p).not.toContain(BUILTIN_RULES.find(r => r.id === 'craft').promptText);

@@ -7,7 +7,7 @@ const withType = t => S.setAnswer(S.defaultState(), 'platform', 'appTypes', [t])
 
 test('every feature gets its own branch, never the main one', () => {
   expect(claudeMd(S.defaultState())).toContain('- Branches: every feature is implemented on its own branch, created from the main branch before its first task. Never implement or commit a feature on the main branch.');
-  expect(buildPrompt(S.defaultState())).toMatch(/\| `finisher` \|[^\n]*commits on the feature's branch, never on the main branch\./);
+  expect(buildPrompt(S.defaultState())).toMatch(/#### `finisher`\n[^#]*- Commit: reads the diff, writes the commit message and commits on the feature's branch, never on the main branch\./);
 });
 
 test('the user validates each feature on a test server, never in production', () => {

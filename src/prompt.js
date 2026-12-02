@@ -86,7 +86,7 @@ export function derivedRules(state) {
   if (languageCount(p.languages) >= 2) add(DERIVED_RULES.i18n, ui, 'uiReview');
   if (f.data.includes('personal')) add(DERIVED_RULES.personal, data, 'review');
   if (f.data.includes('payments')) add(DERIVED_RULES.payments, data, 'review');
-  if (yagniOn(state)) review.review.push('code, options or abstractions that no plan task asked for (YAGNI)');
+  if (yagniOn(state)) review.review.push(YAGNI_CHECK);
   // Built-in rules that come with a reviewer check, ahead of the derived ones.
   review[uiAgent].unshift(...BUILTIN_RULES.filter(r => r.review && ruleOn(state, r.id) && (uiReviewOn(state) || !r.reviewNeedsApp)).map(r => r.review));
   return { ui, data, review, note: uiNote(state) };
@@ -182,15 +182,70 @@ function liveReview(state) {
 }
 // The plan's approval covers its terms, so the agent writes them as the plan gives them and no others.
 const GLOSSARY_DOCS = `Writes into \`${GLOSSARY_FILE}\` the terms the approved plan lists, with the group and description given there, and no other term.`;
-function agentPurpose(state, k) {
-  const checks = derivedRules(state).review[k.id] ?? [];
+const YAGNI_CHECK = 'code, options or abstractions that no plan task asked for (YAGNI)';
+const alsoChecks = (state, id) => {
+  const checks = derivedRules(state).review[id] ?? [];
+  return checks.length ? [`- Also checks: ${checks.join('; ')}.`] : [];
+};
+
+// The rules each agent file carries: how that agent does its own work, and nothing the main
+// conversation needs. `CLAUDE.md` keeps the orchestration and the facts every agent reads.
+// Both implementers take the same rules, so they are written once.
+function implementerRules(state) {
+  const e2e = e2eOn(state)
+    ? " The one exception is the feature's end-to-end task, its last one: walk each flow once with `playwright-cli` and write its test from the code it prints for each action, never from guessed selectors. Everything else stays in the fast tests." +
+      (typeUnknown(state) ? ' If the approved stack does not run in a browser, leave this exception out.' : '')
+    : '';
   return [
-    // The glossary is written with the other docs, before the commit.
-    k.id === 'finish' ? k.purpose.replace(' Last,', ` ${GLOSSARY_DOCS} Last,`)
-      : k.id === 'uiReview' ? (mockupFirstOn(state) ? x => x : noMockup)((isGame(state) && k.gamePurpose) || k.purpose) : k.purpose,
-    ...(k.id === 'uiReview' ? [liveReview(state)] : []),
-    ...(checks.length ? [`Also checks: ${checks.join('; ')}.`] : []),
-  ].join(' ');
+    "- Test first: write all of the task's tests in one pass (happy path, edge cases, error states), run them once to see them fail, then write the code until they all pass. Never cycle one test at a time; this overrides any skill or plugin that says to.",
+    '- Interfaces: write tests and code against the function signatures, the input and output types and the cases the plan gives the task, never against guesses.',
+    "- Scope: run only the task's own test files, with the test runner's quietest output; the command is in `CLAUDE.md`. Never run the full suite, lint, type checks or the build.",
+    '- Test pattern: new tests copy the setup, mocks and fixtures of the canonical test file named in `CLAUDE.md`; do not read other test files for reference.',
+    `- The app: what a ${terminalOnly(state) ? 'command' : 'click'}, a key or an input does is covered by the fast tests, never by opening the app. Never open the app to check a change.${e2e}`,
+    '- Fixes: a behaviour problem that a review or the user reports gets a test before its fix.',
+    ...(isGame(state) ? [`- ${DERIVED_RULES.game.logic}`] : []),
+    ...(yagniOn(state) ? ['- YAGNI: implement only what the task asks for. No options, abstractions, layers, settings or code kept for later that the task does not need; when in doubt, leave it out.'] : []),
+    '- Report: a short summary of what changed, then pass, or only the failing tests with their errors. Never test output or a full log.',
+  ];
+}
+
+const AGENT_RULES = {
+  designApproval: state => [
+    "- Checks each design, plan and mockup against the project description, the project's rules and docs, and the features already built, then replies approved, or lists the changes needed.",
+    '- Passes on to the user any decision that changes what the project is for, its scope or its cost.',
+    ...(yagniOn(state) ? ['- YAGNI: asks for the removal of any feature, option or task in a design or plan that nothing needs yet.'] : []),
+  ],
+  review: state => [
+    '- Runs once per feature, on the whole feature, never per task, and reports in two parts.',
+    '- Spec: the feature against its plan and the design, nothing missing, nothing extra.',
+    '- Code: the whole diff for correctness, clarity, test quality and maintainability.',
+    ...alsoChecks(state, 'review'),
+  ],
+  uiReview: (state, k) => [
+    `- ${(mockupFirstOn(state) ? x => x : noMockup)((isGame(state) && k.gameScope) || k.scope)}`,
+    `- ${liveReview(state)}`,
+    ...alsoChecks(state, 'uiReview'),
+  ],
+  finish: state => [
+    "- Order: the checks, then the docs, then the commit. Runs once per feature, when its reviews pass.",
+    `- Checks: runs the full test suite${e2eOn(state) ? ', the end-to-end tests included,' : ''} and the project's other checks (lint, types, build) once; if any fails, reports only the failures with their errors and stops there.`,
+    '- Docs: updates the README and the changelog. Writes only what the code cannot show: why a decision was made, how the parts fit together, and how to install, run and use the project. Never restates what the code, its names, its types or its tests already explain.',
+    `- Glossary: ${GLOSSARY_DOCS[0].toLowerCase()}${GLOSSARY_DOCS.slice(1)}`,
+    '- Never edits `CLAUDE.md` or an agent file: proposes changes to them in its report.',
+    "- Commit: reads the diff, writes the commit message and commits on the feature's branch, never on the main branch.",
+    "- Merge: merges a feature's branch into the main branch only when asked to, after the user validated the feature, and then deletes the branch.",
+    '- Git identity: commits, merges and pushes as the user, with the `user.name` and `user.email` git already has and the credentials already set up for the remote. Never sets or changes them, never passes `--author` or `-c user.name=...`, never sets `GIT_AUTHOR_*` or `GIT_COMMITTER_*`, and never names a model or an agent as author or co-author. If `git config user.name` or `git config user.email` is empty, stops and says so.',
+  ],
+};
+
+// One `#### agent` block per set of rules; the two implementers share theirs.
+function agentRules(state) {
+  const kinds = agentKinds(state);
+  const implementers = kinds.filter(k => k.id.startsWith('implementer'));
+  return [
+    [implementers, ['Both files get the same rules:', '', ...implementerRules(state)]],
+    ...kinds.filter(k => AGENT_RULES[k.id]).map(k => [[k], AGENT_RULES[k.id](state, k)]),
+  ].flatMap(([ks, lines]) => ['', `#### ${nameList(ks.map(k => code(k.agentName)))}`, '', ...lines]);
 }
 const modelIdOf = id => getModel(id)?.modelId;
 
@@ -235,28 +290,28 @@ function gitStep(state) {
 // The files, each a `### file` section within the Files step, in the order they are created.
 
 // Test first, but cheap: one red-green cycle per plan task, narrow quiet runs, and no test logs in the main conversation.
+// How a task is tested lives in the implementers' files; this is what the main conversation and every agent need.
 function testingRules(state) {
   return [
-    '- Testing: test first, in one cycle per plan task.',
-    "  - Batch: write all of a task's tests in one pass (happy path, edge cases, error states), run them once to see them fail, then write the code until they all pass. Never cycle one test at a time; this overrides any skill or plugin that says to.",
-    '  - Interfaces: the plan gives each task its exact function signatures, input and output types, and the cases to test. Tests and code are written against them, never against guesses.',
-    "  - Scope: during a task, run only the task's own test files, with the test runner's quietest output. Never run the full suite, lint, type checks or the build then.",
-    '  - Full suite: once per feature, with lint, type checks and the build, when all its tasks are done, by `finisher`. Never once per task.',
-    '  - Output: tests run in the agents. An agent reports pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.',
-    `  - UI: what a ${terminalOnly(state) ? 'command' : 'click'}, a key or an input does is covered` + ' by the fast tests, never by opening the app. During a task, never open the app to check a change.' +
-      (uiReviewOn(state) ? ' The running app is opened once per feature, by `ui-consistency-reviewer`, for what tests cannot see: ' + (terminalOnly(state) ? 'how the output looks in a real terminal' : isGame(state) ? 'layout, look and screen sizes' : 'layout, look, sizes and themes') + '. A behaviour problem it finds gets a test before the fix.'
+    '- Testing: test first, in one cycle per plan task. The implementers hold how; the full suite runs once per feature, by `finisher`.',
+    '  - Output: tests run in the agents, which report pass, or only the failing tests with their errors; never a full log. Debugging in the main conversation filters test output the same way.',
+    '  - The app: never opened during a task.' +
+      (uiReviewOn(state) ? ' It is opened once per feature, by `ui-consistency-reviewer`, for what tests cannot see: ' + (terminalOnly(state) ? 'how the output looks in a real terminal' : isGame(state) ? 'layout, look and screen sizes' : 'layout, look, sizes and themes') + '.'
         : ' No agent opens the app to judge the look: the user does, when they validate the feature.'),
     ...(e2eOn(state) ? [
-      '  - End-to-end: one Playwright test per main user flow the plan names, never one per screen or per case; everything else stays in the fast tests.' +
-        " They are the feature's last plan task, the one task that opens the app: the flow is walked once with `playwright-cli`, and the test is written from the code it prints for each action, never from guessed selectors." +
-        ' They run with the full suite, once per feature, by `finisher`. A failing one is debugged by attaching to it (`npx playwright test <file> --debug=cli`, then `playwright-cli attach <name>`), never by rerunning it and reading logs.' +
+      '  - End-to-end: a failing end-to-end test is debugged by attaching to it (`npx playwright test <file> --debug=cli`, then `playwright-cli attach <name>`), never by rerunning it and reading logs.' +
         (typeUnknown(state) ? ' If the approved stack does not run in a browser, leave this rule out of `CLAUDE.md`.' : ''),
     ] : []),
-    ...(isGame(state) ? [DERIVED_RULES.game.testing] : []),
     '  - Commands: record here the exact command for one test file with minimal output, the one for the full suite, and the one that starts the app, with its local address if it has one. With no code yet, they are recorded once the first feature sets them up.',
-    '  - Test pattern: name here one test file that shows the setup, mocks and fixtures as the canonical one: an existing one if the project has tests, otherwise the first one written.' +
-      ' New tests copy its setup, mocks and fixtures; do not read other test files for reference.',
+    '  - Test pattern: name here one test file that shows the setup, mocks and fixtures as the canonical one: an existing one if the project has tests, otherwise the first one written.',
   ];
+}
+
+// What a plan must hold, so the implementers never have to guess.
+function planningRule(state) {
+  return '- Planning: the plan labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.' +
+    ' It gives each task its exact function signatures, input and output types, and the cases to test.' +
+    (e2eOn(state) ? " Its last task is the feature's end-to-end tests: one Playwright test per main user flow the plan names, never one per screen or per case" + (typeUnknown(state) ? ' (none if the approved stack does not run in a browser).' : '.') : '');
 }
 
 // One branch per feature, validated by the user away from production, then merged.
@@ -289,20 +344,19 @@ function claudeMd(state) {
     isGame(state)
       ? `- Game design rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches gameplay, art, sound or the UI and follow its rules. A feature that changes what it describes updates it as part of its tasks.`
       : `- UI rules: they live in \`${UI_RULES_FILE}\`, not here. Read it before any work that touches the UI and follow its rules. A feature that changes what it describes updates it as part of its tasks.`,
-    `- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. A feature's plan lists every term it adds or changes, each with its group and description; approving the plan approves them, and they are written to the glossary when the feature is finished. Never ask the user about a term on its own, and never add a term that no approved plan lists.`,
-    ...(yagniOn(state) ? ['- YAGNI: build only what the approved design and plan ask for. No options, abstractions, layers, settings or code kept for later that no task needs; when in doubt, leave it out. A plan lists no speculative task, and a review rejects code that no task asked for.'] : []),
-    '- Documentation: write down only what the code cannot show: why a decision was made, how the parts fit together, and how to install, run and use the project. Never restate what the code, its names, its types or its tests already explain.',
+    `- Glossary: \`${GLOSSARY_FILE}\` holds the project's own terms. Use them consistently in code, docs and conversation, and keep the glossary up to date as terms appear or change. A feature's plan lists every term it adds or changes, each with its group and description; approving the plan approves them, and \`finisher\` writes them to the glossary. Never ask the user about a term on its own, and never add a term that no approved plan lists.`,
+    ...(yagniOn(state) ? ['- YAGNI: a design or a plan holds nothing speculative: no feature, option or task kept for later. The implementers follow YAGNI in the code, and `reviewer` rejects code that no task asked for.'] : []),
     '- Model routing: a table of every agent in `.claude/agents/` with its model and the work it takes. Delegate each kind of work to its agent instead of doing it in the main conversation; this is a rule, not a suggestion. Brainstorming, planning and debugging stay in the main conversation because they need the user.',
-    '- Planning: the plan labels every task `complex` or `routine`; complex tasks go to `implementer-complex`, routine ones to `implementer-routine`.',
+    planningRule(state),
     "- Execution: run an approved plan through the agents, never inline. Each task goes to its implementer only. When all the feature's tasks are done, each check runs once, on the whole feature: `reviewer`" +
       (uiReviewOn(state) ? ', `ui-consistency-reviewer` if the feature touches the UI' : '') +
       ', then `finisher`, which runs the full suite and, only if it passes, updates the docs and commits on its branch. Never review per task. Fixes go back to an implementer, and only the checks that failed run again.',
-    ...(approverOn(state) ? ["- Design approval: `design-approver` approves feature designs, plans and mockups in the user's place. Wherever these rules or `" + UI_RULES_FILE + "` ask for the user's approval of one, ask the agent instead and go on once it approves; what it passes on goes to the user. The user still approves the tech stack and changes to `CLAUDE.md`" +
+    ...(approverOn(state) ? ["- Design approval: `design-approver` approves feature designs, plans and mockups in the user's place. Wherever these rules or `" + UI_RULES_FILE + "` ask for the user's approval of one, ask the agent instead and go on once it approves; what it passes on goes to the user. The user still approves the tech stack and changes to `CLAUDE.md` and the agent files" +
       (directionOn(state) ? `${isGame(state) ? ', picks the art direction' : ' and picks the visual direction'}` : '') +
       (isGame(state) ? `, and plays and approves every ${mockupFirstOn(state) ? 'prototype' : 'feature'}.` : '.')] : []),
     ...gitFlowRules(state),
-    '- Git identity: every commit, merge and push is made as the user, with the `user.name` and `user.email` git already has and the credentials already set up for the remote. Never set or change them, never pass `--author` or `-c user.name=...`, never set `GIT_AUTHOR_*` or `GIT_COMMITTER_*`, and never name a model or an agent as author or co-author. If `git config user.name` or `git config user.email` is empty, stop and ask the user.',
-    "- This file: never change `CLAUDE.md` without the user's approval. Show the exact change first, and write it only once they confirm it.",
+    '- Git identity: commits, merges and pushes are made by `finisher`, as the user. Never set or change the git author, and never name a model or an agent as author or co-author.',
+    "- This file and the agents: never change `CLAUDE.md` or a file in `.claude/agents/` without the user's approval. Show the exact change first, and write it only once they confirm it.",
     ...(data.length ? [`- Sensitive data: ${data.join(' ')}`] : []),
     '- Session model: set in `.claude/settings.json`; `/model` overrides it for one session.',
   ]];
@@ -390,16 +444,17 @@ function agentsDir(state) {
     ...(needs.includes('the UI review') ? ['`ui-consistency-reviewer` uses another browser tool if one is available, and otherwise stops and says it cannot run the app'] : []),
   ].join('; ') + '.';
   return ['.claude/agents/', [
-    `One file per agent: \`.claude/agents/<name>.md\`. Frontmatter: \`name\`, \`description\` (written from the purpose, so Claude Code knows when to delegate)` +
-      ', `model`. Body: instructions for that kind of work only.',
+    'One file per agent: `.claude/agents/<name>.md`. Frontmatter: `name`, `description` (written from the purpose, so Claude Code knows when to delegate), `model`. ' +
+      "Body: the agent's rules below, written as its instructions, and nothing about any other kind of work. These rules live only in the agent files: do not repeat them in `CLAUDE.md`.",
     '',
     '| Agent | Model | Purpose |',
     '|---|---|---|',
-    ...kinds.map(k => `| \`${k.agentName}\` | \`${modelIdOf(state.models[k.id])}\` | ${agentPurpose(state, k)} |`),
+    ...kinds.map(k => `| \`${k.agentName}\` | \`${modelIdOf(state.models[k.id])}\` | ${k.purpose} |`),
     ...(needs.length ? [
       '',
-      `Browser tool, for ${needs.join(' and ')}. Run \`playwright-cli --version\`; if it is missing, ask the user whether to install the Playwright CLI (\`npm install -g @playwright/cli@latest\`) and its skill for this project (\`playwright-cli install --skills\`), and do so only if they agree. Settle this before writing \`CLAUDE.md\`, so its rules are written once. Add \`.playwright-cli/\` to \`.gitignore\`.${declined}${typeUnknown(state) ? ' Skip all of this if the approved stack does not run in a browser.' : ''}`,
+      `Browser tool, for ${needs.join(' and ')}. Run \`playwright-cli --version\`; if it is missing, ask the user whether to install the Playwright CLI (\`npm install -g @playwright/cli@latest\`) and its skill for this project (\`playwright-cli install --skills\`), and do so only if they agree. Settle this before writing \`CLAUDE.md\` and the agent files, so their rules are written once. Add \`.playwright-cli/\` to \`.gitignore\`.${declined}${typeUnknown(state) ? ' Skip all of this if the approved stack does not run in a browser.' : ''}`,
     ] : []),
+    ...agentRules(state),
   ]];
 }
 
